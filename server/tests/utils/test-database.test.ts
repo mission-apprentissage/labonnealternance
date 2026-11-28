@@ -11,6 +11,7 @@ import {
   MAX_DB_NAME_BYTES,
   namespaceFromRoot,
   planTestDatabaseCleanup,
+  REGISTRY_STALE_AFTER_MS,
   resolveTestMongoUri,
   TEST_DB_PREFIX,
   TEST_DB_REGISTRY,
@@ -118,6 +119,10 @@ describe("resolveTestMongoUri", () => {
     }
   })
 
+  it("indique LBA_TEST_DB_NAMESPACE pour changer de bases", () => {
+    expect(() => resolveTestMongoUri(uri.replace(TEST_DB_URI_PLACEHOLDER, "lba-ab-VITEST_POOL_ID"), "1", NAMESPACE_A)).toThrow("définir LBA_TEST_DB_NAMESPACE")
+  })
+
   it("remplace le nom entier par la base de l'espace et du worker", () => {
     const resolved = resolveTestMongoUri(uri, "3", NAMESPACE_A)
     expect(resolved).toContain(`/${TEST_DB_PREFIX}${NAMESPACE_A}-3?`)
@@ -127,8 +132,11 @@ describe("resolveTestMongoUri", () => {
 })
 
 describe("planTestDatabaseCleanup", () => {
-  const plan = (databaseNames: string[], registry: { _id?: unknown; root?: unknown }[] = [], existingRoots: string[] = []) =>
-    planTestDatabaseCleanup({ databaseNames, namespace: NAMESPACE_A, registry, rootExists: (root) => existingRoots.includes(root) })
+  const NOW = new Date("2026-11-28T12:00:00Z")
+  const OLD = new Date(NOW.getTime() - REGISTRY_STALE_AFTER_MS - 1)
+  type Entry = { _id?: unknown; root?: unknown; updatedAt?: unknown }
+  const plan = (databaseNames: string[], registry: Entry[] = [], existingRoots: string[] = []) =>
+    planTestDatabaseCleanup({ databaseNames, namespace: NAMESPACE_A, registry, rootExists: (root) => existingRoots.includes(root), now: NOW })
 
   it("ne retient que les bases lba-vitest-<espace>-<entier> de l'espace courant", () => {
     const nearMisses = [
@@ -152,27 +160,42 @@ describe("planTestDatabaseCleanup", () => {
 
   it("ne supprime rien sur la foi d'une entrée de registre malformée", () => {
     const registry = [
-      { _id: "relatif-0000aaaa", root: "wt" },
-      { _id: "sans-racine-0000aaaa" },
-      { _id: 42, root: "/disparu" },
-      { _id: "Invalide_0000aaaa", root: "/disparu" },
-      { _id: "", root: "/disparu" },
-      { root: "/disparu" },
+      { _id: "relatif-0000aaaa", root: "wt", updatedAt: OLD },
+      { _id: "sans-racine-0000aaaa", updatedAt: OLD },
+      { _id: 42, root: "/disparu", updatedAt: OLD },
+      { _id: "Invalide_0000aaaa", root: "/disparu", updatedAt: OLD },
+      { _id: "", root: "/disparu", updatedAt: OLD },
+      { root: "/disparu", updatedAt: OLD },
     ]
     expect(plan(["lba-vitest-relatif-0000aaaa-1", "lba-vitest-sans-racine-0000aaaa-1", "lba-vitest-42-1"], registry)).toEqual({ databases: [], staleNamespaces: [] })
   })
 
+  it("ne supprime rien sur la foi d'une inscription récente ou sans date valide", () => {
+    const cases: [string, unknown][] = [
+      ["recente", new Date(NOW.getTime() - 60_000)],
+      ["au-seuil", new Date(NOW.getTime() - REGISTRY_STALE_AFTER_MS)],
+      ["future", new Date(NOW.getTime() + 60_000)],
+      ["sans-date", undefined],
+      ["date-invalide", new Date("pas une date")],
+      ["date-texte", OLD.toISOString()],
+      ["date-nombre", OLD.getTime()],
+    ]
+    for (const [label, updatedAt] of cases) {
+      expect(plan([`lba-vitest-${label}-1`], [{ _id: label, root: "/disparu", updatedAt }]), label).toEqual({ databases: [], staleNamespaces: [] })
+    }
+  })
+
   it("ne déclare jamais l'espace courant périmé", () => {
-    expect(plan([`lba-vitest-${NAMESPACE_A}-1`], [{ _id: NAMESPACE_A, root: "/disparu" }])).toEqual({
+    expect(plan([`lba-vitest-${NAMESPACE_A}-1`], [{ _id: NAMESPACE_A, root: "/disparu", updatedAt: OLD }])).toEqual({
       databases: [`lba-vitest-${NAMESPACE_A}-1`],
       staleNamespaces: [],
     })
   })
 
-  it("ajoute les bases des espaces dont la racine n'existe plus, et seulement celles-là", () => {
+  it("ajoute les bases des espaces anciens dont la racine n'existe plus, et seulement celles-là", () => {
     const registry = [
-      { _id: "disparu-0000aaaa", root: "/a/disparu" },
-      { _id: "present-0000bbbb", root: "/a/present" },
+      { _id: "disparu-0000aaaa", root: "/a/disparu", updatedAt: OLD },
+      { _id: "present-0000bbbb", root: "/a/present", updatedAt: OLD },
     ]
     const databases = [
       "lba-vitest-disparu-0000aaaa-1",

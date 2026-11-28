@@ -59,6 +59,8 @@ export default defineConfig({
           ...serverProject.test,
           name: { label: "server-isolated", color: "cyan" },
           include: serverIsolatedFiles,
+          // Inscription seule : un run limité à ce projet crée aussi des bases (cf. register-test-db-namespace.ts).
+          globalSetup: ["./tests/utils/register-test-db-namespace.ts"],
         },
       },
       {

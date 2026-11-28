@@ -3,8 +3,7 @@ import { realpathSync } from "node:fs"
 import { basename, isAbsolute } from "node:path"
 import { fileURLToPath } from "node:url"
 
-// Nom de base de LBA_MONGODB_URI dans server/.env.test, remplacé en entier. Ce fichier ne change pas : son
-// contenu entre dans l'empreinte gitleaks du pre-commit (gitleaks-fingerprints-baseline.txt).
+// Nom de base de LBA_MONGODB_URI dans server/.env.test, remplacé en entier (cf. replaceUriDatabase).
 export const TEST_DB_URI_PLACEHOLDER = "lba-test-VITEST_POOL_ID"
 // Distinct de lba-test- : le teardown des worktrees non rebasés supprime toutes les bases lba-test-*.
 export const TEST_DB_PREFIX = "lba-vitest-"
@@ -12,6 +11,9 @@ export const TEST_DB_REGISTRY = "lba-vitest-registry"
 export const TEST_DB_REGISTRY_COLLECTION = "namespaces"
 // Limite du serveur MongoDB, re-vérifiée sur l'instance locale par test-database.test.ts.
 export const MAX_DB_NAME_BYTES = 63
+// Une inscription plus récente protège ses bases même si sa racine est invisible d'ici (devcontainer, VM, volume
+// démonté). Le mode watch n'inscrit l'espace qu'au démarrage : une session plus longue reste exposée.
+export const REGISTRY_STALE_AFTER_MS = 60 * 60 * 1_000
 
 const SLUG_MAX_LENGTH = 24
 const NAMESPACE_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/
@@ -68,7 +70,9 @@ export function getTestDatabaseName(namespace: string, poolId: string | undefine
 
 export function replaceUriDatabase(uri: string, databaseName: string): string {
   if (!PLACEHOLDER_SEGMENT.test(uri)) {
-    throw new Error(`La base de LBA_MONGODB_URI doit être ${TEST_DB_URI_PLACEHOLDER}, remplacée par une base propre au worktree et au worker (cf. server/.env.test).`)
+    throw new Error(
+      `La base de LBA_MONGODB_URI doit être ${TEST_DB_URI_PLACEHOLDER}, remplacée par une base propre au worktree et au worker (cf. server/.env.test). Pour changer de bases, définir LBA_TEST_DB_NAMESPACE.`
+    )
   }
   return uri.replace(PLACEHOLDER_SEGMENT, `/${databaseName}`)
 }
@@ -92,20 +96,26 @@ function parseTestDatabaseName(name: string): { namespace: string; poolId: strin
 }
 
 // Bases à supprimer en fin de run : celles de l'espace courant, puis celles des espaces dont la racine n'existe
-// plus. Une entrée de registre malformée n'entraîne aucune suppression.
+// plus et dont l'inscription date de plus de REGISTRY_STALE_AFTER_MS. Une entrée de registre malformée ou sans
+// date valide n'entraîne aucune suppression.
 export function planTestDatabaseCleanup({
   databaseNames,
   namespace,
   registry,
   rootExists,
+  now,
 }: {
   databaseNames: readonly string[]
   namespace: string
-  registry: readonly { _id?: unknown; root?: unknown }[]
+  registry: readonly { _id?: unknown; root?: unknown; updatedAt?: unknown }[]
   rootExists: (root: string) => boolean
+  now: Date
 }): { databases: string[]; staleNamespaces: string[] } {
-  const staleNamespaces = registry.flatMap(({ _id, root }) =>
-    typeof _id === "string" && _id !== namespace && NAMESPACE_PATTERN.test(_id) && typeof root === "string" && isAbsolute(root) && !rootExists(root) ? [_id] : []
+  const isOld = (updatedAt: unknown) => updatedAt instanceof Date && now.getTime() - updatedAt.getTime() > REGISTRY_STALE_AFTER_MS
+  const staleNamespaces = registry.flatMap(({ _id, root, updatedAt }) =>
+    typeof _id === "string" && _id !== namespace && NAMESPACE_PATTERN.test(_id) && typeof root === "string" && isAbsolute(root) && isOld(updatedAt) && !rootExists(root)
+      ? [_id]
+      : []
   )
   const targets = new Set([namespace, ...staleNamespaces])
   const databases = databaseNames.filter((name) => {
