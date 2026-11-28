@@ -7,6 +7,8 @@ import { dirname, join } from "node:path"
 import { deserialize } from "node:v8"
 import { gunzipSync } from "node:zlib"
 
+import { onAbort } from "./state.mjs"
+
 export function binPath(root, name) {
   return join(root, "node_modules", ".bin", name)
 }
@@ -41,17 +43,20 @@ export function runTool(cmd, args, { cwd, timeoutMs, logFile, captureStdout = fa
         // groupe déjà terminé
       }
     }
+    const forget = onAbort(() => kill("SIGKILL"))
     const timer = setTimeout(() => {
       timedOut = true
       kill("SIGTERM")
       setTimeout(() => kill("SIGKILL"), 2_000).unref()
     }, timeoutMs)
     child.on("error", (error) => {
+      forget()
       clearTimeout(timer)
       if (logFile) closeSync(log)
       resolvePromise({ code: null, signal: null, timedOut, stdout: "", error })
     })
     child.on("close", (code, signal) => {
+      forget()
       clearTimeout(timer)
       if (logFile) closeSync(log)
       resolvePromise({ code, signal, timedOut, stdout: Buffer.concat(chunks).toString("utf8") })

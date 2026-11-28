@@ -2,6 +2,9 @@ import { basename, dirname, extname } from "node:path"
 
 export const PREFIX = "[lba-hooks]"
 
+// Arguments de `run.sh` reçus du câblage (cf. contracts.test.mjs).
+export const HOOK_COMMANDS = ["explain", "post-edit", "session-start", "stop"]
+
 // Posé par l'isolation des bases de test par worktree : sans lui, deux worktrees partagent les bases lba-test-*
 // et le teardown de l'un supprime celles de l'autre.
 export const DB_ISOLATION_MARKER = "server/tests/utils/test-database.ts"
@@ -76,7 +79,7 @@ export function isGlobalTrigger(path) {
 
 // Périmètre de la garde de fin de tour : un fichier hors périmètre (docs/, .github/*.yml, *.md) ne lance aucun outil.
 export function inScope(path) {
-  if (ROOT_CONFIGS.has(path) || BIOME_EXTENSIONS.has(extensionOf(path))) return true
+  if (ROOT_CONFIGS.has(path) || GLOBAL_FILES.has(path) || BIOME_EXTENSIONS.has(extensionOf(path))) return true
   const ws = workspaceOf(path)
   if (ws === ".claude/hooks") return true
   return ws !== null && (IMPORTABLE.test(path) || ASSET.test(path))
@@ -117,6 +120,11 @@ export function planTests(changes, { listTests = () => [], mode = "related", max
       continue
     }
     if (direct) continue
+    // Les tests des hooks lancent une copie des scripts sans les importer : `related` n'en trouverait aucun.
+    if (ws === ".claude/hooks") {
+      for (const test of listTests(".claude/hooks/tests")) add(test, own)
+      continue
+    }
     if (IMPORTABLE.test(path)) {
       if (path.startsWith("shared/src/") && /\.tsx?$/.test(path)) {
         add(path, SHARED_CONSUMERS)
@@ -131,8 +139,7 @@ export function planTests(changes, { listTests = () => [], mode = "related", max
       add(`${snapshot[1]}/${snapshot[2]}`, own)
       continue
     }
-    const dirs = ws === ".claude/hooks" ? [dirname(path), ".claude/hooks/tests"] : [dirname(path)]
-    for (const dir of dirs) for (const test of listTests(dir)) add(test, own)
+    for (const test of listTests(dirname(path))) add(test, own)
   }
 
   return { args: [...args].sort(), projects: [...projects].sort(), causes }
@@ -274,6 +281,21 @@ export function decideRun({ result, cycle, windowCount, notified, strict, maxBlo
   }
 
   return { verdict: "green", exit: 0, stdout: systemMessage(`${PREFIX} Vert : ${coverageText(result.coverage)}`), notify: [], block: false }
+}
+
+// Causes qui tiennent à la machine au moment du run, pas à l'arbre : retentées à chaque nouveau message de l'utilisateur.
+const TRANSIENT_CAUSES = ["busy", "tests-timeout"]
+
+/**
+ * Le dernier run vaut-il pour cet arbre ? L'empreinte ne voit que le contenu de l'arbre de travail : un commit qui suit
+ * la consigne « Committe cette correction » ne la change pas, d'où la comparaison de HEAD.
+ */
+export function cacheApplies({ last, tree, envKey, head, promptId }) {
+  if (!last || last.tree !== tree || last.envKey !== envKey) return false
+  if (last.failed?.length === 1 && last.failed[0] === "format" && last.head !== head) return false
+  const transient = (last.causes ?? []).some((cause) => TRANSIENT_CAUSES.includes(cause.id))
+  if (last.verdict === "degraded" && transient && promptId && promptId !== last.promptId) return false
+  return true
 }
 
 /**

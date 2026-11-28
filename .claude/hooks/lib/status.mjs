@@ -8,7 +8,7 @@ import { depsState, expectedNode } from "./tools.mjs"
 
 export const STATUS_CODES = { green: 0, degraded: 3, red: 4, unverified: 5, absent: 6 }
 
-/** État d'un worktree pour la coordinatrice : 0 vert à jour, 3 dégradé (en mode strict), 4 rouge, 5 non vérifié, 6 hooks absents. */
+/** État d'un worktree pour la coordinatrice : 0 vert à jour, 3 dégradé (en mode strict), 4 rouge, 5 non vérifié (dégradé sans lint compris), 6 hooks absents. */
 export function describeWorktree(root, { strict }) {
   const hasScripts = existsSync(join(root, ".claude", "hooks", "cli.mjs"))
   const state = stateDir(root)
@@ -26,6 +26,9 @@ export function describeWorktree(root, { strict }) {
     case "released":
       return { root, code: STATUS_CODES.red, text }
     case "degraded":
+      // Sans lint (node_modules absent ou périmé, Biome absent), rien n'a été vérifié : un appelant qui ne lit que le code
+      // de sortie ne doit pas y voir un vert.
+      if (last.coverage?.lintFiles == null) return { root, code: STATUS_CODES.unverified, text: `non vérifié : aucun outil lancé ; ${text}` }
       return { root, code: strict ? STATUS_CODES.degraded : STATUS_CODES.green, text }
     default:
       return { root, code: STATUS_CODES.green, text }

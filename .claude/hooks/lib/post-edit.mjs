@@ -6,7 +6,7 @@ import { isIgnored, isLbaRoot, realpathOrSelf, toplevel } from "./repo.mjs"
 import { appendLine, markOnce, sessionDir, sessionKey, stateDir } from "./state.mjs"
 import { binPath, biomeFileCount, parseBiomeReport, runTool } from "./tools.mjs"
 
-const EDIT_TOOLS = new Set(["Edit", "MultiEdit", "Write"])
+export const EDIT_TOOLS = new Set(["Edit", "MultiEdit", "Write"])
 
 /** Fichier visé par une édition : chemin réel, racine git et chemin relatif, ou null hors dépôt LBA. */
 export function editTarget(payload) {

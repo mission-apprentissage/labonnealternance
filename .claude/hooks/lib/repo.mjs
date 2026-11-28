@@ -96,6 +96,13 @@ export function diffTrees(root, from, to) {
   return changes
 }
 
+/** `.claude/hooks` du worktree identique à celui de la référence, modifications non commitées comprises, sans fichier en plus. */
+export function hooksMatchRef(root, ref = "refs/remotes/origin/main") {
+  if (!tryGit(root, ["rev-parse", "--verify", "-q", ref])) return false
+  const same = spawnSync("git", ["diff", "--quiet", ref, "--", ".claude/hooks"], { cwd: root, env: gitEnv(), stdio: "ignore" }).status === 0
+  return same && tryGit(root, ["ls-files", "--others", "--", ".claude/hooks"]) === ""
+}
+
 export function headTree(root) {
   return tryGit(root, ["rev-parse", "--verify", "-q", "HEAD^{tree}"])?.trim() || null
 }

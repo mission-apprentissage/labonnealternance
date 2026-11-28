@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lanceur des hooks Claude Code : choisit Node, puis exécute cli.mjs (cf. .claude/settings.json).
+# Lanceur des hooks Claude Code, appelé par leur câblage : choisit Node, puis exécute cli.mjs, qui choisit les scripts du worktree visé.
 # Pas de `set -e`, à l'inverse de .bin/scripts : seul cli.mjs décide du code de sortie, un 2 fortuit bloquerait la session.
 
 [ "${LBA_HOOKS:-on}" = "off" ] && exit 0

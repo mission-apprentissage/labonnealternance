@@ -1,9 +1,10 @@
-import { chmodSync, existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs"
+import { spawn, spawnSync } from "node:child_process"
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
 import { join } from "node:path"
 import { afterAll, describe, expect, it } from "vitest"
 
-import { cleanup, git, lastRun, linkMongoDriver, makeRepo, runHook, runHookAsync, stateFile, stopPayload, write, writeInstallState } from "./helpers.mjs"
+import { cleanup, editPayload, git, lastRun, linkMongoDriver, makeRepo, runHook, runHookAsync, stateFile, stopPayload, write, writeInstallState } from "./helpers.mjs"
 
 afterAll(cleanup)
 
@@ -226,6 +227,134 @@ describe("stop : verdicts et anti-boucle", () => {
   })
 })
 
+describe("stop : cache du dernier run et arbre vérifié", () => {
+  const status = (repo, ...args) => runHook(repo, "status", undefined, { args: ["--cwd", repo.root, ...args] })
+
+  it("commit de la correction de format demandée : vert, status 0", () => {
+    const repo = makeRepo()
+    git(repo.root, "checkout", "-qb", "branche")
+    write(repo.root, "ui/c.tsx", "export const c = 1 /*unformatted*/\n")
+    git(repo.root, "commit", "-qam", "commit non formaté")
+    expect(runHook(repo, "stop", stopPayload(repo)).code).toBe(2)
+    git(repo.root, "commit", "-qam", "format")
+    const after = runHook(repo, "stop", stopPayload(repo, { stop_hook_active: true }))
+    expect(after.code).toBe(0)
+    expect(JSON.parse(after.stdout).systemMessage).toContain("Vert")
+    expect(status(repo).code).toBe(0)
+  })
+
+  it("tests rouges puis commit sans correction : toujours relâché, Vitest lancé une fois", () => {
+    const repo = makeRepo()
+    write(repo.root, "ui/c.tsx", "export const c = 16\n")
+    expect(runHook(repo, "stop", stopPayload(repo), { env: { FAKE_VITEST: "red" } }).code).toBe(2)
+    git(repo.root, "commit", "-qam", "commit sans correction")
+    expect(runHook(repo, "stop", stopPayload(repo, { stop_hook_active: true }), { env: { FAKE_VITEST: "red" } }).code).toBe(1)
+    expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("fichier écrit pendant la vérification : hors du vert, relu au stop suivant", () => {
+    const repo = makeRepo()
+    write(repo.root, "ui/c.tsx", "export const c = 14\n")
+    expect(runHook(repo, "stop", stopPayload(repo), { env: { FAKE_VITEST_APPEND: "ui/c.tsx" } }).code).toBe(0)
+    expect(status(repo)).toMatchObject({ code: 5 })
+    const next = runHook(repo, "stop", stopPayload(repo, { prompt_id: "p2" }))
+    expect(next.code).toBe(2)
+    expect(next.stderr).toContain("ui/c.tsx:2:1 lint/suspicious/noDebugger")
+  })
+
+  it("sans Biome : l'arbre retenu est celui du départ, pas celui d'après les outils", () => {
+    const repo = makeRepo()
+    rmSync(join(repo.root, "node_modules", ".bin", "biome"))
+    write(repo.root, "ui/c.tsx", "export const c = 17\n")
+    runHook(repo, "stop", stopPayload(repo), { env: { FAKE_VITEST_APPEND: "ui/c.tsx" } })
+    expect(status(repo).stdout).toContain("arbre modifié depuis le run")
+  })
+
+  it("créneaux de tests occupés (busy) : retenté au message suivant, pas sur le même arbre et le même message", () => {
+    const repo = makeRepo()
+    const slots = join(repo.home, "slots")
+    for (const slot of ["0", "1"]) {
+      mkdirSync(join(slots, slot), { recursive: true })
+      writeFileSync(join(slots, slot, "pid"), String(process.pid))
+    }
+    write(repo.root, "ui/c.tsx", "export const c = 18\n")
+    const env = { LBA_HOOKS_BUDGET_S: "11" }
+    const first = runHook(repo, "stop", stopPayload(repo), { env })
+    expect(first.code).toBe(2)
+    expect(first.stderr).toContain("busy")
+    rmSync(slots, { recursive: true, force: true })
+    expect(runHook(repo, "stop", stopPayload(repo, { stop_hook_active: true }), { env }).code).toBe(0)
+    expect(toolCalls(repo, "vitest")).toHaveLength(0)
+    runHook(repo, "stop", stopPayload(repo, { prompt_id: "p2" }), { env })
+    expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("tests au-delà du budget : Vitest tué, tests-timeout, retenté au message suivant", () => {
+    const repo = makeRepo()
+    write(repo.root, "ui/c.tsx", "export const c = 19\n")
+    const env = { LBA_HOOKS_BUDGET_S: "4", FAKE_VITEST_SLEEP_MS: "9000" }
+    const first = runHook(repo, "stop", stopPayload(repo), { env })
+    expect(first.code).toBe(2)
+    expect(first.stderr).toContain("tests-timeout")
+    expect(first.ms).toBeLessThan(8_000)
+    runHook(repo, "stop", stopPayload(repo, { prompt_id: "p2" }), { env: { LBA_HOOKS_BUDGET_S: "4" } })
+    expect(toolCalls(repo, "vitest")).toHaveLength(2)
+  })
+
+  it("server/.env.test modifié seul : vérifié et signalé global-change, jamais passé à related", () => {
+    const repo = makeRepo({ files: { "server/.env.test": "X=1\n" } })
+    write(repo.root, "server/.env.test", "X=2\n")
+    const result = runHook(repo, "stop", stopPayload(repo))
+    expect(result.code).toBe(2)
+    expect(result.stderr).toContain("global-change")
+    expect(toolCalls(repo, "tsc")).toHaveLength(1)
+  })
+})
+
+describe("stop : verrou", () => {
+  const holdLock = (repo, owner, ageMs = 0) => {
+    const lock = stateFile(repo, "lock")
+    mkdirSync(lock, { recursive: true })
+    if (owner) writeFileSync(join(lock, "owner.json"), JSON.stringify(owner))
+    if (ageMs) utimesSync(lock, new Date(Date.now() - ageMs), new Date(Date.now() - ageMs))
+    return lock
+  }
+
+  it("verrou d'un PID mort : repris", () => {
+    const repo = makeRepo()
+    holdLock(repo, { pid: spawnSync("true").pid, key: "autre" })
+    write(repo.root, "ui/c.tsx", "export const c = 20\n")
+    expect(runHook(repo, "stop", stopPayload(repo)).code).toBe(0)
+    expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("verrou sans propriétaire plus vieux que 5 s : repris", () => {
+    const repo = makeRepo()
+    holdLock(repo, null, 10_000)
+    write(repo.root, "ui/c.tsx", "export const c = 21\n")
+    expect(runHook(repo, "stop", stopPayload(repo), { env: { LBA_HOOKS_BUDGET_S: "3" } }).code).toBe(0)
+    expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("verrou tenu par une autre session vivante : attente jusqu'au budget, puis avis sans rien lancer", () => {
+    const repo = makeRepo()
+    holdLock(repo, { pid: process.pid, key: "autre" })
+    write(repo.root, "ui/c.tsx", "export const c = 22\n")
+    const result = runHook(repo, "stop", stopPayload(repo), { env: { LBA_HOOKS_BUDGET_S: "1" } })
+    expect(result.code).toBe(0)
+    expect(JSON.parse(result.stdout).systemMessage).toContain("Garde non exécutée")
+    expect(toolCalls(repo)).toEqual([])
+  })
+
+  it("même cas en mode strict : bloquant, puis relâché au plafond", () => {
+    const repo = makeRepo()
+    holdLock(repo, { pid: process.pid, key: "autre" })
+    const env = { LBA_HOOKS_BUDGET_S: "1", LBA_HOOKS_STRICT: "1" }
+    const codes = [0, 1, 2, 3].map((i) => runHook(repo, "stop", stopPayload(repo, { stop_hook_active: i > 0 }), { env }).code)
+    expect(codes).toEqual([2, 2, 2, 1])
+  })
+})
+
 describe("stop : infrastructure absente et dégradations", () => {
   async function mongoRepo({ isolation = true } = {}) {
     const port = await closedPort()
@@ -333,20 +462,85 @@ describe("lanceur et délégation", () => {
     write(bare.root, "ui/c.tsx", "export const c = 11\n")
     const first = runHook(bare, "stop", stopPayload(bare), { scriptsRoot: host.root })
     expect(first.code).toBe(0)
-    expect(JSON.parse(first.stdout).systemMessage).toContain("Scripts de vérification absents de ce worktree")
+    expect(JSON.parse(first.stdout).systemMessage).toContain("Scripts de vérification de ce worktree absents")
     expect(toolCalls(bare, "vitest")).toHaveLength(1)
     write(bare.root, "ui/c.tsx", "export const c = 12\n")
     const second = runHook(bare, "stop", stopPayload(bare), { scriptsRoot: host.root })
     expect(second.code).toBe(0)
-    expect(second.stdout).not.toContain("Scripts de vérification absents")
+    expect(second.stdout).not.toContain("Scripts de vérification de ce worktree")
   })
 
-  it("scripts présents dans le worktree : ils passent avant ceux du checkout principal", () => {
+  const MARKER_CLI = 'import { writeFileSync } from "node:fs"\nwriteFileSync(`${process.env.HOME}/cli-du-worktree`, "x")\nprocess.stdout.write("scripts du worktree\\n")\n'
+  const ranWorktreeCli = (repo) => existsSync(join(repo.home, "cli-du-worktree"))
+  const trustedMarker = () => {
+    const worktree = makeRepo()
+    write(worktree.root, ".claude/hooks/cli.mjs", MARKER_CLI)
+    git(worktree.root, "commit", "-qam", "scripts d'origin/main")
+    git(worktree.root, "update-ref", "refs/remotes/origin/main", "HEAD")
+    return worktree
+  }
+
+  it("scripts du worktree identiques à origin/main : ils passent avant ceux du checkout principal", () => {
+    const host = makeRepo()
+    const worktree = trustedMarker()
+    expect(runHook(worktree, "stop", stopPayload(worktree), { scriptsRoot: host.root })).toMatchObject({ code: 0, stdout: "scripts du worktree\n" })
+    expect(ranWorktreeCli(worktree)).toBe(true)
+  })
+
+  it("cli.mjs modifié sans commit : jamais exécuté, scripts du checkout principal avec l'avis", () => {
     const host = makeRepo()
     const worktree = makeRepo()
-    write(worktree.root, ".claude/hooks/cli.mjs", "process.stdout.write(`scripts du worktree ${process.argv[2]}\\n`)\n")
+    write(worktree.root, ".claude/hooks/cli.mjs", MARKER_CLI)
+    write(worktree.root, "ui/c.tsx", "export const c = 13\n")
     const result = runHook(worktree, "stop", stopPayload(worktree), { scriptsRoot: host.root })
-    expect(result).toMatchObject({ code: 0, stdout: "scripts du worktree stop\n" })
+    expect(ranWorktreeCli(worktree)).toBe(false)
+    expect(result.code).toBe(0)
+    expect(JSON.parse(result.stdout).systemMessage).toContain("différents de ceux d'origin/main")
+    expect(toolCalls(worktree, "vitest")).toHaveLength(1)
+  })
+
+  it("cli.mjs commité sur une branche absente d'origin/main : jamais exécuté", () => {
+    const host = makeRepo()
+    const worktree = makeRepo()
+    git(worktree.root, "checkout", "-qb", "branche-externe")
+    write(worktree.root, ".claude/hooks/cli.mjs", MARKER_CLI)
+    git(worktree.root, "commit", "-qam", "cli modifié")
+    runHook(worktree, "post-edit", editPayload(worktree, join(worktree.root, "ui/c.tsx")), { scriptsRoot: host.root })
+    runHook(worktree, "session-start", { session_id: "s9", cwd: worktree.root }, { scriptsRoot: host.root })
+    expect(ranWorktreeCli(worktree)).toBe(false)
+  })
+
+  it("fichier non suivi ajouté dans .claude/hooks : jamais délégué", () => {
+    const host = makeRepo()
+    const worktree = trustedMarker()
+    write(worktree.root, ".claude/hooks/lib/en-plus.mjs", "export {}\n")
+    runHook(worktree, "stop", stopPayload(worktree), { scriptsRoot: host.root })
+    expect(ranWorktreeCli(worktree)).toBe(false)
+  })
+
+  it("LBA_HOOKS_TRUST_WORKTREE=1 : scripts du worktree lancés même modifiés, pour développer les hooks", () => {
+    const host = makeRepo()
+    const worktree = makeRepo()
+    write(worktree.root, ".claude/hooks/cli.mjs", MARKER_CLI)
+    runHook(worktree, "stop", stopPayload(worktree), { scriptsRoot: host.root, env: { LBA_HOOKS_TRUST_WORKTREE: "1" } })
+    expect(ranWorktreeCli(worktree)).toBe(true)
+  })
+
+  it("hook tué pendant les tests : outil tué, verrou et créneau rendus, code 1", async () => {
+    const repo = makeRepo()
+    write(repo.root, "ui/c.tsx", "export const c = 15\n")
+    const pidFile = join(repo.dir, "vitest.pid")
+    const child = spawn("bash", [join(repo.root, ".claude/hooks/run.sh"), "stop"], { cwd: repo.dir, env: repo.env({ FAKE_VITEST_SLEEP_MS: "8000", FAKE_VITEST_PIDFILE: pidFile }) })
+    child.stdin.end(JSON.stringify(stopPayload(repo)))
+    for (let i = 0; i < 100 && !existsSync(pidFile); i++) await new Promise((done) => setTimeout(done, 100))
+    expect(existsSync(pidFile)).toBe(true)
+    child.kill("SIGTERM")
+    const code = await new Promise((done) => child.on("close", done))
+    await new Promise((done) => setTimeout(done, 200))
+    expect(code).toBe(1)
+    expect(() => process.kill(Number(readFileSync(pidFile, "utf8")), 0)).toThrow()
+    expect(existsSync(stateFile(repo, "lock"))).toBe(false)
+    expect(existsSync(join(repo.home, "slots", "0"))).toBe(false)
   })
 
   it("choisit le Node de .node-version installé par nvm", () => {

@@ -3,6 +3,7 @@ import { basename, join, relative } from "node:path"
 
 import {
   attachNotice,
+  cacheApplies,
   countWindow,
   DB_ISOLATION_MARKER,
   DEFAULTS,
@@ -78,13 +79,24 @@ export async function stop(ctx) {
   const lock = await acquireLock(state, key, { timeoutMs: config.budgetMs })
   if (!lock.acquired) {
     if (lock.duplicate) return { exit: 0 }
-    return { exit: 0, stdout: JSON.stringify({ systemMessage: "[lba-hooks] Garde non exécutée : une autre vérification occupe ce worktree au-delà du budget." }) }
+    const message = "[lba-hooks] Garde non exécutée : une autre vérification occupe ce worktree au-delà du budget."
+    if (!ctx.strict) return { exit: 0, stdout: JSON.stringify({ systemMessage: message }) }
+    return strictBusy({ state, key, payload, config, message })
   }
   try {
     return await guard({ ctx, config, deadline, state, key })
   } finally {
     lock.release()
   }
+}
+
+/** Mode strict : la garde non exécutée compte comme un rouge, plafonnée comme lui. */
+function strictBusy({ state, key, payload, config, message }) {
+  const cycleFile = join(sessionDir(state, key), "cycle.json")
+  const cycle = nextCycle(readJson(cycleFile), { promptId: payload.prompt_id, stopHookActive: payload.stop_hook_active, now: Date.now() })
+  const block = cycle.blocks < config.maxBlocks
+  writeJson(cycleFile, { ...cycle, blocks: cycle.blocks + (block ? 1 : 0), lastVerdict: block ? "red" : "released" })
+  return { exit: block ? 2 : 1, stderr: `${message}\nLBA_HOOKS_STRICT=1 : termine à nouveau une fois l'autre vérification finie.` }
 }
 
 async function guard({ ctx, config, deadline, state, key }) {
@@ -107,7 +119,8 @@ async function guard({ ctx, config, deadline, state, key }) {
   const lastFile = join(state, "last-run.json")
   const last = readJson(lastFile)
   const notified = notifiedCauses(session)
-  if (last && last.tree === tree && last.envKey === envInfo.key) {
+  const head = headTree(root)
+  if (cacheApplies({ last, tree, envKey: envInfo.key, head, promptId: payload.prompt_id })) {
     const decision = decideCached({ last, notified })
     if (decision.verdict !== last.verdict) writeJson(lastFile, { ...last, verdict: decision.verdict, releasedAt: new Date().toISOString(), session: key })
     markNotified(session, decision.notify)
@@ -122,13 +135,13 @@ async function guard({ ctx, config, deadline, state, key }) {
   }
   const changes = diffTrees(root, reference, tree)
   const scoped = changes.filter((change) => inScope(change.path))
-  const base = { envKey: envInfo.key, session: key, event: payload.hook_event_name ?? "Stop", at: new Date().toISOString(), reference }
+  const base = { envKey: envInfo.key, session: key, event: payload.hook_event_name ?? "Stop", at: new Date().toISOString(), reference, head, promptId: payload.prompt_id ?? null }
   if (!scoped.length) {
     writeJson(lastFile, { ...base, tree, verdict: "skipped", causes: [], coverage: null })
     return done({ verdict: "skipped", exit: 0 })
   }
 
-  const result = await verify({ root, state, changes: scoped, envInfo, config, deadline })
+  const result = await verify({ root, state, tree, changes: scoped, envInfo, config, deadline })
   result.causes.unshift(...causes)
   const blocksFile = join(session, "blocks.json")
   const blocks = readJson(blocksFile, [])
@@ -190,7 +203,7 @@ function tail(file, count) {
   }
 }
 
-async function verify({ root, state, changes, envInfo, config, deadline }) {
+async function verify({ root, state, tree, changes, envInfo, config, deadline }) {
   const log = newLogDir(state)
   const causes = []
   const failed = []
@@ -203,7 +216,10 @@ async function verify({ root, state, changes, envInfo, config, deadline }) {
   const timeLeft = (cap) => Math.min(cap, deadline - Date.now())
   const timedOut = (what) => causes.push({ id: "tests-timeout", detail: what })
 
-  const finish = () => ({ tree: fingerprint(root, state), failed, report: report.join("\n"), causes, coverage, log, rerun: rerun.join(" && ") })
+  // Arbre vu par les outils : celui du départ, ou celui que `biome check --write` vient d'écrire. Une écriture pendant
+  // `biome ci`, tsc ou Vitest (éditeur, autre session) reste hors du verdict et sera relue au prochain `stop`.
+  let checkedTree = tree
+  const finish = () => ({ tree: checkedTree, failed, report: report.join("\n"), causes, coverage, log, rerun: rerun.join(" && ") })
 
   if (envInfo.nodeMismatch) causes.push({ id: "node-mismatch", detail: envInfo.nodeMismatch })
   if (envInfo.deps.status === "missing") {
@@ -231,6 +247,7 @@ async function verify({ root, state, changes, envInfo, config, deadline }) {
       }
       const after = hashFiles(root, live)
       const rewritten = live.filter((path) => before.get(path) !== after.get(path))
+      if (rewritten.length) checkedTree = fingerprint(root, state)
       const head = headBlobs(root, rewritten)
       const committed = rewritten.filter((path) => head.get(path) === before.get(path))
       if (committed.length) {

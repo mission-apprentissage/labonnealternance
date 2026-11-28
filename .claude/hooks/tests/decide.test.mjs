@@ -4,7 +4,19 @@ import { describe, expect, it } from "vitest"
 import { configDefaults } from "vitest/config"
 
 import vitestConfig from "../../../vitest.config.ts"
-import { decideCached, decideRun, inScope, isGlobalTrigger, LINT_EXTENSIONS, needsTypecheck, nextCycle, planTests, SERVER_PROJECTS, WORKSPACE_PROJECTS } from "../lib/decide.mjs"
+import {
+  cacheApplies,
+  decideCached,
+  decideRun,
+  inScope,
+  isGlobalTrigger,
+  LINT_EXTENSIONS,
+  needsTypecheck,
+  nextCycle,
+  planTests,
+  SERVER_PROJECTS,
+  WORKSPACE_PROJECTS,
+} from "../lib/decide.mjs"
 import { REPO_ROOT } from "./helpers.mjs"
 
 const change = (path, status = "M") => ({ path, status })
@@ -21,6 +33,7 @@ describe("périmètre et plan de tests : faux positifs", () => {
 
   it("met dans le périmètre le code, les configs racine, les hooks et tout fichier géré par Biome", () => {
     for (const path of [
+      "server/.env.test",
       "server/src/a.ts",
       "ui/c.tsx",
       "shared/src/b.ts",
@@ -76,9 +89,11 @@ describe("plan de tests : cas nominaux", () => {
     expect(planTests([change("server/src/templates/mail.mjml")], { listTests }).args).toEqual(["server/src/templates/render.test.ts"])
   })
 
-  it("lance les tests des hooks pour une modification de run.sh", () => {
+  it("lance tous les tests des hooks pour un script des hooks, importé ou non par eux", () => {
     const listTests = (dir) => (dir === ".claude/hooks/tests" ? [".claude/hooks/tests/stop.test.mjs"] : [])
-    expect(planTests([change(".claude/hooks/run.sh")], { listTests })).toEqual({ args: [".claude/hooks/tests/stop.test.mjs"], projects: ["hooks"], causes: [] })
+    for (const path of [".claude/hooks/run.sh", ".claude/hooks/lib/stop.mjs", ".claude/hooks/cli.mjs"]) {
+      expect(planTests([change(path)], { listTests }), path).toEqual({ args: [".claude/hooks/tests/stop.test.mjs"], projects: ["hooks"], causes: [] })
+    }
   })
 
   it("demande le typecheck pour du TypeScript ou une config, pas pour du CSS seul", () => {
@@ -122,6 +137,35 @@ describe("constantes re-dérivées de leur source", () => {
     const matched = samples.filter((sample) => configDefaults.forceRerunTriggers.some((glob) => matchesGlob(sample, glob) || matchesGlob(`${sample}/x`, glob)))
     expect(matched.length).toBeGreaterThan(0)
     for (const sample of samples) expect(isGlobalTrigger(sample), sample).toBe(matched.includes(sample))
+  })
+})
+
+describe("réutilisation du dernier run", () => {
+  const last = { tree: "t", envKey: "e", head: "h1", promptId: "p1", verdict: "red", failed: ["tests"], causes: [] }
+  const ask = (overrides, context = {}) => cacheApplies({ last: { ...last, ...overrides }, tree: "t", envKey: "e", head: "h1", promptId: "p1", ...context })
+
+  it("même arbre, même environnement : réutilisé, même après un commit ou à un autre message", () => {
+    expect(ask({})).toBe(true)
+    expect(ask({}, { head: "h2", promptId: "p2" })).toBe(true)
+  })
+
+  it("rouge de format seul puis commit : relancé", () => {
+    expect(ask({ failed: ["format"] }, { head: "h2" })).toBe(false)
+    expect(ask({ failed: ["format"] })).toBe(true)
+    expect(ask({ failed: ["format", "lint"] }, { head: "h2" })).toBe(true)
+  })
+
+  it("busy ou tests-timeout : relancé à un nouveau message seulement", () => {
+    for (const id of ["busy", "tests-timeout"]) {
+      expect(ask({ verdict: "degraded", causes: [{ id }] }, { promptId: "p2" }), id).toBe(false)
+      expect(ask({ verdict: "degraded", causes: [{ id }] }), id).toBe(true)
+    }
+    expect(ask({ verdict: "degraded", causes: [{ id: "no-db-isolation" }] }, { promptId: "p2" })).toBe(true)
+  })
+
+  it("arbre ou environnement différent : jamais réutilisé", () => {
+    expect(ask({}, { tree: "u" })).toBe(false)
+    expect(ask({}, { envKey: "f" })).toBe(false)
   })
 })
 

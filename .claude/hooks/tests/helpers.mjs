@@ -106,6 +106,9 @@ const FAKE_VITEST = `#!/usr/bin/env node
 const fs = require("node:fs"), path = require("node:path")
 const args = process.argv.slice(2)
 fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify(["vitest", ...args]) + "\\n")
+if (process.env.FAKE_VITEST_PIDFILE) fs.writeFileSync(process.env.FAKE_VITEST_PIDFILE, String(process.pid))
+// FAKE_VITEST_APPEND : écriture dans le worktree pendant la vérification (éditeur, autre session).
+if (process.env.FAKE_VITEST_APPEND) fs.appendFileSync(process.env.FAKE_VITEST_APPEND, "debugger\\n")
 const wait = Number(process.env.FAKE_VITEST_SLEEP_MS || 0)
 if (wait) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait)
 const out = args.find((a) => a.startsWith("--outputFile.json="))?.split("=")[1]
@@ -184,6 +187,8 @@ export function makeRepo({ files = {}, scripts = true, tools = true, installStat
   if (installState) writeInstallState(root)
   git(root, "add", "-A")
   git(root, "commit", "-q", "-m", "init")
+  // Référence de confiance des scripts délégués (cf. hooksMatchRef).
+  git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
   const fakeLog = join(dir, "fake.log")
   writeFileSync(fakeLog, "")
   return {

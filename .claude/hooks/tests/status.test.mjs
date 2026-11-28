@@ -1,3 +1,4 @@
+import { rmSync } from "node:fs"
 import { join } from "node:path"
 import { afterAll, describe, expect, it } from "vitest"
 
@@ -47,6 +48,19 @@ describe("status", () => {
     expect(result.code).toBe(4)
     expect(result.stdout.trim().split("\n")).toHaveLength(2)
     expect(result.stdout).toContain(other)
+  })
+})
+
+describe("status : dégradé sans aucun outil lancé", () => {
+  it("node_modules absent : 5, pas 0", () => {
+    const repo = makeRepo()
+    rmSync(join(repo.root, "node_modules"), { recursive: true, force: true })
+    write(repo.root, "ui/c.tsx", "debugger\n")
+    expect(runHook(repo, "stop", stopPayload(repo)).code).toBe(2)
+    expect(runHook(repo, "stop", stopPayload(repo, { stop_hook_active: true })).code).toBe(0)
+    const result = status(repo)
+    expect(result.code).toBe(5)
+    expect(result.stdout).toContain("aucun outil lancé")
   })
 })
 

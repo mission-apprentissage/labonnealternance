@@ -139,7 +139,7 @@ describe("post-edit : dégradations et erreurs", () => {
     const first = runHook(bare, "post-edit", editPayload(bare, file), { scriptsRoot: host.root })
     expect(first.code).toBe(1)
     expect(first.stderr).toContain("Biome introuvable")
-    expect(first.stderr).toContain("Scripts de vérification absents de ce worktree")
+    expect(first.stderr).toContain("Scripts de vérification de ce worktree absents")
     const second = runHook(bare, "post-edit", editPayload(bare, file), { scriptsRoot: host.root })
     expect(second).toMatchObject({ code: 0, stdout: "", stderr: "" })
   })

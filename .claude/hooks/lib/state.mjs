@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
@@ -81,6 +81,39 @@ export function appendLine(path, line) {
   appendFileSync(path, `${line}\n`)
 }
 
+// Nettoyages à faire si le hook est tué (délai de Claude Code, interruption) : outil en cours, créneau, verrou.
+const aborts = new Set()
+
+export function onAbort(cleanup) {
+  aborts.add(cleanup)
+  return () => aborts.delete(cleanup)
+}
+
+/** Lance les nettoyages en attente, du plus récent au plus ancien. */
+export function abortAll() {
+  for (const cleanup of [...aborts].reverse()) {
+    try {
+      cleanup()
+    } catch {
+      // un nettoyage qui échoue ne doit pas empêcher les suivants
+    }
+  }
+  aborts.clear()
+}
+
+// `mkdir` puis l'écriture du propriétaire ne sont pas atomiques : un dossier sans propriétaire plus vieux que ce délai
+// vient d'un processus mort entre les deux.
+const ORPHAN_MS = 5_000
+
+function orphaned(dir, owner) {
+  if (owner) return !alive(owner)
+  try {
+    return Date.now() - statSync(dir).mtimeMs > ORPHAN_MS
+  } catch {
+    return false
+  }
+}
+
 function alive(pid) {
   try {
     process.kill(pid, 0)
@@ -107,12 +140,20 @@ export async function acquireLock(state, key, { timeoutMs, pollMs = 100 }) {
         rmSync(dir, { recursive: true, force: true })
         return { acquired: false, duplicate: true }
       }
-      return { acquired: true, release: () => rmSync(dir, { recursive: true, force: true }) }
+      const release = () => rmSync(dir, { recursive: true, force: true })
+      const forget = onAbort(release)
+      return {
+        acquired: true,
+        release: () => {
+          forget()
+          release()
+        },
+      }
     } catch (error) {
       if (error.code !== "EEXIST") throw error
     }
     const owner = readJson(join(dir, "owner.json"))
-    if (owner && !alive(owner.pid)) {
+    if (orphaned(dir, owner?.pid)) {
       rmSync(dir, { recursive: true, force: true })
       continue
     }
@@ -132,11 +173,15 @@ export async function acquireSlot({ max, timeoutMs, dir = process.env.LBA_HOOKS_
       try {
         mkdirSync(slot)
         writeFileSync(join(slot, "pid"), String(process.pid))
-        return () => rmSync(slot, { recursive: true, force: true })
+        const release = () => rmSync(slot, { recursive: true, force: true })
+        const forget = onAbort(release)
+        return () => {
+          forget()
+          release()
+        }
       } catch (error) {
         if (error.code !== "EEXIST") throw error
-        const pid = Number(readText(join(slot, "pid")))
-        if (pid && !alive(pid)) rmSync(slot, { recursive: true, force: true })
+        if (orphaned(slot, Number(readText(join(slot, "pid"))) || null)) rmSync(slot, { recursive: true, force: true })
       }
     }
     if (Date.now() > deadline) return null
