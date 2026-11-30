@@ -42,12 +42,14 @@ export const RomeDetailReadOnly = ({
         Description
       </Typography>
       <Typography sx={{ fontSize: "12px", mb: fr.spacing("6v") }}>La fiche métier se base sur la classification ROME de France Travail</Typography>
-      <Typography sx={{ fontSize: "20px", lineHeight: "32px", fontWeight: 700, mb: fr.spacing("4v") }}>{appellation}</Typography>
-      <Accordion defaultExpanded={true} id="metier" label="Descriptif du métier">
+      <Typography component="h3" sx={{ fontSize: "20px !important", lineHeight: "32px !important", fontWeight: 700, mb: fr.spacing("4v") }}>
+        {appellation}
+      </Typography>
+      <Accordion titleAs="h4" defaultExpanded={true} id="metier" label="Descriptif du métier">
         {definition}
       </Accordion>
       {competences?.savoir_etre_professionnel && (
-        <Accordion defaultExpanded={true} id="qualites" label="Qualités souhaitées pour ce métier">
+        <Accordion titleAs="h4" defaultExpanded={true} id="qualites" label="Qualités souhaitées pour ce métier">
           <CompetencesGroupDiv>
             <CompetencesList>
               {competences.savoir_etre_professionnel.map(({ libelle }) => (
@@ -58,10 +60,10 @@ export const RomeDetailReadOnly = ({
         </Accordion>
       )}
       {competences?.savoir_faire && (
-        <Accordion id="competences" label="Compétences qui seront acquises durant l’alternance">
+        <Accordion titleAs="h4" id="competences" label="Compétences qui seront acquises durant l’alternance">
           {competences.savoir_faire.map(({ libelle, items = [] }) => (
             <CompetencesGroupDiv key={libelle}>
-              <Typography component="h4" className="competences-group-title">
+              <Typography component="h5" className="competences-group-title">
                 {libelle}
               </Typography>
               <CompetencesList>
@@ -74,10 +76,10 @@ export const RomeDetailReadOnly = ({
         </Accordion>
       )}
       {competences?.savoirs && (
-        <Accordion id="techniques" label="Domaines et techniques de travail">
+        <Accordion titleAs="h4" id="techniques" label="Domaines et techniques de travail">
           {competences.savoirs.map(({ libelle, items = [] }) => (
             <CompetencesGroupDiv key={libelle}>
-              <Typography component="h4" className="competences-group-title">
+              <Typography component="h5" className="competences-group-title">
                 {libelle}
               </Typography>
               <CompetencesList>
@@ -90,7 +92,7 @@ export const RomeDetailReadOnly = ({
         </Accordion>
       )}
 
-      <Accordion id="accessibilite" label="À qui ce métier est-il accessible ?">
+      <Accordion titleAs="h4" id="accessibilite" label="À qui ce métier est-il accessible ?">
         <Typography>{acces_metier}</Typography>
       </Accordion>
     </Box>

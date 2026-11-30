@@ -28,27 +28,29 @@ export const AlgoHome = () => (
         <Typography className={fr.cx("fr-text--lg")} sx={{ mb: 0 }}>
           Vous avez ainsi accès à trois types d'opportunités :
         </Typography>
-        <Typography className={fr.cx("fr-text--lg")} sx={{ mb: 0 }}>
-          <Box component="span" sx={{ fontWeight: 700 }}>
-            Les offres d'emploi
-          </Box>
-          , repérables grâce au tag <TagOffreEmploi /> : publiées sur notre site, ou issues de nos partenaires (France Travail, Hellowork, Meteojob…). Toutes sont vérifiées avant
-          d'être affichées.
-        </Typography>
-        <Typography className={fr.cx("fr-text--lg")} sx={{ mb: 0 }}>
-          <Box component="span" sx={{ fontWeight: 700 }}>
-            Les candidatures spontanées
-          </Box>
-          , repérables grâce au tag <TagCandidatureSpontanee />. Chaque mois, La bonne alternance identifie des entreprises à fort potentiel d'embauche en alternance grâce à
-          l'analyse de diverses données, pour repérer les entreprises susceptibles de recruter un alternant dans les 6 prochains mois, y compris celles qui ne l'ont jamais fait.
-        </Typography>
-        <Typography className={fr.cx("fr-text--lg")} sx={{ mb: 0 }}>
-          <Box component="span" sx={{ fontWeight: 700 }}>
-            Les offres des centres de formation
-          </Box>
-          , repérables grâce au tag <TagEmploiFormation /> : publiées par des CFA pour le compte d'entreprises partenaires. En postulant, vous candidatez à la fois pour un contrat
-          en alternance et pour une place dans la formation correspondante.
-        </Typography>
+        <Box component="ul" className={fr.cx("fr-raw-list")} sx={{ display: "flex", flexDirection: "column", gap: fr.spacing("6v"), m: 0, p: 0 }}>
+          <Typography component="li" className={fr.cx("fr-text--lg")} sx={{ mb: 0 }}>
+            <Box component="span" sx={{ fontWeight: 700 }}>
+              Les offres d'emploi
+            </Box>
+            , repérables grâce au tag <TagOffreEmploi /> : publiées sur notre site, ou issues de nos partenaires (France Travail, Hellowork, Meteojob…). Toutes sont vérifiées avant
+            d'être affichées.
+          </Typography>
+          <Typography component="li" className={fr.cx("fr-text--lg")} sx={{ mb: 0 }}>
+            <Box component="span" sx={{ fontWeight: 700 }}>
+              Les candidatures spontanées
+            </Box>
+            , repérables grâce au tag <TagCandidatureSpontanee />. Chaque mois, La bonne alternance identifie des entreprises à fort potentiel d'embauche en alternance grâce à
+            l'analyse de diverses données, pour repérer les entreprises susceptibles de recruter un alternant dans les 6 prochains mois, y compris celles qui ne l'ont jamais fait.
+          </Typography>
+          <Typography component="li" className={fr.cx("fr-text--lg")} sx={{ mb: 0 }}>
+            <Box component="span" sx={{ fontWeight: 700 }}>
+              Les offres des centres de formation
+            </Box>
+            , repérables grâce au tag <TagEmploiFormation /> : publiées par des CFA pour le compte d'entreprises partenaires. En postulant, vous candidatez à la fois pour un
+            contrat en alternance et pour une place dans la formation correspondante.
+          </Typography>
+        </Box>
       </Box>
       <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0 }}>
         <Box

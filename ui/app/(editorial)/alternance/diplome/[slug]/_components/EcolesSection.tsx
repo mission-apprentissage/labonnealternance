@@ -32,7 +32,9 @@ function FormationCard({ card }: { card: IDiplomeEcoleCard }) {
         <Badge severity="success">Formation</Badge>
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: "16px", lineHeight: "24px", color: fr.colors.decisions.text.title.grey.default }}>{card.formationTitle}</Typography>
+          <Typography component="h3" sx={{ fontWeight: 700, fontSize: "16px", lineHeight: "24px", color: fr.colors.decisions.text.title.grey.default, m: 0 }}>
+            {card.formationTitle}
+          </Typography>
           <Typography
             sx={{
               fontSize: "14px",

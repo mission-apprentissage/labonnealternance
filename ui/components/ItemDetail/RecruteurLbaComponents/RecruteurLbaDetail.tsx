@@ -65,68 +65,77 @@ const RecruteurLbaDetail = ({ recruteurLba, jobSearchedByUser }: { recruteurLba:
           Comment candidater ?
         </Typography>
 
-        <Accordion label="1. Renseignez-vous sur l’entreprise" defaultExpanded>
-          <Typography>
-            Avant de candidater, il est indispensable de prendre le temps de vous renseigner sur les activités de l'entreprise.{" "}
-            <DsfrLink href={getCompanyGoogleSearchLink(recruteurLba)}>Démarrez une recherche</DsfrLink> et visitez son site internet. Posez-vous les questions suivantes :
-          </Typography>
-          <List sx={{ pl: fr.spacing("6v"), listStyleType: "disc", "& .MuiListItem-root": { display: "list-item" } }}>
-            <ListItem>Est-ce que les activités de l’entreprise correspondent au métier que je souhaite exercer, en lien avec ma formation ?</ListItem>
-            <ListItem>Pourquoi cette entreprise plutôt que ses concurrents ?</ListItem>
-            <ListItem>Quelles compétences souhaiteriez-vous développer en intégrant cette entreprise ?</ListItem>
-            <ListItem>Parmi mes qualités, lesquelles pourraient être utiles à cette entreprise ?</ListItem>
-          </List>
-        </Accordion>
-        <Accordion label="2. Préparez votre candidature spontanée">
-          <Typography sx={{ mb: fr.spacing("6v") }}>
-            Après une recherche approfondie sur l'entreprise, personnalisez votre lettre de motivation en précisant tout d'abord pourquoi elle vous intéresse particulièrement : son
-            domaine d'activité, ses valeurs, etc.
-            <br />
-            Mettez ensuite en avant vos qualités en lien avec le métier recherché. Puis terminez en exposant ce que vous pensez apporter à l'entreprise lors de votre alternance.
-            Adaptez également votre CV.
-          </Typography>
-          <Typography sx={{ mb: fr.spacing("6v") }}>
-            Pour cela, le service <DsfrLink href="https://diagoriente.beta.gouv.fr/">Diagoriente</DsfrLink> vous aide à valoriser vos compétences sur votre CV sur la base de vos
-            expériences et vos centres d'intérêt.
-          </Typography>
-          <Typography>Pour rendre votre CV plus beau et professionnel, vous pouvez utiliser ces outils gratuits :</Typography>
-          <List sx={{ pl: fr.spacing("6v"), listStyleType: "disc", "& .MuiListItem-root": { display: "list-item" } }}>
-            <ListItem>
-              <DsfrLink href="https://cv.clicnjob.fr/">https://cv.clicnjob.fr/</DsfrLink>
-            </ListItem>
-            <ListItem>
-              <DsfrLink href="https://cvdesignr.com/fr">https://cvdesignr.com/fr</DsfrLink>
-            </ListItem>
-            <ListItem>
-              <DsfrLink href="https://www.canva.com/fr_fr/creer/cv/">https://www.canva.com/fr_fr/creer/cv/</DsfrLink>
-            </ListItem>
-          </List>
-        </Accordion>
-        <Accordion label="3. Anticiper la suite">
-          <Typography sx={{ mb: fr.spacing("6v") }}>
-            Une fois votre candidature envoyée, notez-vous un rappel pour pouvoir relancer l'entreprise dans 10 jours si vous n'avez pas de réponse d'ici là.
-          </Typography>
-          <Typography component="h4" sx={{ fontWeight: 700, color: "inherit" }}>
-            Vous ne recevez pas de réponse ?
-          </Typography>
-          <Typography>Voici un exemple de relance par téléphone :</Typography>
-          <Typography component="blockquote" sx={{ m: 0, mb: fr.spacing("6v"), fontStyle: "italic", color: "#6A6A6A" }}>
-            "Bonjour,
-            <br />
-            Je suis [Prénom Nom]. Je vous appelle car je vous ai envoyé ma candidature par mail le [jour/mois] pour un poste d'apprenti [intitulé du poste visé]. N'ayant pas reçu
-            de réponse, je me permets de vous relancer car je suis vraiment très intéressé·e par votre entreprise. Je serai heureux·se de vous expliquer plus en détail ma
-            motivation lors d'un rendez-vous. Pourriez-vous me dire à qui je dois m'adresser pour savoir où en est ma candidature et quand puis-je espérer recevoir une réponse ?"
-          </Typography>
-          <Typography component="h4" sx={{ fontWeight: 700, color: "inherit" }}>
-            Vous avez une proposition d'entretien ?
-          </Typography>
-          <Typography>Préparez-vous avec ce quizz interactif :</Typography>
-          <List sx={{ pl: fr.spacing("6v"), listStyleType: "disc", "& .MuiListItem-root": { display: "list-item" } }}>
-            <ListItem>
-              <DsfrLink href="https://dinum-beta.didask.com/courses/demonstration/60d1adbb877dae00003f0eac">Préparer un entretien avec un employeur</DsfrLink>
-            </ListItem>
-          </List>
-        </Accordion>
+        <Box component="ol" className={fr.cx("fr-raw-list")} sx={{ m: 0, p: 0 }}>
+          <li>
+            <Accordion label="1. Renseignez-vous sur l’entreprise" defaultExpanded>
+              <Typography>
+                Avant de candidater, il est indispensable de prendre le temps de vous renseigner sur les activités de l'entreprise.{" "}
+                <DsfrLink href={getCompanyGoogleSearchLink(recruteurLba)}>Démarrez une recherche</DsfrLink> et visitez son site internet. Posez-vous les questions suivantes :
+              </Typography>
+              <List sx={{ pl: fr.spacing("6v"), listStyleType: "disc", "& .MuiListItem-root": { display: "list-item" } }}>
+                <ListItem>Est-ce que les activités de l’entreprise correspondent au métier que je souhaite exercer, en lien avec ma formation ?</ListItem>
+                <ListItem>Pourquoi cette entreprise plutôt que ses concurrents ?</ListItem>
+                <ListItem>Quelles compétences souhaiteriez-vous développer en intégrant cette entreprise ?</ListItem>
+                <ListItem>Parmi mes qualités, lesquelles pourraient être utiles à cette entreprise ?</ListItem>
+              </List>
+            </Accordion>
+          </li>
+          <li>
+            <Accordion label="2. Préparez votre candidature spontanée">
+              <Typography sx={{ mb: fr.spacing("6v") }}>
+                Après une recherche approfondie sur l'entreprise, personnalisez votre lettre de motivation en précisant tout d'abord pourquoi elle vous intéresse particulièrement :
+                son domaine d'activité, ses valeurs, etc.
+                <br />
+                Mettez ensuite en avant vos qualités en lien avec le métier recherché. Puis terminez en exposant ce que vous pensez apporter à l'entreprise lors de votre
+                alternance. Adaptez également votre CV.
+              </Typography>
+              <Typography sx={{ mb: fr.spacing("6v") }}>
+                Pour cela, le service <DsfrLink href="https://diagoriente.beta.gouv.fr/">Diagoriente</DsfrLink> vous aide à valoriser vos compétences sur votre CV sur la base de
+                vos expériences et vos centres d'intérêt.
+              </Typography>
+              <Typography>Pour rendre votre CV plus beau et professionnel, vous pouvez utiliser ces outils gratuits :</Typography>
+              <List sx={{ pl: fr.spacing("6v"), listStyleType: "disc", "& .MuiListItem-root": { display: "list-item" } }}>
+                <ListItem>
+                  <DsfrLink href="https://cv.clicnjob.fr/">https://cv.clicnjob.fr/</DsfrLink>
+                </ListItem>
+                <ListItem>
+                  <DsfrLink href="https://cvdesignr.com/fr">https://cvdesignr.com/fr</DsfrLink>
+                </ListItem>
+                <ListItem>
+                  <DsfrLink href="https://www.canva.com/fr_fr/creer/cv/">https://www.canva.com/fr_fr/creer/cv/</DsfrLink>
+                </ListItem>
+              </List>
+            </Accordion>
+          </li>
+          <li>
+            <Accordion label="3. Anticiper la suite">
+              <Typography sx={{ mb: fr.spacing("6v") }}>
+                Une fois votre candidature envoyée, notez-vous un rappel pour pouvoir relancer l'entreprise dans 10 jours si vous n'avez pas de réponse d'ici là.
+              </Typography>
+              <Typography component="h4" sx={{ fontWeight: 700, color: "inherit" }}>
+                Vous ne recevez pas de réponse ?
+              </Typography>
+              <Typography>Voici un exemple de relance par téléphone :</Typography>
+              <Typography component="blockquote" sx={{ m: 0, mb: fr.spacing("6v"), fontStyle: "italic", color: "#6A6A6A" }}>
+                "Bonjour,
+                <br />
+                Je suis [Prénom Nom]. Je vous appelle car je vous ai envoyé ma candidature par mail le [jour/mois] pour un poste d'apprenti [intitulé du poste visé]. N'ayant pas
+                reçu de réponse, je me permets de vous relancer car je suis vraiment très intéressé·e par votre entreprise. Je serai heureux·se de vous expliquer plus en détail ma
+                motivation lors d'un rendez-vous. Pourriez-vous me dire à qui je dois m'adresser pour savoir où en est ma candidature et quand puis-je espérer recevoir une réponse
+                ?"
+              </Typography>
+              <Typography component="h4" sx={{ fontWeight: 700, color: "inherit" }}>
+                Vous avez une proposition d'entretien ?
+              </Typography>
+              <Typography>Préparez-vous avec ce quizz interactif :</Typography>
+              <List sx={{ pl: fr.spacing("6v"), listStyleType: "disc", "& .MuiListItem-root": { display: "list-item" } }}>
+                <ListItem>
+                  <DsfrLink href="https://dinum-beta.didask.com/courses/demonstration/60d1adbb877dae00003f0eac">Préparer un entretien avec un employeur</DsfrLink>
+                </ListItem>
+              </List>
+            </Accordion>
+          </li>
+        </Box>
       </Box>
     </Box>
   )
