@@ -231,6 +231,7 @@ const RecruterUnAlternantPage = () => {
         </Paragraph>
         <TableArticle
           caption="Rémunération mensuelle brute minimale d'un apprenti selon l'âge et l'année de formation (en % du SMIC)"
+          rowHeader
           headers={["Âge de l'apprenti", "1re année", "2e année", "3e année"]}
           data={[
             [
