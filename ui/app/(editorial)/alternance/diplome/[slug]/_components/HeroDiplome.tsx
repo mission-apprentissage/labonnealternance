@@ -12,7 +12,7 @@ const KPI_CONFIG = [
   { key: "offres" as const, label: "offres d'alternance", iconSrc: "/images/seo/malette.svg", labelFirst: false },
 ]
 
-export function HeroDiplome({ titre, sousTitre, kpis, searchHref }: { titre: string; sousTitre: string; kpis: IDiplomeKpis; searchHref: string }) {
+export function HeroDiplome({ titre, sousTitre, kpis, searchHref }: { titre: string; sousTitre: string; kpis: IDiplomeKpis & { salaire: string }; searchHref: string }) {
   return (
     <Box sx={{ marginBottom: fr.spacing("10v") }}>
       {/* Banner background */}
