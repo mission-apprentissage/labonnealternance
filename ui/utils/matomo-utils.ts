@@ -49,6 +49,10 @@ export const MATOMO_EVENTS = {
   APPLICATION_ATTACHMENT_DOWNLOADED: "application_attachment_downloaded",
   APPLICATIONS_EXPORT_DOWNLOADED: "applications_export_downloaded",
   APPLICATION_REPLY_OPENED: "application_reply_opened",
+  OPCO_GUIDE_DISPLAYED: "opco_guide_displayed",
+  OPCO_GUIDE_CTA_CLICKED: "opco_guide_cta_clicked",
+  OPCO_GUIDE_LINK_CLICKED: "opco_guide_link_clicked",
+  OPCO_GUIDE_VIDEO_PLAYED: "opco_guide_video_played",
 } as const
 
 export type MatomoEventName = (typeof MATOMO_EVENTS)[keyof typeof MATOMO_EVENTS]
