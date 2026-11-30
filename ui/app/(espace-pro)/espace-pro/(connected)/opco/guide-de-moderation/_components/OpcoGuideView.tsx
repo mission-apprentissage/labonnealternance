@@ -8,6 +8,7 @@ import { DsfrLink } from "@/components/dsfr/DsfrLink"
 import { MODERATION_PAGES } from "@/utils/moderation-pages.utils"
 import { PAGES } from "@/utils/routes.utils"
 import type { OpcoGuide } from "../_lib/notion-guide"
+import { OpcoGuideSectionScroll } from "../OpcoGuideSectionScroll"
 import { OpcoGuideCtaButton, OpcoGuideDisplayedTracking } from "../OpcoGuideTracking"
 import { NotionGuideBlocks, RichText } from "./NotionGuideBlocks"
 
@@ -20,6 +21,7 @@ export function OpcoGuideView({ guide }: { guide: OpcoGuide | null }) {
   return (
     <Box sx={{ px: { xs: 2, md: 0 } }}>
       {guide ? <OpcoGuideDisplayedTracking /> : null}
+      <OpcoGuideSectionScroll />
       <Breadcrumb pages={[PAGES.static.backOpcoHome, MODERATION_PAGES.opcoGuide]} />
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 3fr" }, gap: fr.spacing("8v"), alignItems: "start" }}>
         <Box sx={{ position: { md: "sticky" }, top: { md: fr.spacing("4v") } }}>
