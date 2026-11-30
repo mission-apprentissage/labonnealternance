@@ -34,6 +34,7 @@ function FormationCard({ card }: { card: IDiplomeEcoleCard }) {
         <Box sx={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1 }}>
           <Typography component="h3" sx={{ fontWeight: 700, fontSize: "16px", lineHeight: "24px", color: fr.colors.decisions.text.title.grey.default, m: 0 }}>
             {card.formationTitle}
+            <span className="fr-sr-only"> - {card.etablissement}</span>
           </Typography>
           <Typography
             sx={{

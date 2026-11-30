@@ -14,7 +14,7 @@ export function ConseilsEntretienBlock() {
       <Image src="/images/whisper.svg" alt="" aria-hidden={true} width={34} height={39} style={{ marginTop: "2px" }} />
       <Box>
         <Typography component="p" sx={{ fontWeight: 700, fontSize: "20px", lineHeight: "28px", color: "#3a3a3a", m: 0 }}>
-          Psst !<span className="fr-sr-only"> Des conseils pour convaincre l'entreprise</span>
+          Psst !
         </Typography>
         <Typography sx={{ color: "grey.700" }}>
           Pour convaincre l'entreprise de vous embaucher,{" "}
