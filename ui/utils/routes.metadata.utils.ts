@@ -346,6 +346,10 @@ export const METADATA = {
       title: "Déclaration d'accessibilité - La bonne alternance",
       description: "Politique de confidentialité, traitement des données à caractère personnel sur le site de La bonne alternance.",
     }),
+    grilleAccessibilite: () => ({
+      title: "Grille d'accessibilité RGAA - La bonne alternance",
+      description: "État de conformité de La bonne alternance au RGAA 4.1.2, critère par critère : statut, date de vérification et pages non conformes.",
+    }),
     planDuSite: () => ({
       title: "Plan du site - La bonne alternance",
       description: "Découvrez l'ensemble des pages et services disponibles sur La bonne alternance.",

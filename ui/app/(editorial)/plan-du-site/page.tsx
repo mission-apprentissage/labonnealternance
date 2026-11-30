@@ -146,6 +146,12 @@ export default function PlanDuSite() {
                         <Box component="li">
                           <DsfrLink href={PAGES.static.statistiques.getPath()}>Statistiques</DsfrLink>
                         </Box>
+                        <Box component="li">
+                          <DsfrLink href={PAGES.static.accessibilite.getPath()}>Déclaration d'accessibilité</DsfrLink>
+                        </Box>
+                        <Box component="li">
+                          <DsfrLink href={PAGES.static.grilleAccessibilite.getPath()}>Grille d'accessibilité</DsfrLink>
+                        </Box>
                       </Box>
                     </Box>
                     <Box component="li">
