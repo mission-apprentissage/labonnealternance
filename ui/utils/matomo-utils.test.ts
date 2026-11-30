@@ -28,7 +28,7 @@ describe("pushMatomoEvent, affichage en console", () => {
     config.env = env
     vi.stubGlobal("window", {})
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined)
-    const event = { event: MATOMO_EVENTS.SEARCH_FILTER_OPENED, filter_name: "all_filters" }
+    const event = { event: MATOMO_EVENTS.APPLICATIONS_LIST_VIEWED, user_type: "entreprise" }
     pushMatomoEvent(event)
     return { info, event }
   }
@@ -36,7 +36,7 @@ describe("pushMatomoEvent, affichage en console", () => {
   it.each(["local", "preview"])("affiche l'événement en %s, où aucun conteneur ne l'envoie", (env) => {
     const { info, event } = push(env)
 
-    expect(info).toHaveBeenCalledWith("[matomo] search_filter_opened", event)
+    expect(info).toHaveBeenCalledWith("[matomo] applications_list_viewed", event)
   })
 
   it.each(["recette", "pentest", "production"])("n'affiche rien en %s", (env) => {

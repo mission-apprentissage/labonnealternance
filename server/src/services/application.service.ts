@@ -8,7 +8,7 @@ import type { IApplicant, IApplication, IApplicationApiPrivateOutput, IApplicati
 import { ApplicationScanStatus, assertUnreachable, CompanyFeebackSendStatus, EMAIL_LOG_TYPE, JOB_STATUS_ENGLISH, parseEnum } from "shared"
 import { getApplicantQuestions, getLbaApplicantQuestions } from "shared/constants/applicant-questions"
 import type { RefusalReasons } from "shared/constants/application"
-import { ApplicationIntention, ApplicationIntentionDefaultText, HELLOWORK_STATUS } from "shared/constants/application"
+import { APPLICATION_TREATED_ELSEWHERE, ApplicationIntention, ApplicationIntentionDefaultText, HELLOWORK_STATUS, SCHEDULED_REPLY_DELAY_MINUTES } from "shared/constants/application"
 import { BusinessErrorCodes } from "shared/constants/error-codes"
 import { LBA_ITEM_TYPE, UNKNOWN_COMPANY } from "shared/constants/lbaitem"
 import { CFA, ENTREPRISE } from "shared/constants/recruteur"
@@ -26,7 +26,7 @@ import { Transform } from "stream"
 import { pipeline } from "stream/promises"
 import { z } from "zod"
 import { logger } from "@/common/logger"
-import { s3Delete, s3ReadAsString, s3WriteString } from "@/common/utils/aws-utils"
+import { getS3FileSize, s3Delete, s3ReadAsString, s3WriteString } from "@/common/utils/aws-utils"
 import { manageApiError } from "@/common/utils/error-manager"
 import { getStaticFilePath } from "@/common/utils/get-static-file-path"
 import { createToken, getTokenValue } from "@/common/utils/jwt-utils"
@@ -45,8 +45,10 @@ import { getApplicationCvS3Key } from "./application-cv.service"
 import type { BrevoEventStatus } from "./brevo.service"
 import { isInfected } from "./clamav.service"
 import { buildEstablishmentId } from "./etablissement.service"
+import { changeJobsPartnersStatus } from "./job-partner-status.service"
 import { buildLbaUrl } from "./jobs/job-opportunity/job-opportunity.service"
 import mailer from "./mailer.service"
+import { syncJobPartnersToSearchItemsInBackground } from "./search/search-items.service"
 import { saveApplicationTrafficSourceIfAny } from "./traffic-source.service"
 import { validateUserWithAccountEmail } from "./user-with-account.service"
 
@@ -65,6 +67,30 @@ const PARTNER_NAMES = {
 }
 
 export const PARTNERS_WITH_APPLICATION_API = ["Taleez"]
+
+export const getApplicationPartnerName = (caller: IApplication["caller"]): string | null => (caller && PARTNER_NAMES[caller]) ?? null
+
+/** Objet du mail de réponse au candidat, repris tel quel par le détail d'une candidature côté recruteur (#5769). */
+export const buildRecruiterIntentionEmailSubject = ({
+  intention,
+  companyName,
+  partner,
+  applicant,
+}: {
+  intention: ApplicationIntention
+  companyName: string
+  partner: string | null
+  applicant: Pick<IApplicant, "firstname" | "lastname">
+}): string => {
+  switch (intention) {
+    case ApplicationIntention.ENTRETIEN:
+      return `Suite donnée à votre candidature - ${companyName}${partner ? ` via ${partner}` : ""}`
+    case ApplicationIntention.REFUS:
+      return `Réponse négative de ${companyName} à la candidature${partner ? ` ${partner}` : ""} de ${applicant.firstname} ${applicant.lastname}`
+    default:
+      assertUnreachable(intention)
+  }
+}
 
 const images: object = {
   images: {
@@ -559,6 +585,16 @@ const offreOrCompanyToCompanyFields = (
   }
 }
 
+/**
+ * L'offre LBA d'un recruteur qui masque son numéro n'en porte pas (cf. getOfferApplyPhone) : le candidat le
+ * reçoit quand même dans son e-mail de confirmation, pour pouvoir relancer le recruteur (#5886).
+ */
+const getCompanyPhoneForApplicant = async (LbaJob: IJobOrCompanyV2, companyPhone: string | null | undefined): Promise<string | null | undefined> => {
+  if (companyPhone || LbaJob.type !== LBA_ITEM_TYPE.OFFRES_EMPLOI_LBA || !LbaJob.job.managed_by) return companyPhone
+  const user = await getDbCollection("userswithaccounts").findOne({ _id: LbaJob.job.managed_by }, { projection: { phone: 1 } })
+  return user?.phone || companyPhone
+}
+
 const newApplicationToApplicationDocumentV2 = async (
   newApplication: IApplicationApiPublicOutput | IApplicationApiPrivateOutput,
   applicant: IApplicant,
@@ -566,6 +602,7 @@ const newApplicationToApplicationDocumentV2 = async (
   caller?: string
 ) => {
   const now = new Date()
+  const companyFields = offreOrCompanyToCompanyFields(LbaJob)
   const application: IApplication = {
     _id: new ObjectId(),
     applicant_id: applicant._id,
@@ -595,7 +632,8 @@ const newApplicationToApplicationDocumentV2 = async (
     application_url: "application_url" in newApplication ? newApplication.application_url : null,
     foreign_application_status_url: "foreign_application_status_url" in newApplication ? newApplication.foreign_application_status_url : null,
     foreign_application_id: "foreign_application_id" in newApplication ? newApplication.foreign_application_id : null,
-    ...offreOrCompanyToCompanyFields(LbaJob),
+    ...companyFields,
+    company_phone: await getCompanyPhoneForApplicant(LbaJob, companyFields.company_phone),
   }
   return application
 }
@@ -703,7 +741,7 @@ export const sendMailToApplicant = async ({
   company_feedback: string
   refusal_reasons: RefusalReasons[]
 }): Promise<{ messageId: string; accepted?: string[] | undefined } | null> => {
-  const partner = (application.caller && PARTNER_NAMES[application.caller]) ?? null
+  const partner = getApplicationPartnerName(application.caller)
   const jobSourceType: string = await getJobSourceType(application)
   const { email: applicantEmail } = applicant
   let sentMessageId: {
@@ -716,7 +754,7 @@ export const sendMailToApplicant = async ({
       sentMessageId = await mailer.sendEmail({
         to: applicantEmail,
         cc: email || undefined,
-        subject: `Suite donnée à votre candidature - ${application.company_name}${partner ? ` via ${partner}` : ""}`,
+        subject: buildRecruiterIntentionEmailSubject({ intention: ApplicationIntention.ENTRETIEN, companyName: application.company_name, partner, applicant }),
         template: getEmailTemplate("mail-candidat-entretien"),
         data: {
           ...sanitizeApplicationForEmail(application),
@@ -734,7 +772,7 @@ export const sendMailToApplicant = async ({
     case ApplicationIntention.REFUS: {
       sentMessageId = await mailer.sendEmail({
         to: applicantEmail,
-        subject: `Réponse négative de ${application.company_name} à la candidature${partner ? ` ${partner}` : ""} de ${applicant.firstname} ${applicant.lastname}`,
+        subject: buildRecruiterIntentionEmailSubject({ intention: ApplicationIntention.REFUS, companyName: application.company_name, partner, applicant }),
         template: getEmailTemplate("mail-candidat-refus"),
         data: {
           ...sanitizeApplicationForEmail(application),
@@ -939,13 +977,35 @@ export const buildApplicantAnswersForEmail = ({
 
 const getApplicationCvS3Filename = (application: Pick<IApplication, "_id">) => getApplicationCvS3Key(application._id)
 
-const getApplicationAttachmentContent = async (application: IApplication): Promise<string> => {
+const getApplicationAttachmentContent = async (application: Pick<IApplication, "_id">): Promise<string> => {
   const content = await s3ReadAsString("applications", getApplicationCvS3Filename(application))
   if (!content) {
     throw internal(`inattendu : cv vide pour la candidature avec id=${application._id}`)
   }
   return content
 }
+/** Pièce jointe d'une candidature, décodée de la data URL stockée sur S3. */
+export const getApplicationAttachmentFile = async (application: Pick<IApplication, "_id">): Promise<{ contentType: string; content: Buffer }> => {
+  const dataUrl = await getApplicationAttachmentContent(application)
+  const header = findAttachmentHeader(dataUrl)
+  return {
+    contentType: header ? header.slice("data:".length, header.indexOf(";")) : "application/octet-stream",
+    content: Buffer.from(removeDataUrlPrefix(dataUrl), "base64"),
+  }
+}
+
+/**
+ * Taille de la pièce jointe déduite de celle de sa data URL sur S3, sans la télécharger : le base64 code 3 octets
+ * sur 4 caractères, à 2 octets de remplissage près. null si le format ou la taille est inconnu.
+ */
+export const getApplicationAttachmentSize = async (application: Pick<IApplication, "_id" | "applicant_attachment_name">): Promise<number | null> => {
+  const fileType = parseEnum(AcceptedFileType, getFiletypeFromFilename(application.applicant_attachment_name).toLowerCase())
+  if (!fileType) return null
+  const dataUrlSize = await getS3FileSize("applications", getApplicationCvS3Filename(application))
+  if (dataUrlSize === null) return null
+  return Math.max(0, Math.floor(((dataUrlSize - mappingFileTypeToHeader[fileType].length) * 3) / 4))
+}
+
 export const processApplicationScanForVirus = async (application: IApplication, applicant: IApplicant) => {
   const fileContent = await getApplicationAttachmentContent(application)
   const hasVirus = await isInfected(fileContent)
@@ -1231,6 +1291,10 @@ export const getApplicationDataForIntentionAndScheduleMessage = async (applicati
   if (!application) throw notFound("Candidature non trouvée")
   const applicant = await getDbCollection("applicants").findOne({ _id: application.applicant_id })
   if (!applicant) throw notFound("Candidat non trouvé")
+  // Réponse déclarée donnée hors de LBA : le formulaire affiche ce statut et ne programme rien par-dessus
+  // (cf. getJobApplicationReplyTokenForRecruiter pour la navigation connectée).
+  const treated_elsewhere_at =
+    application.company_recruitment_intention === APPLICATION_TREATED_ELSEWHERE ? (application.company_recruitment_intention_date ?? application.last_update_at ?? null) : null
 
   const jobOrCompany = await getJobOrCompanyFromApplication(application)
 
@@ -1239,6 +1303,7 @@ export const getApplicationDataForIntentionAndScheduleMessage = async (applicati
 
   let recruiter_phone: string
   let company_name: string
+  let espace_pro: { job_id: string; cfa_establishment_id: string | null; establishment_name: string } | null = null
 
   switch (type) {
     case LBA_ITEM_TYPE.OFFRES_EMPLOI_LBA: {
@@ -1249,6 +1314,11 @@ export const getApplicationDataForIntentionAndScheduleMessage = async (applicati
         await validateUserWithAccountEmail(new ObjectId(managed_by))
       }
       recruiter_phone = cfa_apply_phone || apply_phone || ""
+      espace_pro = {
+        job_id: job._id.toString(),
+        cfa_establishment_id: job.is_delegated && managed_by && job.workplace_siret ? buildEstablishmentId(new ObjectId(managed_by), job.workplace_siret) : null,
+        establishment_name: getWorkplaceDisplayName(job) || job.workplace_siret || "",
+      }
       break
     }
     case LBA_ITEM_TYPE.OFFRES_EMPLOI_PARTENAIRES:
@@ -1266,6 +1336,7 @@ export const getApplicationDataForIntentionAndScheduleMessage = async (applicati
     {
       _id: application._id,
       company_feedback_send_status: { $ne: CompanyFeebackSendStatus.SENT },
+      company_recruitment_intention: { $ne: APPLICATION_TREATED_ELSEWHERE },
     },
     {
       $set: {
@@ -1296,6 +1367,8 @@ export const getApplicationDataForIntentionAndScheduleMessage = async (applicati
     applicant_phone: applicant.phone,
     company_name,
     sent_intention,
+    treated_elsewhere_at,
+    espace_pro,
   }
 }
 
@@ -1337,6 +1410,22 @@ export const processRecruiterIntention = async ({ application }: { application: 
   }
 }
 
+/**
+ * « Annuler l'envoi » du formulaire de réponse, ouvert par le lien du mail comme depuis l'espace pro : la candidature
+ * redevient sans réponse (l'intention est reposée à l'envoi, cf. sendRecruiterIntention). Une réponse déjà envoyée ou
+ * donnée hors de LBA n'est pas touchée.
+ */
+export const cancelScheduledRecruiterIntention = async (applicationId: ObjectId) => {
+  await getDbCollection("applications").updateOne(
+    {
+      _id: applicationId,
+      company_feedback_send_status: { $ne: CompanyFeebackSendStatus.SENT },
+      company_recruitment_intention: { $ne: APPLICATION_TREATED_ELSEWHERE },
+    },
+    { $set: { company_feedback_send_status: CompanyFeebackSendStatus.CANCELED, company_recruitment_intention: null, company_recruitment_intention_date: null } }
+  )
+}
+
 export const sendRecruiterIntention = async ({
   application_id,
   company_recruitment_intention,
@@ -1375,15 +1464,19 @@ export const sendRecruiterIntention = async ({
   })
 
   if (sentMessageId?.accepted?.length) {
+    const sentAt = new Date()
     await getDbCollection("applications").findOneAndUpdate(
       { _id: application_id },
       {
         $set: {
           company_recruitment_intention,
+          // « Modifier ma réponse » annule l'envoi programmé, ce qui efface l'intention et sa date (cf.
+          // cancelScheduledRecruiterIntention) : l'envoi les repose ensemble.
+          company_recruitment_intention_date: sentAt,
           company_feedback,
           company_feedback_send_status: CompanyFeebackSendStatus.SENT,
           company_feedback_reasons: refusal_reasons,
-          company_feedback_date: new Date(),
+          company_feedback_date: sentAt,
         },
       }
     )
@@ -1412,7 +1505,7 @@ export const processScheduledRecruiterIntentions = async () => {
   try {
     const stream = await getDbCollection("applications")
       .find({
-        company_recruitment_intention_date: { $lte: dayjs().subtract(30, "minutes").toDate() },
+        company_recruitment_intention_date: { $lte: dayjs().subtract(SCHEDULED_REPLY_DELAY_MINUTES, "minutes").toDate() },
         company_feedback_send_status: CompanyFeebackSendStatus.SCHEDULED,
       })
       .stream()
@@ -1539,6 +1632,11 @@ const sendApplicationDataToTaleez = async (partnerJob: IJobsPartnersOfferPrivate
     // no specific response other than http 200 by Taleez, using a placeholder value to mark the application as sent to Taleez
     await getDbCollection("applications").findOneAndUpdate({ _id: application._id }, { $set: { to_company_message_id: "Taleez" } })
   } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 410) {
+      await cancelJobClosedByPartner(partnerJob._id)
+      // Pas de capture ici : processApplicationGroup capture l'erreur relancée.
+      throw new PartnerJobClosedError(`Offre fermée chez Taleez (410) : candidature non transmise, offre annulée sur LBA. jobId=${partnerJob._id}`, { cause: err })
+    }
     captureException(err, {
       extra: {
         message: "Erreur lors de l'envoi de la candidature au partenaire Taleez",
@@ -1547,5 +1645,26 @@ const sendApplicationDataToTaleez = async (partnerJob: IJobsPartnersOfferPrivate
       },
     })
     throw err
+  }
+}
+
+/** Type d'erreur distinct pour que Sentry regroupe les offres fermées chez le partenaire à part des autres échecs d'envoi. */
+export class PartnerJobClosedError extends Error {
+  override name = "PartnerJobClosedError"
+}
+
+export const PARTNER_CLOSED_JOB_REASON = "fermée par le partenaire"
+
+/**
+ * Une offre fermée chez Taleez sans être annulée via notre API reste Active : chaque candidature suivante
+ * échouerait (#6042). offer_expiration garde sa date, comme pour les autres clôtures (cf. closeOffreWithMotif).
+ */
+const cancelJobClosedByPartner = async (jobId: ObjectId) => {
+  const { modifiedCount } = await changeJobsPartnersStatus(
+    { _id: jobId, offer_status: JOB_STATUS_ENGLISH.ACTIVE },
+    { status: JOB_STATUS_ENGLISH.ANNULEE, reason: PARTNER_CLOSED_JOB_REASON, grantedBy: "send-application-to-taleez" }
+  )
+  if (modifiedCount) {
+    syncJobPartnersToSearchItemsInBackground([jobId])
   }
 }
