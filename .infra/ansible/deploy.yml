@@ -127,6 +127,20 @@
             fi
           done
 
+    - name: Suppression du template du vhost alias
+      ansible.builtin.file:
+        path: /opt/app/configs/reverse_proxy/extra-conf.d/alias.conf.template
+        state: absent
+
+    # 20-envsubst-on-templates.sh (appelé par /reload.sh) ne supprime pas le rendu d'un template retiré.
+    - name: Suppression du vhost alias rendu dans le Reverse Proxy
+      shell:
+        chdir: /opt/app
+        cmd: |
+          for containerId in $(sudo docker ps -q -f name=lba_reverse_proxy); do
+            sudo docker exec "$containerId" rm -f /etc/nginx/extra-conf.d/alias.conf
+          done
+
     - name: "Reload du Reverse Proxy"
       shell:
         chdir: /opt/app
