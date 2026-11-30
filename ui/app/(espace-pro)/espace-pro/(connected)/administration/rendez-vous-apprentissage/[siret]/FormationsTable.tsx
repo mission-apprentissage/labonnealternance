@@ -7,7 +7,7 @@ import Select from "@codegouvfr/react-dsfr/Select"
 import Tag from "@codegouvfr/react-dsfr/Tag"
 import { Box, Checkbox, Typography } from "@mui/material"
 import { useRouter } from "next/navigation"
-import { useMemo, useRef, useState } from "react"
+import { useId, useMemo, useRef, useState } from "react"
 import type { IReferrerName } from "shared/models/elligible-training.model"
 import type { IETFABulkOperation } from "shared/routes/eligible-trainings-for-appointment.routes"
 
@@ -31,23 +31,35 @@ const CHECKBOX_SX = { "&.Mui-focusVisible": { outline: "2px solid #0a76f6", outl
 
 const formations = (count: number) => pluralize(count, "formation")
 
-const Legend = () => (
-  <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${fr.spacing("1v")} ${fr.spacing("4v")}`, fontSize: "0.75rem" }}>
-    <span>Diffusion :</span>
-    {[
-      { state: { active: true, forced: false, eligible: true }, label: "activée automatiquement" },
-      { state: { active: false, forced: false, eligible: true }, label: "désactivée automatiquement" },
-      { state: { active: true, forced: true, eligible: true }, label: "activée de force" },
-      { state: { active: false, forced: true, eligible: true }, label: "désactivée de force" },
-      { state: { active: false, forced: false, eligible: false }, label: "non éligible" },
-    ].map(({ state, label }) => (
-      <Box key={label} component="span" sx={{ display: "inline-flex", alignItems: "center", gap: fr.spacing("1v") }}>
-        <DiffusionPillView state={state} short="LBA" />
-        {label}
+const LEGEND_ITEMS = [
+  { state: { active: true, forced: false, eligible: true }, label: "activée automatiquement" },
+  { state: { active: false, forced: false, eligible: true }, label: "désactivée automatiquement" },
+  { state: { active: true, forced: true, eligible: true }, label: "activée de force" },
+  { state: { active: false, forced: true, eligible: true }, label: "désactivée de force" },
+  { state: { active: false, forced: false, eligible: false }, label: "non éligible" },
+]
+
+const Legend = () => {
+  const legendId = useId()
+  return (
+    <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${fr.spacing("1v")} ${fr.spacing("4v")}`, fontSize: "0.75rem" }}>
+      <span id={legendId}>Diffusion :</span>
+      <Box
+        component="ul"
+        aria-labelledby={legendId}
+        className={fr.cx("fr-raw-list")}
+        sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${fr.spacing("1v")} ${fr.spacing("4v")}`, m: 0, p: 0 }}
+      >
+        {LEGEND_ITEMS.map(({ state, label }) => (
+          <Box key={label} component="li" sx={{ display: "inline-flex", alignItems: "center", gap: fr.spacing("1v") }}>
+            <DiffusionPillView state={state} short="LBA" />
+            {label}
+          </Box>
+        ))}
       </Box>
-    ))}
-  </Box>
-)
+    </Box>
+  )
+}
 
 export const FormationsTable = ({ formations: all }: { formations: IFormation[] }) => {
   const router = useRouter()

@@ -1,10 +1,11 @@
+"use client"
+
 import { fr } from "@codegouvfr/react-dsfr"
-import Button from "@codegouvfr/react-dsfr/Button"
 import { Box, ClickAwayListener, Grow, MenuItem, MenuList, Paper, Popper } from "@mui/material"
 import Link from "next/link"
 import type React from "react"
 import type { Dispatch, ReactNode } from "react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
 export type PopoverMenuAction = {
   label: string | React.ReactNode
@@ -28,6 +29,9 @@ export const PopoverMenu = ({
   const [open, setOpen] = useState(false)
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
   const anchorRef = useRef<HTMLButtonElement>(null)
+  // Un menu par ligne de tableau, et la page quittée reste montée par <Activity> (cf. zone-ids.ts) : des id en dur se dupliqueraient.
+  const buttonId = useId()
+  const menuId = useId()
 
   const handleToggle = () => {
     setOpen((prevOpen) => !prevOpen)
@@ -64,20 +68,23 @@ export const PopoverMenu = ({
 
   return (
     <Box>
-      <Button
+      {/* Bouton natif : avec des children, le Button react-dsfr passe en icône + texte visible. Le DSFR masque lui-même le libellé d'un bouton icône seule. */}
+      <button
         ref={anchorRef}
-        id="composition-button"
-        aria-controls={open ? "composition-menu" : undefined}
+        type="button"
+        id={buttonId}
+        className={fr.cx("fr-btn", "fr-btn--tertiary-no-outline", "fr-icon-settings-5-line")}
+        aria-controls={open ? menuId : undefined}
         aria-expanded={open ? "true" : undefined}
         aria-haspopup="true"
         onClick={handleToggle}
-        priority="tertiary no outline"
-        iconId="fr-icon-settings-5-line"
         style={{
           outlineOffset: 0,
         }}
         title={title}
-      />
+      >
+        {title}
+      </button>
       <Popper
         sx={{
           zIndex: 1000,
@@ -104,7 +111,7 @@ export const PopoverMenu = ({
               }}
             >
               <ClickAwayListener onClickAway={handleClose}>
-                <MenuList sx={{ py: 0, mt: "0 !important" }} autoFocusItem={open} id="composition-menu" aria-labelledby="composition-button" onKeyDown={handleListKeyDown}>
+                <MenuList sx={{ py: 0, mt: "0 !important" }} autoFocusItem={open} id={menuId} aria-labelledby={buttonId} onKeyDown={handleListKeyDown}>
                   {actions.map((action, idx) => {
                     if (action === null) return null
 

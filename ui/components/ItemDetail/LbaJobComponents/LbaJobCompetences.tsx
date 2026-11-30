@@ -22,7 +22,9 @@ const LbaJobCompetences = ({ job }: { job: ILbaItemPartnerJobJson }) => {
     <Accordion label="Compétences qui seront acquises durant l'alternance">
       {groupedSkills.map(({ group, skills }, groupIdx) => (
         <Fragment key={groupIdx}>
-          <Typography sx={{ fontWeight: 700 }}>{group}</Typography>
+          <Typography component="h4" sx={{ fontWeight: 700, fontSize: "1rem", lineHeight: "1.5rem", color: "inherit", m: 0 }}>
+            {group}
+          </Typography>
           <Box component="ul" sx={{ m: 0, pl: fr.spacing("10v") }}>
             {skills.map((skill, idx) => (
               <Typography component="li" key={idx} sx={{ pb: 0 }}>
