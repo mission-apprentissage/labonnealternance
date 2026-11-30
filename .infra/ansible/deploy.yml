@@ -158,6 +158,13 @@
         name: "renew-certificate-pe"
         state: absent
 
+    # Sans cron, la dernière valeur exportée resterait figée et pourrait maintenir l'alerte « CRON Fail ».
+    # Nom du fichier : sha1("$CODE\n")[:5], calculé comme export-cron-status-prom.sh (dépôt infra).
+    - name: Suppression de la métrique du cron renew-certificate-pe
+      ansible.builtin.file:
+        path: "/opt/app/system/cron/node_cron_job_exit_code.{{ (('Renew certificate Alias' ~ '\n') | hash('sha1'))[:5] }}.prom"
+        state: absent
+
     - name: "Setup de la Metabase"
       shell:
         chdir: /opt/app
