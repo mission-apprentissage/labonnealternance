@@ -99,13 +99,6 @@ const linkListContent: LinkCategory[] = [
       },
       {
         linkProps: {
-          href: PAGES.static.blog.getPath(),
-        },
-        text: "Blog",
-        isExternal: true,
-      },
-      {
-        linkProps: {
           href: PAGES.static.metiers.getPath(),
         },
         text: "Métiers",
