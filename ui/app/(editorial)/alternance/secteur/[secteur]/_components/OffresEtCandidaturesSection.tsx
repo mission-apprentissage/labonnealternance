@@ -37,7 +37,9 @@ export function OffresEtCandidaturesSection({ secteur, job_count, algo_company_c
       <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: fr.spacing("4v") }}>
         {job_count ? (
           <Box sx={panelSx}>
-            <TagOffreEmploi />
+            <Box sx={{ alignSelf: "flex-start" }}>
+              <TagOffreEmploi />
+            </Box>
             <Box sx={{ display: "flex", flex: 1 }}>
               <Box sx={{ flex: 2 }}>
                 <Typography sx={{ fontWeight: "bold", lineHeight: "2.5rem", fontSize: "2rem", color: fr.colors.decisions.text.default.info.default, mt: fr.spacing("4v") }}>
@@ -64,7 +66,9 @@ export function OffresEtCandidaturesSection({ secteur, job_count, algo_company_c
 
         {algo_company_count ? (
           <Box sx={panelSx}>
-            <TagCandidatureSpontanee />
+            <Box sx={{ alignSelf: "flex-start" }}>
+              <TagCandidatureSpontanee />
+            </Box>
             <Box sx={{ display: "flex", flex: 1 }}>
               <Box sx={{ flex: 2 }}>
                 <Typography sx={{ fontWeight: "bold", lineHeight: "2.5rem", fontSize: "2rem", color: "#716043", mt: fr.spacing("4v") }}>

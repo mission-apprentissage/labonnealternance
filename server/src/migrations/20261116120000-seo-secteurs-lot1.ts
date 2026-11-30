@@ -228,7 +228,8 @@ export const secteursData: ISecteurData[] = [
   },
 ]
 
-export const up = async () => {
+// Réécrit les champs éditoriaux sans toucher aux champs calculés ; réutilisée par les migrations de retouche du contenu.
+export async function upsertSecteursLot1() {
   const now = new Date()
   const collection = getDbCollection("seo_secteurs")
 
@@ -244,8 +245,13 @@ export const up = async () => {
     )
   }
 
+  return secteursData.length
+}
+
+export const up = async () => {
+  const count = await upsertSecteursLot1()
   await updateSeoSecteurs()
-  logger.info(`seo-secteurs-lot1 : ${secteursData.length} pages secteur créées ou mises à jour`)
+  logger.info(`seo-secteurs-lot1 : ${count} pages secteur créées ou mises à jour`)
 }
 
 // set to false ONLY IF migration does not imply a breaking change (ex: update field value or add index)

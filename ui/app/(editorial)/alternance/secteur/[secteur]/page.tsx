@@ -214,7 +214,13 @@ async function SecteurContent({ params }: { params: Promise<{ secteur: string }>
 
         <VillesSecteurSection secteur={data.secteur} villes={villes} q_recherche={data.q_recherche} utmParams={UTM_PARAMS} />
 
-        <FormationsSecteurSection secteur={data.secteur} formations_niveaux={data.formations_niveaux} formations={data.formations} formationsSearchUrl={formationsSearchUrl} />
+        <FormationsSecteurSection
+          secteur={data.secteur}
+          formations_niveaux={data.formations_niveaux}
+          formations={data.formations}
+          formationsSearchUrl={formationsSearchUrl}
+          utmParams={UTM_PARAMS}
+        />
 
         <SalaireSection
           utmParams={UTM_PARAMS}

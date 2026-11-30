@@ -17,9 +17,9 @@ const NIVEAU_COURT: Record<string, string> = {
   [SEO_METIER_FORMATION_NIVEAUX["7 (Master, titre ingénieur...)"]]: "Bac+5",
 }
 
-type Props = Pick<ISeoSecteurJson, "secteur" | "formations_niveaux" | "formations"> & { formationsSearchUrl: string }
+type Props = Pick<ISeoSecteurJson, "secteur" | "formations_niveaux" | "formations"> & { formationsSearchUrl: string; utmParams: string }
 
-export function FormationsSecteurSection({ secteur, formations_niveaux, formations, formationsSearchUrl }: Props) {
+export function FormationsSecteurSection({ secteur, formations_niveaux, formations, formationsSearchUrl, utmParams }: Props) {
   const countByNiveau = new Map((formations ?? []).map((f) => [f.niveau, f.count]))
 
   return (
@@ -47,7 +47,7 @@ export function FormationsSecteurSection({ secteur, formations_niveaux, formatio
               <Typography sx={{ my: fr.spacing("4v"), fontSize: "1.125rem", color: "#666" }}>{niveau.diplomes}</Typography>
               {count ? <Typography sx={{ fontSize: "1.375rem", fontWeight: 700 }}>{formatNumber(count)} formations</Typography> : null}
               {niveau.diplome_slug && (
-                <Link href={PAGES.dynamic.seoDiplome(niveau.diplome_slug).getPath()} className={fr.cx("fr-link")}>
+                <Link href={`${PAGES.dynamic.seoDiplome(niveau.diplome_slug).getPath()}?${utmParams}`} className={fr.cx("fr-link")}>
                   Découvrir ce diplôme en alternance
                 </Link>
               )}
