@@ -91,6 +91,7 @@ import seoVilleModel from "./seo-ville.model.js"
 import sessionModel from "./session.model.js"
 import sitemapModel from "./sitemap.model.js"
 import trafficSourcesModel from "./traffic-sources.model.js"
+import unreferencedCfaActionsModel from "./unreferenced-cfa-actions.model.js"
 import unsubscribeOFModel from "./unsubscribe-of.model.js"
 import unsubscribedLbaCompanyModel from "./unsubscribed-recruteur-lba.model.js"
 import userModel from "./user.model.js"
@@ -161,6 +162,7 @@ const modelDescriptorMap = {
   [roleManagement360Model.collectionName]: roleManagement360Model,
   [rgpdErasureModel.collectionName]: rgpdErasureModel,
   [sessionModel.collectionName]: sessionModel,
+  [unreferencedCfaActionsModel.collectionName]: unreferencedCfaActionsModel,
   [unsubscribedLbaCompanyModel.collectionName]: unsubscribedLbaCompanyModel,
   [unsubscribeOFModel.collectionName]: unsubscribeOFModel,
   [userModel.collectionName]: userModel,
