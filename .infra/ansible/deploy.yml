@@ -105,7 +105,7 @@
     # disparaît pendant le parcours, ce que nginx fait en continu sur un proxy qui sert du
     # trafic (reproduit : 5 échecs sur 10 essais avec purges concurrentes). Un échec ferait
     # échouer la tâche après `update-stack.sh`, donc sauterait `reload-proxy.sh`, la sortie du
-    # mode maintenance, le renouvellement SSL et le setup Metabase — un prix sans rapport avec
+    # mode maintenance et le setup Metabase — un prix sans rapport avec
     # l'enjeu, puisque la garantie de correction est la conf nginx, pas cette purge. On trace
     # donc le cas dans la sortie ansible plutôt que de le masquer.
     # Non bloquant ne veut pas dire silencieux : le code retour et la sortie d'erreur sont
@@ -137,25 +137,12 @@
         chdir: /opt/app
         cmd: "sudo /opt/app/tools/maintenance/maintenance-off.sh"
 
-    - name: "Verification des certificats SSL"
-      shell:
-        chdir: /opt/app
-        cmd: "sudo /opt/app/tools/ssl/renew-certificate.sh {{dns_name}}"
-
-    - name: "Verification des certificats SSL"
-      shell:
-        chdir: /opt/app
-        cmd: "sudo /opt/app/tools/ssl/renew-certificate.sh {{ alias_dns_name }}"
-      when: env_type != "preview"
-
-    - name: Add cron to renew pole-emploi cert
+    # Certificats déposés par la PKI (mission-apprentissage/infra#263) : le reverse proxy ne sert
+    # pas le challenge HTTP-01 de certbot, ce cron échouerait à chaque renouvellement.
+    - name: Suppression du cron certbot renew-certificate-pe
       ansible.builtin.cron:
         name: "renew-certificate-pe"
-        minute: "0"
-        hour: "2"
-        weekday: "1"
-        job: "bash /opt/app/tools/ssl/renew-certificate.sh {{ alias_dns_name }} >> /var/log/cron.log 2>&1; /opt/app/tools/monitoring/export-cron-status-prom.sh -c 'Renew certificate Alias' -v $?"
-      when: env_type == "production"
+        state: absent
 
     - name: "Setup de la Metabase"
       shell:
