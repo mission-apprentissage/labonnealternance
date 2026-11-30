@@ -37,7 +37,7 @@ export function OffresEtCandidaturesSection({ secteur, job_count, algo_company_c
       <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: fr.spacing("4v") }}>
         {job_count ? (
           <Box sx={panelSx}>
-            <Box sx={{ alignSelf: "flex-start" }}>
+            <Box sx={{ display: "flex", alignSelf: "flex-start" }}>
               <TagOffreEmploi />
             </Box>
             <Box sx={{ display: "flex", flex: 1 }}>
@@ -66,7 +66,7 @@ export function OffresEtCandidaturesSection({ secteur, job_count, algo_company_c
 
         {algo_company_count ? (
           <Box sx={panelSx}>
-            <Box sx={{ alignSelf: "flex-start" }}>
+            <Box sx={{ display: "flex", alignSelf: "flex-start" }}>
               <TagCandidatureSpontanee />
             </Box>
             <Box sx={{ display: "flex", flex: 1 }}>
