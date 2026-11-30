@@ -151,7 +151,7 @@ async function DiplomeContent({ params }: { params: Promise<{ slug: string }> })
         <HeroDiplome
           titre={data.titre}
           sousTitre={data.sousTitre}
-          kpis={{ ...data.kpis, salaire: data.kpis.salaire ?? FOURCHETTE_SALAIRE_APPRENTISSAGE }}
+          kpis={{ ...data.kpis, salaire: diplomeData.find((d) => d.slug === slug)?.salaire ?? FOURCHETTE_SALAIRE_APPRENTISSAGE }}
           searchHref={rechercheEmploiHref}
         />
 
