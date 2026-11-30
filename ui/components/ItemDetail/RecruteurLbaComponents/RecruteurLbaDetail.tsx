@@ -65,7 +65,12 @@ const RecruteurLbaDetail = ({ recruteurLba, jobSearchedByUser }: { recruteurLba:
           Comment candidater ?
         </Typography>
 
-        <Box component="ol" className={fr.cx("fr-raw-list")} sx={{ m: 0, p: 0 }}>
+        <Box
+          component="ol"
+          className={fr.cx("fr-accordions-group")}
+          // En contraste forcé, le DSFR retire la bordure doublée par `.fr-accordion + .fr-accordion`, que les li rendent inopérant.
+          sx={{ m: 0, p: 0, "@media (forced-colors: active)": { "& > li + li > .fr-accordion": { borderTop: "none" } } }}
+        >
           <li>
             <Accordion label="1. Renseignez-vous sur l’entreprise" defaultExpanded>
               <Typography>
