@@ -4,7 +4,8 @@
       "entry": [
         "src/index.ts!",
         "src/migrations/*.ts!",
-        "tests/utils/globalSetup.ts"
+        "tests/utils/globalSetup.ts",
+        "tests/utils/register-test-db-namespace.ts"
       ],
       "project": [
         "src/**/*.ts!",
