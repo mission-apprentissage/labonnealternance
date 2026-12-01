@@ -22,6 +22,13 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "./",
   },
+  // Sans titre ni description, Next reprend ceux de chaque page dans og:* et twitter:*.
+  // Pas d'og:url : "./" perdrait la query des canonicals de /recherche.
+  openGraph: {
+    siteName: "La bonne alternance",
+    locale: "fr_FR",
+    type: "website",
+  },
   icons: {
     icon: [
       { url: "/favicon/favicon-32x32.png", sizes: "32x32", type: "image/png" },
