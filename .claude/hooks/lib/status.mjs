@@ -28,7 +28,7 @@ export function describeWorktree(root, { strict }) {
     case "degraded":
       // Sans lint (node_modules absent ou périmé, Biome absent), rien n'a été vérifié : un appelant qui ne lit que le code
       // de sortie ne doit pas y voir un vert.
-      if (last.coverage?.lintFiles == null) return { root, code: STATUS_CODES.unverified, text: `non vérifié : aucun outil lancé ; ${text}` }
+      if (last.coverage?.lintFiles == null) return { root, code: STATUS_CODES.unverified, text: `non vérifié : lint non lancé ; ${text}` }
       return { root, code: strict ? STATUS_CODES.degraded : STATUS_CODES.green, text }
     default:
       return { root, code: STATUS_CODES.green, text }

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 
 import { HOOK_COMMANDS, PREFIX } from "./lib/decide.mjs"
 import { editTarget, postEdit } from "./lib/post-edit.mjs"
-import { headCommit, hooksMatchRef, isLbaRoot, realpathOrSelf, toplevel } from "./lib/repo.mjs"
+import { hasRef, headCommit, hooksMatchRef, isLbaRoot, realpathOrSelf, toplevel } from "./lib/repo.mjs"
 import { abortAll, markOnce, onAbort, sessionDir } from "./lib/state.mjs"
 import { explain, status } from "./lib/status.mjs"
 import { sessionStart, stop } from "./lib/stop.mjs"
@@ -41,7 +41,11 @@ function delegate(script, root, argv, raw) {
 }
 
 function fallbackNotice(root, hasScripts) {
-  const why = hasScripts ? "différents de ceux d'origin/main (LBA_HOOKS_TRUST_WORKTREE=1 pour les lancer)" : "absents"
+  const why = !hasScripts
+    ? "absents"
+    : hasRef(root, "refs/remotes/origin/main")
+      ? "différents de ceux d'origin/main (LBA_HOOKS_TRUST_WORKTREE=1 pour les lancer)"
+      : "non comparables, refs/remotes/origin/main absente (LBA_HOOKS_TRUST_WORKTREE=1 pour les lancer)"
   const message = `${PREFIX} Scripts de vérification de ce worktree ${why} (${root}) : ceux du checkout principal (${headCommit(SCRIPTS_ROOT)}) sont utilisés.`
   return (state, key) => (markOnce(join(sessionDir(state, key), "scripts-fallback")) ? message : null)
 }

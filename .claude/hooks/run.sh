@@ -9,10 +9,11 @@ dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd -P) || { echo "[lba
 # Node de .node-version s'il est installé par nvm : les hooks héritent sinon de l'alias par défaut de nvm.
 want=$(tr -d '[:space:]' < "$dir/../../.node-version" 2>/dev/null)
 case "$want" in
-  "") ;;
   v*) ;;
-  *) want="v$want" ;;
+  ?*) want="v$want" ;;
 esac
+# Version seule : la valeur compose un chemin d'exécutable.
+[[ "$want" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || want=""
 node=""
 if [ -n "$want" ] && [ -x "$HOME/.nvm/versions/node/$want/bin/node" ]; then
   node="$HOME/.nvm/versions/node/$want/bin/node"

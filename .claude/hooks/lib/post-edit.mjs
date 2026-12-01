@@ -2,10 +2,11 @@ import { existsSync, mkdirSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 
 import { attachNotice, DEFAULTS, formatEditLint, isLintable, PREFIX } from "./decide.mjs"
-import { isIgnored, isLbaRoot, realpathOrSelf, toplevel } from "./repo.mjs"
+import { isIgnored, isLbaRoot, realpathOrSelf, toplevel, trackedDeps } from "./repo.mjs"
 import { appendLine, markOnce, sessionDir, sessionKey, stateDir } from "./state.mjs"
 import { binPath, biomeFileCount, parseBiomeReport, runTool } from "./tools.mjs"
 
+// Relié au matcher de PostToolUse de .claude/settings.json, cf. contracts.test.mjs.
 export const EDIT_TOOLS = new Set(["Edit", "MultiEdit", "Write"])
 
 /** Fichier visé par une édition : chemin réel, racine git et chemin relatif, ou null hors dépôt LBA. */
@@ -41,6 +42,13 @@ export async function postEdit(ctx) {
   const emit = (result) => attachNotice(result, ctx.fallbackNotice?.(state, key))
 
   if (isIgnored(root, rel) || !isLintable(rel)) return emit({ exit: 0 })
+
+  const tracked = trackedDeps(root)
+  if (tracked.length) {
+    const message = `${PREFIX} Dépendances suivies par git dans cette branche (${tracked.slice(0, 3).join(", ")}) : Biome de la branche non lancé.`
+    if (ctx.strict) return emit({ exit: 2, stderr: message })
+    return emit(markOnce(join(session, "deps-tracked")) ? { exit: 1, stderr: message } : { exit: 0 })
+  }
 
   const biome = binPath(root, "biome")
   if (!existsSync(biome)) {

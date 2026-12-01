@@ -7,7 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { DEFAULTS, HOOK_COMMANDS } from "../lib/decide.mjs"
 import { EDIT_TOOLS } from "../lib/post-edit.mjs"
-import { biomeFileCount, depsState, lockfileChecksum, parseBiomeReport } from "../lib/tools.mjs"
+import { trackedDeps } from "../lib/repo.mjs"
+import { biomeFileCount, depsState, expectedNode, lockfileChecksum, parseBiomeReport } from "../lib/tools.mjs"
 import { cleanup, git, REPO_ROOT, tempDir, write } from "./helpers.mjs"
 
 afterAll(cleanup)
@@ -108,6 +109,16 @@ describe("contrat : câblage de .claude/settings.json", () => {
 
   it("outils du matcher de PostToolUse tous traités par post-edit", () => {
     for (const { matcher } of handlers("PostToolUse")) for (const tool of matcher.split("|")) expect(EDIT_TOOLS.has(tool), tool).toBe(true)
+  })
+})
+
+describe("contrat : dépôt réel accepté par les gardes de sécurité", () => {
+  it("aucune dépendance suivie par git : les outils restent lancés", () => {
+    expect(trackedDeps(REPO_ROOT)).toEqual([])
+  })
+
+  it(".node-version du dépôt accepté comme version", () => {
+    expect(expectedNode(REPO_ROOT)).toBe(readFileSync(join(REPO_ROOT, ".node-version"), "utf8").trim())
   })
 })
 
