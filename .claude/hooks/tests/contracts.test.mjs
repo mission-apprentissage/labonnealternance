@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { DEFAULTS, HOOK_COMMANDS } from "../lib/decide.mjs"
 import { EDIT_TOOLS } from "../lib/post-edit.mjs"
 import { trackedDeps } from "../lib/repo.mjs"
-import { biomeFileCount, depsState, expectedNode, lockfileChecksum, parseBiomeReport } from "../lib/tools.mjs"
+import { biomeFileCount, depsState, directDeps, expectedNode, lockfileChecksum, missingDirectDeps, parseBiomeReport } from "../lib/tools.mjs"
 import { cleanup, git, REPO_ROOT, tempDir, write } from "./helpers.mjs"
 
 afterAll(cleanup)
@@ -78,6 +78,23 @@ describe("contrat : état d'installation Yarn", () => {
     const state = deserialize(gunzipSync(readFileSync(statePath)))
     expect(state.lockFileChecksum).toBe(lockfileChecksum(readFileSync(join(REPO_ROOT, "yarn.lock"), "utf8")))
     expect(depsState(REPO_ROOT)).toEqual({ status: "fresh" })
+  })
+
+  it("dépendances directes du dépôt présentes à la version du lock", () => {
+    expect(missingDirectDeps(REPO_ROOT), "node_modules ne correspond pas à yarn.lock : lance yarn install").toEqual([])
+  })
+
+  it("toute dépendance directe est jugée, sauf celles que resolutions remplace", () => {
+    const root = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"))
+    const overridden = Object.keys(root.resolutions ?? {}).map((key) => key.replace(/@[^@/]*$/, ""))
+    const deps = directDeps(REPO_ROOT)
+    expect(deps.length).toBeGreaterThan(0)
+    for (const dep of deps.filter((candidate) => !candidate.wanted)) {
+      expect(
+        overridden,
+        `${dep.workspace}/package.json : ${dep.name}@${dep.range} introuvable dans yarn.lock, donc jamais jugé : adapte le descripteur de directDeps dans .claude/hooks/lib/tools.mjs`
+      ).toContain(dep.name)
+    }
   })
 })
 
