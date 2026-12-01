@@ -31,14 +31,17 @@ const ASSET = /\.(csv|ejs|hbs|html|json|mjml|snap|txt|xml|ya?ml)$/
 const ROOT_CONFIGS = new Set([".node-version", ".yarnrc.yml", "biome.json", "package.json", "tsconfig.json", "vitest.config.ts", "yarn.lock"])
 
 // Jamais passés à `vitest related` : les forceRerunTriggers de Vitest relanceraient toute la suite, et aucun test n'importe
-// un fichier de setup (cf. decide.test.mjs). La suite complète reste le check CI `tests / Tests`.
+// un fichier de setup, ni un module que seuls ces fichiers importent (cf. decide.test.mjs). La suite complète reste le
+// check CI `tests / Tests`.
 const GLOBAL_FILES = new Set([
   ".node-version",
   ".yarnrc.yml",
   "server/.env.test",
   "server/tests/utils/globalSetup.ts",
+  "server/tests/utils/loadEnvForTests.ts",
   "server/tests/utils/register-test-db-namespace.ts",
   "server/tests/utils/setup.ts",
+  "server/tests/utils/test-database-registry.ts",
   "ui/tests/setup.ts",
   "yarn.lock",
 ])
@@ -125,6 +128,11 @@ export function planTests(changes, { listTests = () => [], mode = "related", max
     if (ws === ".claude/hooks") {
       for (const test of listTests(".claude/hooks/tests")) add(test, own)
       continue
+    }
+    // Dossier de fixtures `X/` chargé par le test voisin `X.test.*` sans import (Vitest imbriqué de mock-isolation.test.ts).
+    for (let dir = dirname(path); dir.includes("/"); dir = dirname(dir)) {
+      const sibling = listTests(dirname(dir)).find((test) => basename(test).replace(/\.test\.[cm]?[jt]sx?$/, "") === basename(dir))
+      if (sibling) add(sibling, own)
     }
     if (IMPORTABLE.test(path)) {
       if (path.startsWith("shared/src/") && /\.tsx?$/.test(path)) {
