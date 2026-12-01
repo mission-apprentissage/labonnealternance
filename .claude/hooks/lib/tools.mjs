@@ -148,7 +148,9 @@ export async function probeMongo(root, timeoutMs) {
 /**
  * Fraîcheur de node_modules. Yarn ne réécrit ni .yarn-state.yml ni install-state.gz quand rien ne change : une comparaison de
  * dates resterait « périmée » après un checkout qui touche yarn.lock. On compare le lockFileChecksum que Yarn mémorise
- * (sha512 de "1" + yarn.lock dans Yarn 3, cf. contracts.test.mjs) au yarn.lock courant.
+ * (sha512 de "1" + yarn.lock dans Yarn 3, cf. contracts.test.mjs) au yarn.lock courant. Ce checksum ne prouve pas
+ * l'installation : tout `yarn run` le réécrit (restoreInstallState puis applyLightResolution) sans toucher à node_modules.
+ * D'où le second contrôle, les dépendances directes des workspaces présentes à la version du lock (cf. missingDirectDeps).
  * @returns {{status: "fresh" | "stale" | "missing" | "tracked", detail?: string}}
  */
 export function depsState(root) {
@@ -167,7 +169,53 @@ export function depsState(root) {
   } catch {
     return { status: "stale", detail: ".yarn/install-state.gz absent ou illisible" }
   }
-  return state?.lockFileChecksum === lockfileChecksum(lock) ? { status: "fresh" } : { status: "stale", detail: "yarn.lock modifié depuis le dernier yarn install" }
+  if (state?.lockFileChecksum !== lockfileChecksum(lock)) return { status: "stale", detail: "yarn.lock modifié depuis le dernier yarn install" }
+  const missing = missingDirectDeps(root, lock)
+  return missing.length ? { status: "stale", detail: missing.slice(0, 3).join(", ") } : { status: "fresh" }
+}
+
+/** Version fixée par yarn.lock pour chaque descripteur (`nom@npm:plage`). */
+export function lockVersions(lock) {
+  const versions = new Map()
+  for (const block of lock.split(/\n\n/)) {
+    const head = block.match(/^"?(.+?)"?:$/m)
+    const version = block.match(/^ {2}version: (.+)$/m)
+    if (!head || !version) continue
+    for (const descriptor of head[1].split(", ")) versions.set(descriptor.replace(/^"|"$/g, ""), version[1])
+  }
+  return versions
+}
+
+/**
+ * Dépendances directes des workspaces (package.json["workspaces"]), avec la version que fixe le lock (`wanted`, null pour un
+ * descripteur absent du lock, comme un paquet patché par `resolutions`) et celle installée (`installed`, null si absente).
+ */
+export function directDeps(root, lock = readFileSync(join(root, "yarn.lock"), "utf8")) {
+  const versions = lockVersions(lock)
+  const manifest = (dir) => JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8"))
+  const deps = []
+  for (const workspace of [".", ...(manifest(".").workspaces ?? [])]) {
+    const { dependencies = {}, devDependencies = {} } = manifest(workspace)
+    for (const [name, range] of Object.entries({ ...dependencies, ...devDependencies })) {
+      if (/^(workspace|link|file|portal):/.test(range)) continue
+      const path = [join(root, workspace, "node_modules", name, "package.json"), join(root, "node_modules", name, "package.json")].find((candidate) => existsSync(candidate))
+      deps.push({
+        workspace,
+        name,
+        range,
+        wanted: versions.get(`${name}@${range.includes(":") ? range : `npm:${range}`}`) ?? null,
+        installed: path ? JSON.parse(readFileSync(path, "utf8")).version : null,
+      })
+    }
+  }
+  return deps
+}
+
+/** Dépendances directes jugées (présentes dans le lock) mais absentes de node_modules ou à une autre version. */
+export function missingDirectDeps(root, lock) {
+  return directDeps(root, lock)
+    .filter((dep) => dep.wanted && dep.installed !== dep.wanted)
+    .map((dep) => (dep.installed ? `${dep.name} installé en ${dep.installed}, ${dep.wanted} dans yarn.lock` : `${dep.name} absent de node_modules`))
 }
 
 export function lockfileChecksum(content) {

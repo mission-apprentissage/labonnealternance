@@ -504,6 +504,51 @@ describe("stop : infrastructure absente et dégradations", () => {
     expect(toolCalls(repo, "vitest")).toHaveLength(1)
   })
 
+  describe("dépendances directes face au lock", () => {
+    const LOCK = '"left-pad@npm:^1.3.0":\n  version: 1.3.0\n  resolution: "left-pad@npm:1.3.0"\n'
+    const withDep = ({ installed = "1.3.0", extra = {} } = {}) => {
+      const files = {
+        "package.json": JSON.stringify({ name: "mna-lba", private: true, workspaces: [], devDependencies: { "left-pad": "^1.3.0", ...extra } }),
+        "yarn.lock": LOCK,
+      }
+      if (installed) files["node_modules/left-pad/package.json"] = JSON.stringify({ name: "left-pad", version: installed })
+      return makeRepo({ files })
+    }
+
+    it("worktree sain : dépendance installée à la version du lock, outils lancés", () => {
+      const repo = withDep()
+      write(repo.root, "ui/c.tsx", "export const c = 40\n")
+      expect(runHook(repo, "stop", stopPayload(repo)).code).toBe(0)
+      expect(toolCalls(repo, "vitest")).toHaveLength(1)
+    })
+
+    it("erreur de type dans un fichier de la session, dépendances saines : rouge typecheck, pas deps-stale", () => {
+      const repo = withDep({ extra: { "paquet-inexistant": "^1.0.0" } })
+      write(repo.root, "ui/c.tsx", "import { x } from 'paquet-inexistant' // TYPE_ERROR\n")
+      const result = runHook(repo, "stop", stopPayload(repo))
+      expect(result.code).toBe(2)
+      expect(result.stderr).toContain("rouge (typecheck)")
+      expect(result.stderr).not.toContain("deps-stale")
+    })
+
+    it("dépendance du lock absente de node_modules, install-state.gz à jour : deps-stale, aucun outil", () => {
+      const repo = withDep({ installed: null })
+      write(repo.root, "ui/c.tsx", "export const c = 41\n")
+      const result = runHook(repo, "stop", stopPayload(repo))
+      expect(result.code).toBe(2)
+      expect(result.stderr).toContain("deps-stale : node_modules périmé (left-pad absent de node_modules) : lance `yarn install`")
+      expect(toolCalls(repo)).toEqual([])
+      expect(lastRun(repo).causes.map((cause) => cause.id)).toContain("deps-stale")
+      expect(runHook(repo, "status", undefined, { args: ["--cwd", repo.root, "--strict"] }).code).not.toBe(0)
+    })
+
+    it("dépendance installée à une autre version que le lock : deps-stale", () => {
+      const repo = withDep({ installed: "1.2.0" })
+      write(repo.root, "ui/c.tsx", "export const c = 42\n")
+      expect(runHook(repo, "stop", stopPayload(repo)).stderr).toContain("left-pad installé en 1.2.0, 1.3.0 dans yarn.lock")
+    })
+  })
+
   it("yarn.lock plus récent que l'installation mais inchangé : pas périmé", () => {
     const repo = makeRepo()
     const future = new Date(Date.now() + 60_000)
