@@ -10,7 +10,7 @@ import type { PAGES } from "@/utils/routes.utils"
 // `satisfies` en fin de fichier casse le typecheck si une clé de PAGES est renommée ou supprimée.
 
 // Un `openGraph` de page remplace celui du layout, image comprise (cf. app/opengraph-image.png).
-const DEFAULT_OG_IMAGES = [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "La bonne alternance : trouvez votre alternance" }]
+export const DEFAULT_OG_IMAGES = [{ url: "/opengraph-image.png", width: 1200, height: 630, type: "image/png", alt: "La bonne alternance : trouvez votre alternance" }]
 
 // Libellé de l'espace pro, utilisé pour distinguer dans le <title> des pages homonymes d'un
 // espace à l'autre : « Informations de contact » et « Création d'une offre » existent à
