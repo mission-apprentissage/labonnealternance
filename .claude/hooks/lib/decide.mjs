@@ -37,6 +37,7 @@ const GLOBAL_FILES = new Set([
   ".yarnrc.yml",
   "server/.env.test",
   "server/tests/utils/globalSetup.ts",
+  "server/tests/utils/register-test-db-namespace.ts",
   "server/tests/utils/setup.ts",
   "ui/tests/setup.ts",
   "yarn.lock",
