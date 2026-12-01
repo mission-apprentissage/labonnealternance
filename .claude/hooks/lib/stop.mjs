@@ -17,7 +17,7 @@ import {
   SERVER_PROJECTS,
   transientRetry,
 } from "./decide.mjs"
-import { diffTrees, EMPTY_TREE, fingerprint, hashFiles, headBlobs, headTree, listTestFiles, mergeBaseTree } from "./repo.mjs"
+import { diffTrees, EMPTY_TREE, fingerprint, hashFiles, headBlobs, headCommit, headInRef, headTree, listTestFiles, mergeBaseTree } from "./repo.mjs"
 import { acquireLock, acquireSlot, markNotified, newLogDir, notifiedCauses, readJson, readText, sessionDir, sessionKey, sessionRootsDir, stateDir, writeJson } from "./state.mjs"
 import { binPath, biomeFileCount, depsState, expectedNode, parseBiomeReport, parseTscErrors, parseVitestReport, probeMongo, runTool } from "./tools.mjs"
 
@@ -116,11 +116,35 @@ async function guard({ ctx, config, deadline, state, key }) {
   const baseline = readText(join(session, "baseline"))
   if (tree === sessionGreen || tree === baseline) return done({ verdict: "skipped", exit: 0 })
 
+  // Arbre propre sur un commit d'origin/main (pull, rebase sans commit propre) : la CI de main l'a vérifié, la garde ne
+  // relance rien et en fait la référence de la session, pour que le tour suivant ne revérifie que ses propres fichiers.
+  // Contrepartie : un main rouge n'est plus signalé ici après un pull.
+  const head = headTree(root)
+  if (tree === head && headInRef(root)) {
+    writeFileSync(join(session, "verified"), `${tree}\n`)
+    const commit = headCommit(root)
+    writeJson(join(state, "last-run.json"), {
+      session: key,
+      event: payload.hook_event_name ?? "Stop",
+      at: new Date().toISOString(),
+      tree,
+      head,
+      verdict: "skipped",
+      skip: `origin/main (${commit})`,
+      causes: [],
+      coverage: null,
+    })
+    return done({
+      verdict: "skipped",
+      exit: 0,
+      stdout: JSON.stringify({ systemMessage: `[lba-hooks] Arbre de origin/main (${commit}) sans modification locale : aucun outil lancé, la CI de main fait foi.` }),
+    })
+  }
+
   const envInfo = environment(root, env, strict, config)
   const lastFile = join(state, "last-run.json")
   const last = readJson(lastFile)
   const notified = notifiedCauses(session)
-  const head = headTree(root)
   const message = { promptId: payload.prompt_id, stopHookActive: payload.stop_hook_active }
   const formatCommitted = last?.failed?.length === 1 && last.failed[0] === "format" && committedAsIs(root, last.formatPaths)
   if (cacheApplies({ last, tree, envKey: envInfo.key, formatCommitted, ...message })) {

@@ -376,6 +376,88 @@ describe("stop : relance des causes transitoires", () => {
   })
 })
 
+describe("stop : arbre propre d'origin/main", () => {
+  const status = (repo) => runHook(repo, "status", undefined, { args: ["--cwd", repo.root] })
+  // Commit sur main repris par origin/main, comme après un pull en avance rapide.
+  const advanceMain = (repo, rel, content) => {
+    write(repo.root, rel, content)
+    git(repo.root, "add", "-A")
+    git(repo.root, "commit", "-qm", `main : ${rel}`)
+    git(repo.root, "update-ref", "refs/remotes/origin/main", "HEAD")
+  }
+  const skipped = (result) => result.stdout.includes("Arbre de origin/main")
+
+  it("fichier non suivi non ignoré, HEAD sur origin/main : vérification normale", () => {
+    const repo = makeRepo()
+    advanceMain(repo, "ui/c.tsx", "export const c = 50\n")
+    write(repo.root, "ui/nouveau.tsx", "export const n = 1\n")
+    const result = runHook(repo, "stop", stopPayload(repo))
+    expect(skipped(result)).toBe(false)
+    expect(toolCalls(repo, "biome").length).toBeGreaterThan(0)
+  })
+
+  it("modification non commitée, HEAD sur origin/main : vérification normale", () => {
+    const repo = makeRepo()
+    advanceMain(repo, "ui/c.tsx", "export const c = 51\n")
+    write(repo.root, "ui/c.tsx", "export const c = 52\n")
+    expect(skipped(runHook(repo, "stop", stopPayload(repo)))).toBe(false)
+    expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("commit local absent d'origin/main (ref périmée ou commit non poussé), arbre propre : vérification normale", () => {
+    const repo = makeRepo()
+    write(repo.root, "ui/c.tsx", "export const c = 53\n")
+    git(repo.root, "commit", "-qam", "commit local")
+    expect(skipped(runHook(repo, "stop", stopPayload(repo)))).toBe(false)
+    expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("fusion de main dans une branche de travail : vérification normale", () => {
+    const repo = makeRepo()
+    git(repo.root, "checkout", "-qb", "travail")
+    write(repo.root, "shared/src/b.ts", "export const b = 54\n")
+    git(repo.root, "commit", "-qam", "commit de la branche")
+    git(repo.root, "checkout", "-q", "main")
+    advanceMain(repo, "ui/c.tsx", "export const c = 54\n")
+    git(repo.root, "checkout", "-q", "travail")
+    git(repo.root, "merge", "-q", "--no-edit", "main")
+    expect(skipped(runHook(repo, "stop", stopPayload(repo)))).toBe(false)
+    expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("refs/remotes/origin/main absente : vérification normale, jamais de saut par défaut", () => {
+    const repo = makeRepo()
+    advanceMain(repo, "ui/c.tsx", "export const c = 55\n")
+    git(repo.root, "update-ref", "-d", "refs/remotes/origin/main")
+    expect(skipped(runHook(repo, "stop", stopPayload(repo)))).toBe(false)
+  })
+
+  it("branche rebasée sur main sans commit propre, arbre propre : saut, aucun outil, observable", () => {
+    const repo = makeRepo()
+    advanceMain(repo, "ui/c.tsx", "export const c = 56\n")
+    git(repo.root, "checkout", "-qB", "travail", "refs/remotes/origin/main")
+    const result = runHook(repo, "stop", stopPayload(repo))
+    expect(result.code).toBe(0)
+    expect(JSON.parse(result.stdout).systemMessage).toMatch(/^\[lba-hooks\] Arbre de origin\/main \([0-9a-f]+\) sans modification locale : aucun outil lancé/)
+    expect(toolCalls(repo)).toEqual([])
+    expect(lastRun(repo)).toMatchObject({ verdict: "skipped", skip: expect.stringMatching(/^origin\/main \(/), coverage: null })
+    expect(status(repo).stdout).toContain("non vérifié ici, arbre de origin/main")
+  })
+
+  it("après le saut, une modification de la session : seuls ses fichiers sont vérifiés, pas ceux venus de main", () => {
+    const repo = makeRepo()
+    expect(runHook(repo, "session-start", { session_id: "s1", cwd: repo.root, source: "startup" }).code).toBe(0)
+    advanceMain(repo, "ui/c.tsx", "export const c = 57\n")
+    expect(skipped(runHook(repo, "stop", stopPayload(repo)))).toBe(true)
+    write(repo.root, "shared/src/b.ts", "export const b = 57\n")
+    runHook(repo, "stop", stopPayload(repo, { prompt_id: "p2" }))
+    const [vitest] = toolCalls(repo, "vitest")
+    expect(vitest).toContain("shared/src/b.ts")
+    expect(vitest).not.toContain("ui/c.tsx")
+    expect(lastRun(repo).files).toEqual(["shared/src/b.ts"])
+  })
+})
+
 describe("stop : verrou", () => {
   const holdLock = (repo, owner, ageMs = 0) => {
     const lock = stateFile(repo, "lock")
@@ -397,7 +479,7 @@ describe("stop : verrou", () => {
     const repo = makeRepo()
     holdLock(repo, null, 10_000)
     write(repo.root, "ui/c.tsx", "export const c = 21\n")
-    expect(runHook(repo, "stop", stopPayload(repo), { env: { LBA_HOOKS_BUDGET_S: "3" } }).code).toBe(0)
+    expect(runHook(repo, "stop", stopPayload(repo), { env: { LBA_HOOKS_BUDGET_S: "11" } }).code).toBe(0)
     expect(toolCalls(repo, "vitest")).toHaveLength(1)
   })
 

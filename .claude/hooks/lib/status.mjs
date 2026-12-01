@@ -31,6 +31,7 @@ export function describeWorktree(root, { strict }) {
       if (last.coverage?.lintFiles == null) return { root, code: STATUS_CODES.unverified, text: `non vérifié : lint non lancé ; ${text}` }
       return { root, code: strict ? STATUS_CODES.degraded : STATUS_CODES.green, text }
     default:
+      if (last.skip) return { root, code: STATUS_CODES.green, text: `non vérifié ici, arbre de ${last.skip} sans modification locale (CI de main) ; ${text}` }
       return { root, code: STATUS_CODES.green, text }
   }
 }
