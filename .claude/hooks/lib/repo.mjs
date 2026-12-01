@@ -101,6 +101,12 @@ export function hasRef(root, ref) {
   return Boolean(tryGit(root, ["rev-parse", "--verify", "-q", ref]))
 }
 
+/** HEAD est-il contenu dans la référence ? Faux si elle manque : jamais de saut par défaut. */
+export function headInRef(root, ref = "refs/remotes/origin/main") {
+  if (!hasRef(root, ref)) return false
+  return spawnSync("git", ["merge-base", "--is-ancestor", "HEAD", ref], { cwd: root, env: gitEnv(), stdio: "ignore" }).status === 0
+}
+
 export function hooksMatchRef(root, ref = "refs/remotes/origin/main") {
   if (!hasRef(root, ref)) return false
   const same = spawnSync("git", ["diff", "--quiet", ref, "--", ".claude/hooks"], { cwd: root, env: gitEnv(), stdio: "ignore" }).status === 0
