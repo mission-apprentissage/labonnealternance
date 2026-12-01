@@ -51,7 +51,7 @@ describe("status", () => {
   })
 })
 
-describe("status : dégradé sans aucun outil lancé", () => {
+describe("status : dégradé sans lint", () => {
   it("node_modules absent : 5, pas 0", () => {
     const repo = makeRepo()
     rmSync(join(repo.root, "node_modules"), { recursive: true, force: true })
@@ -60,7 +60,7 @@ describe("status : dégradé sans aucun outil lancé", () => {
     expect(runHook(repo, "stop", stopPayload(repo, { stop_hook_active: true })).code).toBe(0)
     const result = status(repo)
     expect(result.code).toBe(5)
-    expect(result.stdout).toContain("aucun outil lancé")
+    expect(result.stdout).toContain("non vérifié : lint non lancé ;")
   })
 })
 

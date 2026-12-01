@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { afterAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { cleanup, editPayload, git, makeRepo, runHook, stateFile, tempDir, write } from "./helpers.mjs"
 
@@ -9,7 +9,10 @@ afterAll(cleanup)
 const biomeCalls = (repo) => repo.calls().filter((call) => call[0] === "biome")
 
 describe("post-edit : faux positifs (code 0, Biome non appelé)", () => {
-  const repo = makeRepo({ files: { "server/src/ignored-local.ts": "debugger\n" } })
+  let repo
+  beforeAll(() => {
+    repo = makeRepo({ files: { "server/src/ignored-local.ts": "debugger\n" } })
+  })
 
   it.each([
     ["un .md", "docs/notes.md"],
@@ -118,6 +121,27 @@ describe("post-edit : lint", () => {
     expect(result.code).toBe(2)
     expect(result.stderr).toContain("ui/x.tsx:1:1")
     expect(other.calls().filter((call) => call[0] === "biome")).toHaveLength(1)
+  })
+})
+
+describe("post-edit : dépendances suivies par git", () => {
+  it("dépôt sain : rien de suivi, Biome lancé", () => {
+    const repo = makeRepo()
+    const file = write(repo.root, "server/src/x.ts", "debugger\n")
+    expect(runHook(repo, "post-edit", editPayload(repo, file)).code).toBe(2)
+    expect(biomeCalls(repo)).toHaveLength(1)
+  })
+
+  it("node_modules/.bin/biome commité par la branche : jamais exécuté, code 1 une fois", () => {
+    const repo = makeRepo()
+    git(repo.root, "add", "-f", "node_modules/.bin/biome")
+    git(repo.root, "commit", "-qm", "binaire de la branche")
+    const file = write(repo.root, "server/src/x.ts", "debugger\n")
+    const first = runHook(repo, "post-edit", editPayload(repo, file))
+    expect(first.code).toBe(1)
+    expect(first.stderr).toContain("Dépendances suivies par git")
+    expect(runHook(repo, "post-edit", editPayload(repo, file)).code).toBe(0)
+    expect(biomeCalls(repo)).toEqual([])
   })
 })
 

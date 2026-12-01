@@ -7,6 +7,7 @@ import { dirname, join } from "node:path"
 import { deserialize } from "node:v8"
 import { gunzipSync } from "node:zlib"
 
+import { trackedDeps } from "./repo.mjs"
 import { onAbort } from "./state.mjs"
 
 export function binPath(root, name) {
@@ -148,9 +149,11 @@ export async function probeMongo(root, timeoutMs) {
  * Fraîcheur de node_modules. Yarn ne réécrit ni .yarn-state.yml ni install-state.gz quand rien ne change : une comparaison de
  * dates resterait « périmée » après un checkout qui touche yarn.lock. On compare le lockFileChecksum que Yarn mémorise
  * (sha512 de "1" + yarn.lock dans Yarn 3, cf. contracts.test.mjs) au yarn.lock courant.
- * @returns {{status: "fresh" | "stale" | "missing", detail?: string}}
+ * @returns {{status: "fresh" | "stale" | "missing" | "tracked", detail?: string}}
  */
 export function depsState(root) {
+  const tracked = trackedDeps(root)
+  if (tracked.length) return { status: "tracked", detail: tracked.slice(0, 3).join(", ") }
   if (!existsSync(join(root, "node_modules"))) return { status: "missing" }
   let lock
   try {
@@ -173,8 +176,9 @@ export function lockfileChecksum(content) {
 
 export function expectedNode(root) {
   try {
+    // Version seule : le fichier vient de la branche et sert à composer un chemin d'exécutable.
     const raw = readFileSync(join(root, ".node-version"), "utf8").trim()
-    return raw ? (raw.startsWith("v") ? raw : `v${raw}`) : null
+    return /^v?\d+\.\d+\.\d+$/.test(raw) ? (raw.startsWith("v") ? raw : `v${raw}`) : null
   } catch {
     return null
   }

@@ -55,7 +55,7 @@ Après un bump de dépendances : `yarn install` puis `yarn dedupe --strategy hig
 - `.claude/hooks/`, quand un câblage des hooks Claude Code les lance : lint Biome du fichier à chaque `Edit`/`Write` ; en fin de tour, `biome check --write` sur les fichiers modifiés, `biome ci .`, `tsc -b` puis `vitest related`. Un rouge renvoie la session au travail, trois fois par cycle au plus. Corriger le code, jamais un test sain ; une erreur antérieure à la session se signale au lieu de se corriger.
 - Un message `INFORMATION` (Mongo injoignable, isolation des bases absente, `node_modules` périmé, autre Node) ne demande aucune correction : le rapporter dans la réponse finale.
 - `LBA_HOOKS=off` désactive tout, `LBA_HOOKS_STRICT=1` rend les dégradations bloquantes. État d'un worktree : `node .claude/hooks/cli.mjs status [--all] [--strict]` (0 vert, 3 dégradé avec `--strict`, 4 rouge, 5 non vérifié, dégradé sans lint compris, 6 hooks absents), dernier verdict dans `<git-dir>/lba-hooks/last-run.json`. Tests : projet Vitest `hooks`.
-- Les scripts d'un worktree ne remplacent ceux du checkout principal que s'ils sont identiques à ceux d'`origin/main` : une branche ne fait pas exécuter son propre `cli.mjs`. `LBA_HOOKS_TRUST_WORKTREE=1` lève cette garde pour développer les hooks.
+- Les scripts d'un worktree ne remplacent ceux du checkout principal que s'ils sont identiques à ceux d'`origin/main` : une branche ne fait pas exécuter son propre `cli.mjs`. `LBA_HOOKS_TRUST_WORKTREE=1` lève cette garde pour développer les hooks. Aucun outil n'est lancé dans un worktree dont la branche suit `node_modules` ou `.yarn/install-state.gz` : ses binaires ne sont pas fiables.
 
 ## Pièges connus
 

@@ -5,7 +5,8 @@ import { deserialize } from "node:v8"
 import { gunzipSync } from "node:zlib"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { biomeFileCount, depsState, lockfileChecksum, parseBiomeReport } from "../lib/tools.mjs"
+import { trackedDeps } from "../lib/repo.mjs"
+import { biomeFileCount, depsState, expectedNode, lockfileChecksum, parseBiomeReport } from "../lib/tools.mjs"
 import { cleanup, git, REPO_ROOT, tempDir, write } from "./helpers.mjs"
 
 afterAll(cleanup)
@@ -75,6 +76,16 @@ describe("contrat : état d'installation Yarn", () => {
     const state = deserialize(gunzipSync(readFileSync(statePath)))
     expect(state.lockFileChecksum).toBe(lockfileChecksum(readFileSync(join(REPO_ROOT, "yarn.lock"), "utf8")))
     expect(depsState(REPO_ROOT)).toEqual({ status: "fresh" })
+  })
+})
+
+describe("contrat : dépôt réel accepté par les gardes de sécurité", () => {
+  it("aucune dépendance suivie par git : les outils restent lancés", () => {
+    expect(trackedDeps(REPO_ROOT)).toEqual([])
+  })
+
+  it(".node-version du dépôt accepté comme version", () => {
+    expect(expectedNode(REPO_ROOT)).toBe(readFileSync(join(REPO_ROOT, ".node-version"), "utf8").trim())
   })
 })
 

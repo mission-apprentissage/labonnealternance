@@ -97,10 +97,22 @@ export function diffTrees(root, from, to) {
 }
 
 /** `.claude/hooks` du worktree identique à celui de la référence, modifications non commitées comprises, sans fichier en plus. */
+export function hasRef(root, ref) {
+  return Boolean(tryGit(root, ["rev-parse", "--verify", "-q", ref]))
+}
+
 export function hooksMatchRef(root, ref = "refs/remotes/origin/main") {
-  if (!tryGit(root, ["rev-parse", "--verify", "-q", ref])) return false
+  if (!hasRef(root, ref)) return false
   const same = spawnSync("git", ["diff", "--quiet", ref, "--", ".claude/hooks"], { cwd: root, env: gitEnv(), stdio: "ignore" }).status === 0
   return same && tryGit(root, ["ls-files", "--others", "--", ".claude/hooks"]) === ""
+}
+
+/**
+ * Fichiers de dépendances suivis par git : une branche qui commite `node_modules/.bin/biome` ou un faux état d'installation
+ * ferait exécuter ses propres binaires par les hooks. Vide sur un dépôt sain.
+ */
+export function trackedDeps(root) {
+  return (tryGit(root, ["ls-files", "--", "node_modules", ".yarn/install-state.gz"]) ?? "").split("\n").filter(Boolean)
 }
 
 export function headTree(root) {

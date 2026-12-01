@@ -11,13 +11,15 @@ import {
   inScope,
   isGlobalTrigger,
   LINT_EXTENSIONS,
+  MAX_TRANSIENT_RETRIES,
   needsTypecheck,
   nextCycle,
   planTests,
   SERVER_PROJECTS,
   WORKSPACE_PROJECTS,
 } from "../lib/decide.mjs"
-import { REPO_ROOT } from "./helpers.mjs"
+import { expectedNode } from "../lib/tools.mjs"
+import { makeRepo, REPO_ROOT, write } from "./helpers.mjs"
 
 const change = (path, status = "M") => ({ path, status })
 const coverage = { lintFiles: 10, typecheck: true, tests: { files: 2, projects: ["ui"] }, node: "v26.13.1" }
@@ -141,31 +143,65 @@ describe("constantes re-dérivées de leur source", () => {
 })
 
 describe("réutilisation du dernier run", () => {
-  const last = { tree: "t", envKey: "e", head: "h1", promptId: "p1", verdict: "red", failed: ["tests"], causes: [] }
-  const ask = (overrides, context = {}) => cacheApplies({ last: { ...last, ...overrides }, tree: "t", envKey: "e", head: "h1", promptId: "p1", ...context })
+  const last = { tree: "t", envKey: "e", promptId: "p1", verdict: "red", failed: ["tests"], causes: [] }
+  const ask = (overrides, context = {}) => cacheApplies({ last: { ...last, ...overrides }, tree: "t", envKey: "e", promptId: "p1", ...context })
+  const degraded = (id, extra = {}) => ({ verdict: "degraded", failed: [], causes: [{ id }], ...extra })
 
-  it("même arbre, même environnement : réutilisé, même après un commit ou à un autre message", () => {
+  it("même arbre, même environnement : réutilisé, même à un autre message", () => {
     expect(ask({})).toBe(true)
-    expect(ask({}, { head: "h2", promptId: "p2" })).toBe(true)
+    expect(ask({}, { promptId: "p2" })).toBe(true)
   })
 
-  it("rouge de format seul puis commit : relancé", () => {
-    expect(ask({ failed: ["format"] }, { head: "h2" })).toBe(false)
+  it("correction de format commitée telle quelle : relancé", () => {
+    expect(ask({ failed: ["format"] }, { formatCommitted: true })).toBe(false)
     expect(ask({ failed: ["format"] })).toBe(true)
-    expect(ask({ failed: ["format", "lint"] }, { head: "h2" })).toBe(true)
   })
 
-  it("busy ou tests-timeout : relancé à un nouveau message seulement", () => {
-    for (const id of ["busy", "tests-timeout"]) {
-      expect(ask({ verdict: "degraded", causes: [{ id }] }, { promptId: "p2" }), id).toBe(false)
-      expect(ask({ verdict: "degraded", causes: [{ id }] }), id).toBe(true)
+  it("cause transitoire (busy, tests-timeout, mongo-unreachable) : relancé à un nouveau message seulement", () => {
+    for (const id of ["busy", "tests-timeout", "mongo-unreachable"]) {
+      expect(ask(degraded(id), { promptId: "p2" }), id).toBe(false)
+      expect(ask(degraded(id)), id).toBe(true)
     }
-    expect(ask({ verdict: "degraded", causes: [{ id: "no-db-isolation" }] }, { promptId: "p2" })).toBe(true)
+    expect(ask(degraded("no-db-isolation"), { promptId: "p2" })).toBe(true)
+  })
+
+  it("mode strict : un rouge sans échec propre, dû à une cause transitoire, est relancé aussi", () => {
+    expect(ask({ verdict: "released", failed: [], causes: [{ id: "busy" }] }, { promptId: "p2" })).toBe(false)
+    expect(ask({ verdict: "released", failed: ["tests"], causes: [{ id: "busy" }] }, { promptId: "p2" })).toBe(true)
+  })
+
+  it("une seule relance par arbre", () => {
+    expect(ask(degraded("tests-timeout", { transientRetries: MAX_TRANSIENT_RETRIES }), { promptId: "p3" })).toBe(true)
+  })
+
+  it("sans prompt_id : un Stop hors continuation compte comme un nouveau message", () => {
+    expect(ask(degraded("busy", { promptId: null }), { promptId: undefined, stopHookActive: true })).toBe(true)
+    expect(ask(degraded("busy", { promptId: null }), { promptId: undefined, stopHookActive: false })).toBe(false)
   })
 
   it("arbre ou environnement différent : jamais réutilisé", () => {
     expect(ask({}, { tree: "u" })).toBe(false)
     expect(ask({}, { envKey: "f" })).toBe(false)
+  })
+})
+
+describe(".node-version", () => {
+  it("version seule acceptée, avec ou sans v", () => {
+    for (const [content, expected] of [
+      ["v26.13.1\n", "v26.13.1"],
+      ["26.13.1", "v26.13.1"],
+    ]) {
+      const repo = makeRepo({ files: { ".node-version": content } })
+      expect(expectedNode(repo.root), content).toBe(expected)
+    }
+  })
+
+  it("tout autre contenu refusé : il composerait un chemin d'exécutable", () => {
+    for (const content of ["v/../../../../../repo/outil", "v26.13.1/../../x", "lts/iron", "v26"]) {
+      const repo = makeRepo()
+      write(repo.root, ".node-version", content)
+      expect(expectedNode(repo.root), content).toBeNull()
+    }
   })
 })
 

@@ -243,6 +243,27 @@ describe("stop : cache du dernier run et arbre vérifié", () => {
     expect(status(repo).code).toBe(0)
   })
 
+  it("rouge de format, puis commit d'un autre fichier déjà modifié (HEAD bouge, pas l'arbre) : toujours rouge", () => {
+    const repo = makeRepo()
+    git(repo.root, "checkout", "-qb", "branche")
+    write(repo.root, "ui/c.tsx", "export const c = 1 /*unformatted*/\n")
+    git(repo.root, "commit", "-qam", "commit non formaté")
+    write(repo.root, "shared/src/b.ts", "export const b = 35\n")
+    expect(runHook(repo, "stop", stopPayload(repo)).code).toBe(2)
+    git(repo.root, "commit", "-qm", "autre fichier", "--", "shared/src/b.ts")
+    expect(runHook(repo, "stop", stopPayload(repo, { stop_hook_active: true })).code).toBe(1)
+    expect(status(repo).code).toBe(4)
+  })
+
+  it("fichier écrit par un tiers pendant biome check --write : arbre du départ retenu, tout relu ensuite", () => {
+    const repo = makeRepo()
+    write(repo.root, "ui/c.tsx", "export const c = 1 /*unformatted*/\n")
+    expect(runHook(repo, "stop", stopPayload(repo), { env: { FAKE_BIOME_APPEND: "server/src/a.test.ts" } }).code).toBe(0)
+    expect(status(repo).code).toBe(5)
+    runHook(repo, "stop", stopPayload(repo, { prompt_id: "p2" }))
+    expect(toolCalls(repo).filter((call) => call[1] === "ci")).toHaveLength(2)
+  })
+
   it("tests rouges puis commit sans correction : toujours relâché, Vitest lancé une fois", () => {
     const repo = makeRepo()
     write(repo.root, "ui/c.tsx", "export const c = 16\n")
@@ -311,6 +332,50 @@ describe("stop : cache du dernier run et arbre vérifié", () => {
   })
 })
 
+describe("stop : relance des causes transitoires", () => {
+  const takeSlots = (repo) => {
+    const slots = join(repo.home, "slots")
+    for (const slot of ["0", "1"]) {
+      mkdirSync(join(slots, slot), { recursive: true })
+      writeFileSync(join(slots, slot, "pid"), String(process.pid))
+    }
+    return slots
+  }
+
+  it("mode strict : busy relancé au message suivant, pas relâché à vie", () => {
+    const repo = makeRepo()
+    write(repo.root, "ui/c.tsx", "export const c = 31\n")
+    const env = { LBA_HOOKS_BUDGET_S: "11", LBA_HOOKS_STRICT: "1" }
+    const slots = takeSlots(repo)
+    expect(runHook(repo, "stop", stopPayload(repo), { env }).code).toBe(2)
+    rmSync(slots, { recursive: true, force: true })
+    expect(runHook(repo, "stop", stopPayload(repo, { prompt_id: "p2" }), { env }).code).toBe(0)
+    expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("tests toujours plus longs que le budget : une seule relance par arbre", () => {
+    const repo = makeRepo()
+    write(repo.root, "ui/c.tsx", "export const c = 32\n")
+    const env = { LBA_HOOKS_BUDGET_S: "4", FAKE_VITEST_SLEEP_MS: "9000" }
+    for (const prompt of ["p1", "p2", "p3", "p4"]) runHook(repo, "stop", stopPayload(repo, { prompt_id: prompt }), { env })
+    expect(toolCalls(repo, "vitest")).toHaveLength(2)
+  })
+
+  it("sans prompt_id : relance au Stop suivant hors continuation, pas sur la continuation", () => {
+    const repo = makeRepo()
+    write(repo.root, "ui/c.tsx", "export const c = 33\n")
+    const env = { LBA_HOOKS_BUDGET_S: "11" }
+    const payload = (active) => ({ session_id: "s1", cwd: repo.root, hook_event_name: "Stop", stop_hook_active: active })
+    const slots = takeSlots(repo)
+    expect(runHook(repo, "stop", payload(false), { env }).code).toBe(2)
+    rmSync(slots, { recursive: true, force: true })
+    expect(runHook(repo, "stop", payload(true), { env }).code).toBe(0)
+    expect(toolCalls(repo, "vitest")).toHaveLength(0)
+    runHook(repo, "stop", payload(false), { env })
+    expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+})
+
 describe("stop : verrou", () => {
   const holdLock = (repo, owner, ageMs = 0) => {
     const lock = stateFile(repo, "lock")
@@ -334,6 +399,31 @@ describe("stop : verrou", () => {
     write(repo.root, "ui/c.tsx", "export const c = 21\n")
     expect(runHook(repo, "stop", stopPayload(repo), { env: { LBA_HOOKS_BUDGET_S: "3" } }).code).toBe(0)
     expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("verrou sans propriétaire tout neuf : respecté, jamais volé", () => {
+    const repo = makeRepo()
+    const lock = holdLock(repo, null)
+    write(repo.root, "ui/c.tsx", "export const c = 23\n")
+    const result = runHook(repo, "stop", stopPayload(repo), { env: { LBA_HOOKS_BUDGET_S: "1" } })
+    expect(JSON.parse(result.stdout).systemMessage).toContain("Garde non exécutée")
+    expect(toolCalls(repo)).toEqual([])
+    expect(existsSync(lock)).toBe(true)
+  })
+
+  it("créneaux de tests d'un PID mort, ou sans propriétaire et vieux : repris", () => {
+    for (const age of [0, 10_000]) {
+      const repo = makeRepo()
+      for (const slot of ["0", "1"]) {
+        const dir = join(repo.home, "slots", slot)
+        mkdirSync(dir, { recursive: true })
+        if (age) utimesSync(dir, new Date(Date.now() - age), new Date(Date.now() - age))
+        else writeFileSync(join(dir, "pid"), String(spawnSync("true").pid))
+      }
+      write(repo.root, "ui/c.tsx", "export const c = 24\n")
+      expect(runHook(repo, "stop", stopPayload(repo), { env: { LBA_HOOKS_BUDGET_S: "11" } }).code, `âge ${age}`).toBe(0)
+      expect(toolCalls(repo, "vitest"), `âge ${age}`).toHaveLength(1)
+    }
   })
 
   it("verrou tenu par une autre session vivante : attente jusqu'au budget, puis avis sans rien lancer", () => {
@@ -422,6 +512,17 @@ describe("stop : infrastructure absente et dégradations", () => {
     const result = runHook(repo, "stop", stopPayload(repo))
     expect(result.code).toBe(0)
     expect(toolCalls(repo, "vitest")).toHaveLength(1)
+  })
+
+  it("node_modules et install-state.gz commités par la branche : aucun outil, signalé", () => {
+    const repo = makeRepo()
+    git(repo.root, "add", "-f", "node_modules/.bin/biome", ".yarn/install-state.gz")
+    git(repo.root, "commit", "-qm", "dépendances de la branche")
+    write(repo.root, "ui/c.tsx", "export const c = 34\n")
+    const result = runHook(repo, "stop", stopPayload(repo))
+    expect(result.code).toBe(2)
+    expect(result.stderr).toContain("deps-tracked")
+    expect(toolCalls(repo)).toEqual([])
   })
 
   it("Node différent de .node-version : vérifié quand même, signalé", () => {
@@ -518,6 +619,34 @@ describe("lanceur et délégation", () => {
     expect(ranWorktreeCli(worktree)).toBe(false)
   })
 
+  it("délégation : Node du worktree pris seulement si .node-version est une version (nvm), jamais un chemin", () => {
+    const host = makeRepo()
+    const make = (version) => {
+      const worktree = makeRepo()
+      const marker = join(worktree.dir, `node-${version.length}`)
+      const node = (dir) => {
+        const bin = write(dir, "bin/node", `#!/bin/sh\ntouch "${marker}"\nexec "${process.execPath}" "$@"\n`)
+        chmodSync(bin, 0o755)
+      }
+      node(join(worktree.root, "outil"))
+      node(join(worktree.home, ".nvm/versions/node/v99.0.0"))
+      write(worktree.root, ".node-version", version)
+      runHook(worktree, "stop", stopPayload(worktree), { scriptsRoot: host.root })
+      return existsSync(marker)
+    }
+    expect(make("v99.0.0")).toBe(true)
+    expect(make("v/../../../../../repo/outil")).toBe(false)
+  })
+
+  it("refs/remotes/origin/main absente : pas de délégation, avis qui le dit", () => {
+    const host = makeRepo()
+    const worktree = makeRepo()
+    git(worktree.root, "update-ref", "-d", "refs/remotes/origin/main")
+    write(worktree.root, "ui/c.tsx", "export const c = 36\n")
+    const result = runHook(worktree, "stop", stopPayload(worktree), { scriptsRoot: host.root })
+    expect(JSON.parse(result.stdout).systemMessage).toContain("refs/remotes/origin/main absente")
+  })
+
   it("LBA_HOOKS_TRUST_WORKTREE=1 : scripts du worktree lancés même modifiés, pour développer les hooks", () => {
     const host = makeRepo()
     const worktree = makeRepo()
@@ -550,5 +679,15 @@ describe("lanceur et délégation", () => {
     chmodSync(nodeBin, 0o755)
     expect(runHook(repo, "stop", stopPayload(repo)).code).toBe(0)
     expect(existsSync(marker)).toBe(true)
+  })
+
+  it("run.sh : .node-version qui n'est pas une version seule, aucun Node pris dans nvm", () => {
+    const repo = makeRepo({ files: { ".node-version": "v/../../x\n" } })
+    const marker = join(repo.dir, "nvm-chemin-utilise")
+    const nodeBin = write(repo.home, ".nvm/versions/x/bin/node", `#!/bin/sh\ntouch "${marker}"\nexec "${process.execPath}" "$@"\n`)
+    chmodSync(nodeBin, 0o755)
+    mkdirSync(join(repo.home, ".nvm/versions/node/v"), { recursive: true })
+    expect(runHook(repo, "stop", stopPayload(repo)).code).toBe(0)
+    expect(existsSync(marker)).toBe(false)
   })
 })

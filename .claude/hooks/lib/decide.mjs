@@ -2,7 +2,7 @@ import { basename, dirname, extname } from "node:path"
 
 export const PREFIX = "[lba-hooks]"
 
-// Arguments de `run.sh` reçus du câblage (cf. contracts.test.mjs).
+// Arguments de `run.sh` reçus du câblage.
 export const HOOK_COMMANDS = ["explain", "post-edit", "session-start", "stop"]
 
 // Posé par l'isolation des bases de test par worktree : sans lui, deux worktrees partagent les bases lba-test-*
@@ -165,6 +165,7 @@ export function countWindow(blocks, now, windowMs = DEFAULTS.windowMs) {
 }
 
 const CAUSES = {
+  "deps-tracked": (detail) => `dépendances suivies par git dans cette branche (${detail}) : binaires non fiables, aucun outil lancé`,
   "deps-missing": () => "node_modules absent : lance `yarn install` ; lint, typecheck et tests non lancés",
   "deps-stale": (detail) => `node_modules périmé (${detail}) : lance \`yarn install\` puis termine à nouveau ; lint, typecheck et tests non lancés`,
   "node-mismatch": (detail) => `${detail} : vérifications lancées quand même, résultat à confirmer par la CI`,
@@ -283,19 +284,35 @@ export function decideRun({ result, cycle, windowCount, notified, strict, maxBlo
   return { verdict: "green", exit: 0, stdout: systemMessage(`${PREFIX} Vert : ${coverageText(result.coverage)}`), notify: [], block: false }
 }
 
-// Causes qui tiennent à la machine au moment du run, pas à l'arbre : retentées à chaque nouveau message de l'utilisateur.
-const TRANSIENT_CAUSES = ["busy", "tests-timeout"]
+// Causes qui tiennent à la machine au moment du run, pas à l'arbre : retentées au message suivant de l'utilisateur.
+const TRANSIENT_CAUSES = ["busy", "mongo-unreachable", "tests-timeout"]
+// Une relance par arbre : des tests toujours plus longs que le budget relanceraient sinon tout à chaque message.
+export const MAX_TRANSIENT_RETRIES = 1
 
 /**
- * Le dernier run vaut-il pour cet arbre ? L'empreinte ne voit que le contenu de l'arbre de travail : un commit qui suit
- * la consigne « Committe cette correction » ne la change pas, d'où la comparaison de HEAD.
+ * Nouveau message de l'utilisateur depuis le dernier run : un `prompt_id` différent. Sans `prompt_id` dans la charge, un
+ * `Stop` qui n'est pas une continuation après blocage (`stop_hook_active` à false).
  */
-export function cacheApplies({ last, tree, envKey, head, promptId }) {
-  if (!last || last.tree !== tree || last.envKey !== envKey) return false
-  if (last.failed?.length === 1 && last.failed[0] === "format" && last.head !== head) return false
-  const transient = (last.causes ?? []).some((cause) => TRANSIENT_CAUSES.includes(cause.id))
-  if (last.verdict === "degraded" && transient && promptId && promptId !== last.promptId) return false
-  return true
+export function newMessage(last, { promptId, stopHookActive }) {
+  if (promptId) return promptId !== last.promptId
+  return stopHookActive === false
+}
+
+/** Le dernier run, limité par une cause transitoire et sans échec propre (mode strict compris), est à relancer. */
+export function transientRetry({ last, tree, envKey, promptId, stopHookActive }) {
+  if (!last || last.tree !== tree || last.envKey !== envKey || last.failed?.length) return false
+  if (!(last.causes ?? []).some((cause) => TRANSIENT_CAUSES.includes(cause.id))) return false
+  if ((last.transientRetries ?? 0) >= MAX_TRANSIENT_RETRIES) return false
+  return newMessage(last, { promptId, stopHookActive })
+}
+
+/**
+ * Le dernier run vaut-il pour cet arbre ? L'empreinte ne voit que le contenu de l'arbre de travail : la correction de
+ * format commitée comme demandé ne la change pas, d'où `formatCommitted`, établi par l'appelant contre HEAD.
+ */
+export function cacheApplies({ last, tree, envKey, formatCommitted = false, promptId, stopHookActive }) {
+  if (!last || last.tree !== tree || last.envKey !== envKey || formatCommitted) return false
+  return !transientRetry({ last, tree, envKey, promptId, stopHookActive })
 }
 
 /**

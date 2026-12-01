@@ -15,6 +15,7 @@ import {
   nextCycle,
   planTests,
   SERVER_PROJECTS,
+  transientRetry,
 } from "./decide.mjs"
 import { diffTrees, EMPTY_TREE, fingerprint, hashFiles, headBlobs, headTree, listTestFiles, mergeBaseTree } from "./repo.mjs"
 import { acquireLock, acquireSlot, markNotified, newLogDir, notifiedCauses, readJson, readText, sessionDir, sessionKey, sessionRootsDir, stateDir, writeJson } from "./state.mjs"
@@ -120,7 +121,9 @@ async function guard({ ctx, config, deadline, state, key }) {
   const last = readJson(lastFile)
   const notified = notifiedCauses(session)
   const head = headTree(root)
-  if (cacheApplies({ last, tree, envKey: envInfo.key, head, promptId: payload.prompt_id })) {
+  const message = { promptId: payload.prompt_id, stopHookActive: payload.stop_hook_active }
+  const formatCommitted = last?.failed?.length === 1 && last.failed[0] === "format" && committedAsIs(root, last.formatPaths)
+  if (cacheApplies({ last, tree, envKey: envInfo.key, formatCommitted, ...message })) {
     const decision = decideCached({ last, notified })
     if (decision.verdict !== last.verdict) writeJson(lastFile, { ...last, verdict: decision.verdict, releasedAt: new Date().toISOString(), session: key })
     markNotified(session, decision.notify)
@@ -135,7 +138,17 @@ async function guard({ ctx, config, deadline, state, key }) {
   }
   const changes = diffTrees(root, reference, tree)
   const scoped = changes.filter((change) => inScope(change.path))
-  const base = { envKey: envInfo.key, session: key, event: payload.hook_event_name ?? "Stop", at: new Date().toISOString(), reference, head, promptId: payload.prompt_id ?? null }
+  const retries = transientRetry({ last, tree, envKey: envInfo.key, ...message }) ? (last.transientRetries ?? 0) + 1 : 0
+  const base = {
+    envKey: envInfo.key,
+    session: key,
+    event: payload.hook_event_name ?? "Stop",
+    at: new Date().toISOString(),
+    reference,
+    head,
+    promptId: payload.prompt_id ?? null,
+    transientRetries: retries,
+  }
   if (!scoped.length) {
     writeJson(lastFile, { ...base, tree, verdict: "skipped", causes: [], coverage: null })
     return done({ verdict: "skipped", exit: 0 })
@@ -161,12 +174,24 @@ async function guard({ ctx, config, deadline, state, key }) {
     report: result.report,
     log: result.log,
     files: scoped.map((change) => change.path),
+    formatPaths: result.formatPaths,
   })
   if (decision.verdict === "green") {
     writeFileSync(join(session, "verified"), `${result.tree}\n`)
     writeJson(join(state, "verified.json"), { tree: result.tree, at: base.at, session: key, coverage: result.coverage })
   }
   return done(decision)
+}
+
+/** Les fichiers corrigés par `--write` sont-ils dans HEAD tels qu'ils sont dans l'arbre ? */
+function committedAsIs(root, paths) {
+  if (!paths?.length) return false
+  const current = hashFiles(
+    root,
+    paths.filter((path) => existsSync(join(root, path)))
+  )
+  const head = headBlobs(root, paths)
+  return paths.every((path) => current.get(path) && current.get(path) === head.get(path))
 }
 
 function lintReport(report, changedPaths) {
@@ -219,9 +244,14 @@ async function verify({ root, state, tree, changes, envInfo, config, deadline })
   // Arbre vu par les outils : celui du départ, ou celui que `biome check --write` vient d'écrire. Une écriture pendant
   // `biome ci`, tsc ou Vitest (éditeur, autre session) reste hors du verdict et sera relue au prochain `stop`.
   let checkedTree = tree
-  const finish = () => ({ tree: checkedTree, failed, report: report.join("\n"), causes, coverage, log, rerun: rerun.join(" && ") })
+  let formatPaths = []
+  const finish = () => ({ tree: checkedTree, failed, report: report.join("\n"), causes, coverage, log, rerun: rerun.join(" && "), formatPaths })
 
   if (envInfo.nodeMismatch) causes.push({ id: "node-mismatch", detail: envInfo.nodeMismatch })
+  if (envInfo.deps.status === "tracked") {
+    causes.push({ id: "deps-tracked", detail: envInfo.deps.detail })
+    return finish()
+  }
   if (envInfo.deps.status === "missing") {
     causes.push({ id: "deps-missing" })
     return finish()
@@ -247,10 +277,17 @@ async function verify({ root, state, tree, changes, envInfo, config, deadline })
       }
       const after = hashFiles(root, live)
       const rewritten = live.filter((path) => before.get(path) !== after.get(path))
-      if (rewritten.length) checkedTree = fingerprint(root, state)
+      if (rewritten.length) {
+        // Seuls les fichiers réécrits peuvent avoir changé : si un autre a bougé pendant l'écriture (éditeur, autre session),
+        // l'arbre retenu reste celui du départ et tout sera relu au prochain `stop`.
+        const written = fingerprint(root, state)
+        const moved = diffTrees(root, tree, written).filter((change) => !rewritten.includes(change.path))
+        if (!moved.length) checkedTree = written
+      }
       const head = headBlobs(root, rewritten)
       const committed = rewritten.filter((path) => head.get(path) === before.get(path))
       if (committed.length) {
+        formatPaths = committed
         failed.push("format")
         report.push(`Format : code commité non formaté, corrigé par biome check --write dans ${committed.join(", ")}. Committe cette correction.`)
       }

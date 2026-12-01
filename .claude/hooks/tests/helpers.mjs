@@ -80,6 +80,7 @@ const diagnostics = []
 let changed = 0
 for (const file of targets) {
   let text = fs.readFileSync(file, "utf8")
+  if (command === "check" && args.includes("--write") && process.env.FAKE_BIOME_APPEND && !fs.readFileSync(process.env.FAKE_BIOME_APPEND, "utf8").includes("FAIL_ME")) fs.appendFileSync(process.env.FAKE_BIOME_APPEND, "// FAIL_ME\\n")
   if (command === "check" && args.includes("--write") && text.includes("/*unformatted*/")) { text = text.replaceAll("/*unformatted*/", ""); fs.writeFileSync(file, text); changed++ }
   text.split("\\n").forEach((line, i) => {
     if (line.includes("debugger")) diagnostics.push({ severity: "error", message: "This is an unexpected use of the debugger statement.", category: "lint/suspicious/noDebugger", location: { path: file, start: { line: i + 1, column: line.indexOf("debugger") + 1 } } })
