@@ -4,6 +4,8 @@ import { JOB_STATUS_ENGLISH } from "shared/models/job.model"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import type { IRoleManagement } from "shared/models/role-management.model"
 import { AccessEntityType, AccessStatus, CFA_NOT_REFERENCED_REASON } from "shared/models/role-management.model"
+import type { IUnreferencedCfaActionLog } from "shared/models/unreferenced-cfa-actions.model"
+import { UNREFERENCED_CFA_ACTION } from "shared/models/unreferenced-cfa-actions.model"
 import { getLastStatusEvent } from "shared/utils/get-last-status-event"
 import { z } from "zod"
 
@@ -47,6 +49,7 @@ export type IDeactivateUnreferencedCfaOptions = z.input<typeof ZDeactivateUnrefe
 type UnreferencedCfa = { _id: ObjectId; siret: string; raison_sociale: string | null }
 
 export type IDeactivateUnreferencedCfaReport = {
+  runId: ObjectId
   dryRun: boolean
   referentielSize: number
   /** CFA ayant au moins un rôle GRANTED ou AWAITING_VALIDATION. */
@@ -76,20 +79,41 @@ const getActiveCfaRoles = async (): Promise<Map<string, IRoleManagement[]>> => {
   return byCfaId
 }
 
+/** Journalise une modification juste après l'avoir appliquée : un échec sur la suivante n'efface pas la trace des précédentes. */
+const pushAction = async (
+  report: IDeactivateUnreferencedCfaReport,
+  cfa: UnreferencedCfa,
+  action: Pick<IUnreferencedCfaActionLog, "action"> & Partial<IUnreferencedCfaActionLog>
+) => {
+  await getDbCollection("unreferenced_cfa_actions").insertOne({
+    _id: new ObjectId(),
+    run_id: report.runId,
+    createdAt: new Date(),
+    siret: cfa.siret,
+    organization_id: cfa._id,
+    role_id: null,
+    user_id: null,
+    offers_count: null,
+    ...action,
+  })
+}
+
 const deactivateCfa = async (cfa: UnreferencedCfa, roles: IRoleManagement[], dryRun: boolean, report: IDeactivateUnreferencedCfaReport) => {
   // Offres avant rôles : un CFA n'est resélectionné que par ses rôles actifs (cf. getActiveCfaRoles). Rôles désactivés
   // en premier, un échec sur les offres les laisserait diffusées sans reprise possible.
   const offersFilter = { cfa_siret: cfa.siret, partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA, offer_status: { $in: CANCELLABLE_OFFER_STATUSES } }
-  report.offersCancelled += dryRun
-    ? await getDbCollection("jobs_partners").countDocuments(offersFilter)
-    : (
-        await changeJobsPartnersStatus(offersFilter, {
-          status: JOB_STATUS_ENGLISH.ANNULEE,
-          reason: CFA_NOT_REFERENCED_REASON,
-          grantedBy: UNREFERENCED_CFA_JOB_NAME,
-          date: new Date(),
-        })
-      ).modifiedCount
+  if (dryRun) {
+    report.offersCancelled += await getDbCollection("jobs_partners").countDocuments(offersFilter)
+  } else {
+    const { modifiedCount } = await changeJobsPartnersStatus(offersFilter, {
+      status: JOB_STATUS_ENGLISH.ANNULEE,
+      reason: CFA_NOT_REFERENCED_REASON,
+      grantedBy: UNREFERENCED_CFA_JOB_NAME,
+      date: new Date(),
+    })
+    report.offersCancelled += modifiedCount
+    if (modifiedCount) await pushAction(report, cfa, { action: UNREFERENCED_CFA_ACTION.OFFRES_ANNULEES, offers_count: modifiedCount })
+  }
 
   for (const role of roles) {
     if (!dryRun) {
@@ -99,6 +123,7 @@ const deactivateCfa = async (cfa: UnreferencedCfa, roles: IRoleManagement[], dry
       )
     }
     report.rolesDenied++
+    if (!dryRun) await pushAction(report, cfa, { action: UNREFERENCED_CFA_ACTION.ROLE_DESACTIVE, role_id: role._id, user_id: role.user_id })
   }
   report.deactivatedCfas.push(cfa)
 }
@@ -119,6 +144,7 @@ const formatReport = (report: IDeactivateUnreferencedCfaReport, failed: boolean)
     `CFA ${report.dryRun ? "à désactiver" : "désactivés"} : ${report.deactivatedCfas.length} (rôles ${report.rolesDenied}, offres annulées ${report.offersCancelled})`,
     ...listed,
     hidden > 0 ? `… et ${hidden} autres (cf. logs du job)` : null,
+    report.dryRun ? null : `Journal : collection unreferenced_cfa_actions, run_id ${report.runId}`,
   ]
     .filter(Boolean)
     .join("\n")
@@ -131,6 +157,7 @@ const formatReport = (report: IDeactivateUnreferencedCfaReport, failed: boolean)
 export const deactivateUnreferencedCfaAccounts = async (rawOptions: IDeactivateUnreferencedCfaOptions = {}): Promise<IDeactivateUnreferencedCfaReport> => {
   const options = ZDeactivateUnreferencedCfaOptions.parse(rawOptions)
   const report: IDeactivateUnreferencedCfaReport = {
+    runId: new ObjectId(),
     dryRun: options.dryRun,
     referentielSize: 0,
     cfasWithActiveRole: 0,

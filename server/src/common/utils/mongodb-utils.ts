@@ -1,6 +1,6 @@
 import { captureException } from "@sentry/node"
 import { isEqual } from "lodash-es"
-import type { ChangeStream, Collection, CollectionInfo, Db, IndexDescriptionInfo, MongoServerError } from "mongodb"
+import type { Collection, CollectionInfo, Db, IndexDescriptionInfo, MongoServerError } from "mongodb"
 import { MongoClient } from "mongodb"
 import type { IModelDescriptor } from "shared/models/common"
 import type { CollectionName, IDocument } from "shared/models/models"
@@ -12,8 +12,6 @@ import { sleep } from "./async-utils"
 
 let mongodbClient: MongoClient | null = null
 let mongodbClientState: string | null = null
-
-export const changeStreams: Set<ChangeStream> = new Set()
 
 /**
  * Pour relire un document écrit plus tôt dans la même requête ou le même traitement : la readPreference globale
@@ -64,17 +62,9 @@ export const getMongodbClientState = () => mongodbClientState
 
 export const closeMongodbConnection = async () => {
   logger.warn("Closing MongoDB")
-  await closeChangeStreams()
   // Laisse aux callbacks de nettoyage le temps d'enregistrer leurs tâches dans la file mongodb
   await sleep(200)
   return mongodbClient?.close()
-}
-
-export const closeChangeStreams = async () => {
-  if (changeStreams.size > 0) {
-    logger.info(`Closing ${changeStreams.size} change streams`)
-    await Promise.all(Array.from(changeStreams).map(async (changeStream: ChangeStream) => changeStream.close()))
-  }
 }
 
 export const getDatabase = (): Db => {

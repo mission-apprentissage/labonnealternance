@@ -6,7 +6,13 @@ import { block, heading2, paragraph, text, videoFile } from "../_lib/notion-guid
 import { OpcoGuideView } from "./OpcoGuideView"
 
 vi.mock("server-only", () => ({}))
-const tracking = vi.hoisted(() => ({ displayed: vi.fn() }))
+const tracking = vi.hoisted(() => ({ displayed: vi.fn(), sectionScroll: vi.fn() }))
+vi.mock("../OpcoGuideSectionScroll", () => ({
+  OpcoGuideSectionScroll: () => {
+    tracking.sectionScroll()
+    return null
+  },
+}))
 vi.mock("../OpcoGuideTracking", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../OpcoGuideTracking")>()),
   OpcoGuideDisplayedTracking: () => {
@@ -78,6 +84,12 @@ describe("OpcoGuideView, contenu Notion disponible", () => {
     expect(tracking.displayed).toHaveBeenCalledTimes(1)
   })
 
+  it("rejoint la section visée par l'ancre (#6106)", () => {
+    tracking.sectionScroll.mockClear()
+    renderToStaticMarkup(<OpcoGuideView guide={fixtureGuide()} />)
+    expect(tracking.sectionScroll).toHaveBeenCalledTimes(1)
+  })
+
   it("n'affiche pas le contenu de secours", () => {
     expect(html).not.toContain("Contenu momentanément indisponible")
     expect(html).toMatch(/href="\/espace-pro\/opco"[^>]*>[^<]*(<[^>]+>)*Vérifier les comptes en attente/)
@@ -96,6 +108,12 @@ describe("OpcoGuideView, contenu indisponible", () => {
     tracking.displayed.mockClear()
     renderToStaticMarkup(<OpcoGuideView guide={null} />)
     expect(tracking.displayed).not.toHaveBeenCalled()
+  })
+
+  it("rejoint aussi la section visée : les sections de secours portent les mêmes ancres (#6106)", () => {
+    tracking.sectionScroll.mockClear()
+    renderToStaticMarkup(<OpcoGuideView guide={null} />)
+    expect(tracking.sectionScroll).toHaveBeenCalledTimes(1)
   })
 
   it("annonce l'indisponibilité et garde le contact et le CTA", () => {
