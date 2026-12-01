@@ -1,5 +1,6 @@
+import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
-import { join, matchesGlob, relative, resolve } from "node:path"
+import { join, matchesGlob, posix, relative, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import { configDefaults } from "vitest/config"
 
@@ -18,6 +19,7 @@ import {
   SERVER_PROJECTS,
   WORKSPACE_PROJECTS,
 } from "../lib/decide.mjs"
+import { listTestFiles } from "../lib/repo.mjs"
 import { expectedNode } from "../lib/tools.mjs"
 import { makeRepo, REPO_ROOT, write } from "./helpers.mjs"
 
@@ -85,6 +87,28 @@ describe("plan de tests : cas nominaux", () => {
     expect(planTests([change("server/src/x.test.ts")]).projects).toEqual(SERVER_PROJECTS)
   })
 
+  it("dossier de fixtures X/ : lance le test voisin X.test.*, pas un fichier voisin hors du dossier", () => {
+    const listTests = (dir) => (dir === "server/tests/utils" ? ["server/tests/utils/mock-isolation.test.ts", "server/tests/utils/test-database.test.ts"] : [])
+    for (const path of [
+      "server/tests/utils/mock-isolation/1-factory.fixture.ts",
+      "server/tests/utils/mock-isolation/mocked.ts",
+      "server/tests/utils/mock-isolation/nested-run.config.ts",
+    ]) {
+      expect(planTests([change(path)], { listTests }).args, path).toContain("server/tests/utils/mock-isolation.test.ts")
+    }
+    for (const path of ["server/tests/utils/voisin.ts", "server/tests/utils/mock-isolation-bis/x.ts", "server/tests/utils/sub/mock-isolation.ts"]) {
+      expect(planTests([change(path)], { listTests }).args, path).not.toContain("server/tests/utils/mock-isolation.test.ts")
+    }
+  })
+
+  it("fixtures réelles de mock-isolation : leur test est lancé", () => {
+    const fixtures = execFileSync("git", ["ls-files", "server/tests/utils/mock-isolation"], { cwd: REPO_ROOT, encoding: "utf8" }).split("\n").filter(Boolean)
+    expect(fixtures.length).toBeGreaterThan(0)
+    for (const path of fixtures) {
+      expect(planTests([change(path)], { listTests: (dir) => listTestFiles(REPO_ROOT, dir) }).args, path).toContain("server/tests/utils/mock-isolation.test.ts")
+    }
+  })
+
   it("relie un snapshot à son test et un gabarit aux tests de son dossier", () => {
     expect(planTests([change("server/src/__snapshots__/mail.test.ts.snap")]).args).toEqual(["server/src/mail.test.ts"])
     const listTests = (dir) => (dir === "server/src/templates" ? ["server/src/templates/render.test.ts"] : [])
@@ -130,7 +154,59 @@ describe("constantes re-dérivées de leur source", () => {
       [...(project.test.setupFiles ?? []), ...(project.test.globalSetup ?? [])].map((file) => relative(REPO_ROOT, resolve(REPO_ROOT, project.test.root, file)))
     )
     expect(setups.length).toBeGreaterThan(0)
-    for (const setup of setups) expect(isGlobalTrigger(setup), setup).toBe(true)
+    for (const setup of setups)
+      expect(isGlobalTrigger(setup), `${setup} est un fichier de setup de vitest.config.ts : ajoute-le à GLOBAL_FILES de .claude/hooks/lib/decide.mjs`).toBe(true)
+  })
+
+  describe("modules importés par les fichiers de setup", () => {
+    const sources = execFileSync("git", ["ls-files", "server", "ui", "shared"], { cwd: REPO_ROOT, encoding: "utf8" })
+      .split("\n")
+      .filter((file) => /\.[cm]?[jt]sx?$/.test(file))
+    const known = new Set(sources)
+    const resolveImport = (from, spec) => {
+      let base = null
+      if (spec.startsWith(".")) base = posix.join(posix.dirname(from), spec)
+      else if (spec.startsWith("@tests/")) base = `server/tests/${spec.slice("@tests/".length)}`
+      else if (spec.startsWith("@/") && from.startsWith("server/")) base = `server/src/${spec.slice(2)}`
+      if (!base) return null
+      return [base, `${base}.ts`, `${base}.tsx`, `${base}.mjs`, `${base}.js`, `${base}/index.ts`].find((candidate) => known.has(candidate)) ?? null
+    }
+    const imports = (file) =>
+      [...readFileSync(join(REPO_ROOT, file), "utf8").matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((match) => ({
+        spec: match[1],
+        file: resolveImport(file, match[1]),
+      }))
+    const setups = vitestConfig.test.projects.flatMap((project) =>
+      [...(project.test.setupFiles ?? []), ...(project.test.globalSetup ?? [])].map((file) => relative(REPO_ROOT, resolve(REPO_ROOT, project.test.root, file)))
+    )
+    // Fermeture par imports relatifs seulement : les alias (`@/…`) mènent au code applicatif, que des tests importent.
+    const closure = new Set(setups)
+    for (const file of closure) for (const dep of imports(file)) if (dep.spec.startsWith(".") && dep.file) closure.add(dep.file)
+    const importers = new Map()
+    for (const file of sources) for (const dep of imports(file)) if (dep.file) importers.set(dep.file, [...(importers.get(dep.file) ?? []), file])
+    const outside = (file) => (importers.get(file) ?? []).filter((importer) => !closure.has(importer))
+
+    it("faux positifs : un module que des tests importent aussi n'est pas global, ni le code applicatif", () => {
+      for (const file of ["server/tests/utils/test-database.ts", "server/tests/utils/mongo.test.utils.ts", "server/src/common/utils/mongodb-utils.ts"]) {
+        expect(isGlobalTrigger(file), `${file} est importé par des tests ou du code applicatif : retire-le de GLOBAL_FILES de .claude/hooks/lib/decide.mjs`).toBe(false)
+      }
+      expect(closure.has("server/tests/utils/test-database.ts")).toBe(true)
+      expect(outside("server/tests/utils/test-database.ts").length).toBeGreaterThan(0)
+      expect([...closure].filter((file) => file.startsWith("server/src/"))).toEqual([])
+    })
+
+    it("module atteint seulement depuis les fichiers de setup = déclencheur global", () => {
+      expect(closure).toContain("server/tests/utils/loadEnvForTests.ts")
+      expect(closure).toContain("server/tests/utils/test-database-registry.ts")
+      for (const file of closure) {
+        if (setups.includes(file)) continue
+        if (!outside(file).length) {
+          expect(isGlobalTrigger(file), `${file} n'est importé que par des fichiers de setup : ajoute-le à GLOBAL_FILES de .claude/hooks/lib/decide.mjs`).toBe(true)
+        } else {
+          expect(isGlobalTrigger(file), `${file} est importé par ${outside(file)[0]} : retire-le de GLOBAL_FILES de .claude/hooks/lib/decide.mjs`).toBe(false)
+        }
+      }
+    })
   })
 
   it("forceRerunTriggers de Vitest = déclencheurs globaux", () => {
