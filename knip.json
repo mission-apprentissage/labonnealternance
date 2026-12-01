@@ -5,7 +5,8 @@
         "src/index.ts!",
         "src/migrations/*.ts!",
         "tests/utils/globalSetup.ts",
-        "tests/utils/register-test-db-namespace.ts"
+        "tests/utils/register-test-db-namespace.ts",
+        "tests/utils/mock-isolation/*.fixture.ts"
       ],
       "project": [
         "src/**/*.ts!",
