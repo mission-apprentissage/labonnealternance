@@ -72,6 +72,17 @@
         chdir: /opt/app
         cmd: "sudo /opt/app/scripts/sync-index.sh"
 
+    # update-stack.sh lance `docker stack deploy` sans `--prune` : un service retiré du compose reste en vie (#6079).
+    - name: Suppression du service stream_processor
+      shell:
+        chdir: /opt/app
+        cmd: |
+          ids=$(sudo docker service ls -q --filter name=lba_stream_processor) || exit 1
+          if [ -n "$ids" ]; then
+            sudo docker service rm lba_stream_processor
+          fi
+      when: stack_status.stdout != ""
+
     - name: Lancement de l'application {{env_type}}
       shell:
         chdir: /opt/app
