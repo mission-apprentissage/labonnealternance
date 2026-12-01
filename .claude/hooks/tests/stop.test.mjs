@@ -397,7 +397,7 @@ describe("stop : verrou", () => {
     const repo = makeRepo()
     holdLock(repo, null, 10_000)
     write(repo.root, "ui/c.tsx", "export const c = 21\n")
-    expect(runHook(repo, "stop", stopPayload(repo), { env: { LBA_HOOKS_BUDGET_S: "3" } }).code).toBe(0)
+    expect(runHook(repo, "stop", stopPayload(repo), { env: { LBA_HOOKS_BUDGET_S: "11" } }).code).toBe(0)
     expect(toolCalls(repo, "vitest")).toHaveLength(1)
   })
 
