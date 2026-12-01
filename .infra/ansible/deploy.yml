@@ -77,8 +77,8 @@
       shell:
         chdir: /opt/app
         cmd: |
-          ids=$(sudo docker service ls -q --filter name=lba_stream_processor) || exit 1
-          if [ -n "$ids" ]; then
+          names=$(sudo docker service ls --filter name=lba_stream_processor --format '{% raw %}{{.Name}}{% endraw %}') || exit 1
+          if echo "$names" | grep -qx lba_stream_processor; then
             sudo docker service rm lba_stream_processor
           fi
       when: stack_status.stdout != ""
