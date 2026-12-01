@@ -66,7 +66,8 @@ Un SIRET déréférencé ne peut pas recevoir de nouveau compte : la création d
 
 ## Suivi
 
-- Rapport Slack sur le canal des jobs : taille du Référentiel, CFA à compte actif, absents de la liste, trouvés à l'appel unitaire, erreurs, CFA désactivés avec leur SIRET (50 au plus, la liste complète est dans les logs du job). En dry-run, le rapport liste les CFA qui seraient désactivés.
+- Collection `unreferenced_cfa_actions` : une ligne par modification appliquée, écrite juste après elle, avec `run_id`, `siret`, `organization_id` (le CFA) et `action` (`ROLE_DESACTIVE`, `OFFRES_ANNULEES`). Selon l'action : `role_id` et `user_id`, ou `offers_count`. Pas de ligne `OFFRES_ANNULEES` pour un CFA sans offre à annuler. Le dry-run n'y écrit rien. Les champs portent les mêmes noms que dans `closed_siret_actions` (cf. [désactivation des comptes à SIRET fermé](./desactivation-siret-fermes.md)).
+- Rapport Slack sur le canal des jobs : taille du Référentiel, CFA à compte actif, absents de la liste, trouvés à l'appel unitaire, erreurs, CFA désactivés avec leur SIRET (50 au plus, la liste complète est dans les logs du job), `run_id` du journal. En dry-run, le rapport liste les CFA qui seraient désactivés.
 - Le message est marqué en erreur et le job finit en échec sur un arrêt, une erreur technique du Référentiel ou un échec de traitement en base (l'erreur part dans Sentry).
 - Comptes désactivés par le job : rôles dont le dernier événement a pour `granted_by` `deactivate-unreferenced-cfa-accounts`.
 

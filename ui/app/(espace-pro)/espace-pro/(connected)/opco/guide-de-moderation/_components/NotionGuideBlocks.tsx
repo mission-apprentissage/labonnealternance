@@ -93,8 +93,16 @@ function Block({ block, lead }: { block: NotionBlock; lead: boolean }) {
         </blockquote>
       )
     case "column_list":
+      // minmax(0, …) : cf. la grille de OpcoGuideView.
       return (
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: `repeat(${block.children?.length ?? 1}, 1fr)` }, gap: fr.spacing("6v"), mb: fr.spacing("6v") }}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", md: `repeat(${block.children?.length ?? 1}, minmax(0, 1fr))` },
+            gap: fr.spacing("6v"),
+            mb: fr.spacing("6v"),
+          }}
+        >
           {block.children?.map((column) => (
             <div key={column.id}>{column.children ? <NotionGuideBlocks blocks={column.children} /> : null}</div>
           ))}

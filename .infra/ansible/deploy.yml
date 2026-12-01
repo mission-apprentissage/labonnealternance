@@ -72,6 +72,17 @@
         chdir: /opt/app
         cmd: "sudo /opt/app/scripts/sync-index.sh"
 
+    # update-stack.sh lance `docker stack deploy` sans `--prune` : un service retiré du compose reste en vie (#6079).
+    - name: Suppression du service stream_processor
+      shell:
+        chdir: /opt/app
+        cmd: |
+          names=$(sudo docker service ls --filter name=lba_stream_processor --format '{% raw %}{{.Name}}{% endraw %}') || exit 1
+          if echo "$names" | grep -qx lba_stream_processor; then
+            sudo docker service rm lba_stream_processor
+          fi
+      when: stack_status.stdout != ""
+
     - name: Lancement de l'application {{env_type}}
       shell:
         chdir: /opt/app
@@ -105,7 +116,7 @@
     # disparaît pendant le parcours, ce que nginx fait en continu sur un proxy qui sert du
     # trafic (reproduit : 5 échecs sur 10 essais avec purges concurrentes). Un échec ferait
     # échouer la tâche après `update-stack.sh`, donc sauterait `reload-proxy.sh`, la sortie du
-    # mode maintenance, le renouvellement SSL et le setup Metabase — un prix sans rapport avec
+    # mode maintenance et le setup Metabase — un prix sans rapport avec
     # l'enjeu, puisque la garantie de correction est la conf nginx, pas cette purge. On trace
     # donc le cas dans la sortie ansible plutôt que de le masquer.
     # Non bloquant ne veut pas dire silencieux : le code retour et la sortie d'erreur sont
@@ -127,6 +138,20 @@
             fi
           done
 
+    - name: Suppression du template du vhost alias
+      ansible.builtin.file:
+        path: /opt/app/configs/reverse_proxy/extra-conf.d/alias.conf.template
+        state: absent
+
+    # 20-envsubst-on-templates.sh (appelé par /reload.sh) ne supprime pas le rendu d'un template retiré.
+    - name: Suppression du vhost alias rendu dans le Reverse Proxy
+      shell:
+        chdir: /opt/app
+        cmd: |
+          for containerId in $(sudo docker ps -q -f name=lba_reverse_proxy); do
+            sudo docker exec "$containerId" rm -f /etc/nginx/extra-conf.d/alias.conf
+          done
+
     - name: "Reload du Reverse Proxy"
       shell:
         chdir: /opt/app
@@ -137,25 +162,19 @@
         chdir: /opt/app
         cmd: "sudo /opt/app/tools/maintenance/maintenance-off.sh"
 
-    - name: "Verification des certificats SSL"
-      shell:
-        chdir: /opt/app
-        cmd: "sudo /opt/app/tools/ssl/renew-certificate.sh {{dns_name}}"
-
-    - name: "Verification des certificats SSL"
-      shell:
-        chdir: /opt/app
-        cmd: "sudo /opt/app/tools/ssl/renew-certificate.sh {{ alias_dns_name }}"
-      when: env_type != "preview"
-
-    - name: Add cron to renew pole-emploi cert
+    # Certificats déposés par la PKI (mission-apprentissage/infra#263) : le reverse proxy ne sert
+    # pas le challenge HTTP-01 de certbot, ce cron échouerait à chaque renouvellement.
+    - name: Suppression du cron certbot renew-certificate-pe
       ansible.builtin.cron:
         name: "renew-certificate-pe"
-        minute: "0"
-        hour: "2"
-        weekday: "1"
-        job: "bash /opt/app/tools/ssl/renew-certificate.sh {{ alias_dns_name }} >> /var/log/cron.log 2>&1; /opt/app/tools/monitoring/export-cron-status-prom.sh -c 'Renew certificate Alias' -v $?"
-      when: env_type == "production"
+        state: absent
+
+    # Sans cron, la dernière valeur exportée resterait figée et pourrait maintenir l'alerte « CRON Fail ».
+    # Nom du fichier : sha1("$CODE\n")[:5], calculé comme export-cron-status-prom.sh (dépôt infra).
+    - name: Suppression de la métrique du cron renew-certificate-pe
+      ansible.builtin.file:
+        path: "/opt/app/system/cron/node_cron_job_exit_code.{{ (('Renew certificate Alias' ~ '\n') | hash('sha1'))[:5] }}.prom"
+        state: absent
 
     - name: "Setup de la Metabase"
       shell:

@@ -241,7 +241,6 @@ Le fichier [../../.infra/docker-compose.preview-pr.yml](../../.infra/docker-comp
 
 1. `server`
 2. `ui`
-3. `stream_processor`
 
 Cela permet de limiter les risques de redéploiement avec image locale obsolète.
 
