@@ -154,7 +154,8 @@ describe("constantes re-dérivées de leur source", () => {
       [...(project.test.setupFiles ?? []), ...(project.test.globalSetup ?? [])].map((file) => relative(REPO_ROOT, resolve(REPO_ROOT, project.test.root, file)))
     )
     expect(setups.length).toBeGreaterThan(0)
-    for (const setup of setups) expect(isGlobalTrigger(setup), setup).toBe(true)
+    for (const setup of setups)
+      expect(isGlobalTrigger(setup), `${setup} est un fichier de setup de vitest.config.ts : ajoute-le à GLOBAL_FILES de .claude/hooks/lib/decide.mjs`).toBe(true)
   })
 
   describe("modules importés par les fichiers de setup", () => {
@@ -187,7 +188,7 @@ describe("constantes re-dérivées de leur source", () => {
 
     it("faux positifs : un module que des tests importent aussi n'est pas global, ni le code applicatif", () => {
       for (const file of ["server/tests/utils/test-database.ts", "server/tests/utils/mongo.test.utils.ts", "server/src/common/utils/mongodb-utils.ts"]) {
-        expect(isGlobalTrigger(file), file).toBe(false)
+        expect(isGlobalTrigger(file), `${file} est importé par des tests ou du code applicatif : retire-le de GLOBAL_FILES de .claude/hooks/lib/decide.mjs`).toBe(false)
       }
       expect(closure.has("server/tests/utils/test-database.ts")).toBe(true)
       expect(outside("server/tests/utils/test-database.ts").length).toBeGreaterThan(0)
@@ -198,8 +199,12 @@ describe("constantes re-dérivées de leur source", () => {
       expect(closure).toContain("server/tests/utils/loadEnvForTests.ts")
       expect(closure).toContain("server/tests/utils/test-database-registry.ts")
       for (const file of closure) {
-        if (!outside(file).length) expect(isGlobalTrigger(file), file).toBe(true)
-        else expect(isGlobalTrigger(file), `${file}, importé aussi par ${outside(file)[0]}`).toBe(false)
+        if (setups.includes(file)) continue
+        if (!outside(file).length) {
+          expect(isGlobalTrigger(file), `${file} n'est importé que par des fichiers de setup : ajoute-le à GLOBAL_FILES de .claude/hooks/lib/decide.mjs`).toBe(true)
+        } else {
+          expect(isGlobalTrigger(file), `${file} est importé par ${outside(file)[0]} : retire-le de GLOBAL_FILES de .claude/hooks/lib/decide.mjs`).toBe(false)
+        }
       }
     })
   })
