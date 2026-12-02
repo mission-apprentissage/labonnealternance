@@ -5,7 +5,7 @@ import { Collection, ObjectId } from "mongodb"
 import { generateComputedJobsPartnersFixture } from "shared/fixtures/job-partners.fixture"
 import { JOB_STATUS_ENGLISH } from "shared/models/index"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { z } from "zod"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import * as slackUtils from "@/common/utils/slack-utils"
@@ -162,20 +162,17 @@ describe("rawToComputedJobsPartners", () => {
   })
 
   describe("lot raw remplacé juste avant la transformation", () => {
-    afterEach(() => {
-      vi.restoreAllMocks()
-    })
-
     // Secondaire en retard de réplication : il sert encore l'ancien lot, que le primaire a déjà supprimé.
     const simulateLaggingSecondary = (previousBatchDate: Date) => {
       const realFind = Collection.prototype.find
-      vi.spyOn(Collection.prototype, "find").mockImplementation(function (this: Collection, filter: Filter<Document> = {}, options: FindOptions = {}) {
+      const findSpy = vi.spyOn(Collection.prototype, "find").mockImplementation(function (this: Collection, filter: Filter<Document> = {}, options: FindOptions = {}) {
         if (this.collectionName === "raw_decathlon" && options.readPreference !== "primary") {
           return realFind.call(this, filter, options)
         }
         const primaryFilter = this.collectionName === "raw_decathlon" ? { $and: [filter, { createdAt: { $ne: previousBatchDate } }] } : filter
         return realFind.call(this, primaryFilter, options)
       } as Collection["find"])
+      onTestFinished(() => findSpy.mockRestore())
     }
 
     it("ne transforme que le nouveau lot, même quand un secondaire sert encore l'ancien", async () => {
