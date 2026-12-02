@@ -7,6 +7,7 @@ import { JOB_STATUS_ENGLISH } from "shared/models/job.model"
 import type { IJobsPartnersOfferPrivate } from "shared/models/jobs-partners.model"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import { AccessEntityType, AccessStatus, CFA_NOT_REFERENCED_REASON } from "shared/models/role-management.model"
+import { UNREFERENCED_CFA_ACTION } from "shared/models/unreferenced-cfa-actions.model"
 import { getLastStatusEvent } from "shared/utils/get-last-status-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -81,6 +82,7 @@ const insertOffer = async (partner_job_id: string, overrides: Partial<IJobsPartn
 }
 
 const offerStatuses = async () => Object.fromEntries((await getDbCollection("jobs_partners").find({}).toArray()).map((offer) => [offer.partner_job_id, offer.offer_status]))
+const journal = async () => getDbCollection("unreferenced_cfa_actions").find({}).sort({ _id: 1 }).toArray()
 const lastRoleStatus = async (roleId: ObjectId) => getLastStatusEvent((await getDbCollection("rolemanagements").findOne({ _id: roleId }))?.status)
 
 describe("deactivateUnreferencedCfaAccounts", () => {
@@ -105,6 +107,7 @@ describe("deactivateUnreferencedCfaAccounts", () => {
       expect.soft((await lastRoleStatus(role._id))?.status).toBe(AccessStatus.GRANTED)
       expect.soft(await offerStatuses()).toEqual({ offre: JOB_STATUS_ENGLISH.ACTIVE })
       expect.soft(getReferentielOrganismePresence).not.toHaveBeenCalled()
+      expect.soft(await journal()).toEqual([])
     })
 
     it("compare le SIRET entier : un établissement du même SIREN au Référentiel ne couvre pas le CFA", async () => {
@@ -125,6 +128,7 @@ describe("deactivateUnreferencedCfaAccounts", () => {
 
       expect.soft(report).toMatchObject({ absentFromList: 1, presentOnRecheck: 1, deactivatedCfas: [] })
       expect.soft((await lastRoleStatus(role._id))?.status).toBe(AccessStatus.GRANTED)
+      expect.soft(await journal()).toEqual([])
       expect.soft(vi.mocked(notifyToSlack).mock.calls[0]?.[0]).toMatchObject({ error: false })
     })
 
@@ -135,6 +139,7 @@ describe("deactivateUnreferencedCfaAccounts", () => {
       await expect(run()).rejects.toThrow(/1 erreurs techniques/)
 
       expect.soft((await lastRoleStatus(role._id))?.status).toBe(AccessStatus.GRANTED)
+      expect.soft(await journal()).toEqual([])
       expect.soft(vi.mocked(notifyToSlack).mock.calls[0]?.[0]).toMatchObject({ error: true })
     })
 
@@ -238,6 +243,7 @@ describe("deactivateUnreferencedCfaAccounts", () => {
       const second = await run()
 
       expect.soft(second).toMatchObject({ cfasWithActiveRole: 0, rolesDenied: 0, offersCancelled: 0, deactivatedCfas: [] })
+      expect.soft(await journal()).toHaveLength(2)
       expect.soft((await getDbCollection("rolemanagements").findOne({ _id: role._id }))?.status).toHaveLength(2)
     })
 
@@ -250,6 +256,75 @@ describe("deactivateUnreferencedCfaAccounts", () => {
       const [notification] = vi.mocked(notifyToSlack).mock.calls[0] ?? []
       expect.soft(notification).toMatchObject({ error: false })
       expect.soft(notification?.message).toContain(SIRET_ABSENT)
+    })
+  })
+
+  describe("journal unreferenced_cfa_actions", () => {
+    it("écrit une ligne par rôle désactivé et une pour les offres annulées, sous le run_id du rapport", async () => {
+      const granted = await saveCfaAccount(SIRET_ABSENT, AccessStatus.GRANTED)
+      const awaiting = await saveCfaAccount(SIRET_ABSENT, AccessStatus.AWAITING_VALIDATION)
+      await insertOffer("active", { cfa_siret: SIRET_ABSENT })
+      await insertOffer("en-attente", { cfa_siret: SIRET_ABSENT, offer_status: JOB_STATUS_ENGLISH.EN_ATTENTE })
+      mockReferentiel([SIRET_REFERENCE])
+
+      const report = await run()
+
+      const common = { run_id: report.runId, siret: SIRET_ABSENT, organization_id: granted.cfa._id }
+      expect
+        .soft(await journal())
+        .toEqual([
+          expect.objectContaining({ ...common, action: UNREFERENCED_CFA_ACTION.OFFRES_ANNULEES, offers_count: 2, role_id: null, user_id: null }),
+          expect.objectContaining({ ...common, action: UNREFERENCED_CFA_ACTION.ROLE_DESACTIVE, role_id: granted.role._id, user_id: granted.user._id, offers_count: null }),
+          expect.objectContaining({ ...common, action: UNREFERENCED_CFA_ACTION.ROLE_DESACTIVE, role_id: awaiting.role._id, user_id: awaiting.user._id, offers_count: null }),
+        ])
+      expect.soft(vi.mocked(notifyToSlack).mock.calls[0]?.[0]?.message).toContain(`run_id ${report.runId}`)
+    })
+
+    it("n'écrit pas de ligne d'offres quand le CFA n'a aucune offre à annuler", async () => {
+      await saveCfaAccount(SIRET_ABSENT)
+      await insertOffer("pourvue", { cfa_siret: SIRET_ABSENT, offer_status: JOB_STATUS_ENGLISH.POURVUE })
+      mockReferentiel([SIRET_REFERENCE])
+
+      await run()
+
+      expect((await journal()).map(({ action }) => action)).toEqual([UNREFERENCED_CFA_ACTION.ROLE_DESACTIVE])
+    })
+
+    it("garde la trace des modifications appliquées avant l'échec d'un rôle", async () => {
+      const accounts = [await saveCfaAccount(SIRET_ABSENT), await saveCfaAccount(SIRET_ABSENT)]
+      await insertOffer("active", { cfa_siret: SIRET_ABSENT })
+      mockReferentiel([SIRET_REFERENCE])
+      const original = vi.mocked(modifyPermissionToUser).getMockImplementation()
+      if (!original) throw new Error("modifyPermissionToUser sans implémentation")
+      vi.mocked(modifyPermissionToUser).mockImplementationOnce(original).mockRejectedValueOnce(new Error("panne"))
+
+      await expect(run()).rejects.toThrow(/1 CFA en échec de traitement/)
+
+      const denied: ObjectId[] = []
+      for (const { role } of accounts) if ((await lastRoleStatus(role._id))?.status === AccessStatus.DENIED) denied.push(role._id)
+      expect.soft(denied).toHaveLength(1)
+      expect.soft((await journal()).map(({ action, role_id }) => ({ action, role_id }))).toEqual([
+        { action: UNREFERENCED_CFA_ACTION.OFFRES_ANNULEES, role_id: null },
+        { action: UNREFERENCED_CFA_ACTION.ROLE_DESACTIVE, role_id: denied[0] },
+      ])
+    })
+
+    it("compte dans le rapport une modification appliquée dont la ligne de journal n'a pas pu être écrite", async () => {
+      const { role } = await saveCfaAccount(SIRET_ABSENT)
+      await insertOffer("active", { cfa_siret: SIRET_ABSENT })
+      mockReferentiel([SIRET_REFERENCE])
+      // La ligne du rôle heurte celle des offres, écrite juste avant pour le même CFA.
+      await getDbCollection("unreferenced_cfa_actions").createIndex({ organization_id: 1 }, { unique: true, name: "test_unique_cfa" })
+
+      try {
+        await expect(run()).rejects.toThrow(/1 CFA en échec de traitement/)
+      } finally {
+        await getDbCollection("unreferenced_cfa_actions").dropIndex("test_unique_cfa")
+      }
+
+      expect.soft((await lastRoleStatus(role._id))?.status).toBe(AccessStatus.DENIED)
+      expect.soft(sentryCaptureException).toHaveBeenCalledOnce()
+      expect.soft(vi.mocked(notifyToSlack).mock.calls[0]?.[0]?.message).toContain("rôles 1, offres annulées 1")
     })
   })
 
@@ -266,6 +341,8 @@ describe("deactivateUnreferencedCfaAccounts", () => {
       expect.soft((await lastRoleStatus(role._id))?.status).toBe(AccessStatus.GRANTED)
       expect.soft(await offerStatuses()).toEqual({ active: JOB_STATUS_ENGLISH.ACTIVE })
       expect.soft(modifyPermissionToUser).not.toHaveBeenCalled()
+      expect.soft(await journal()).toEqual([])
+      expect.soft(vi.mocked(notifyToSlack).mock.calls[0]?.[0]?.message).not.toContain("unreferenced_cfa_actions")
     })
   })
 
@@ -277,6 +354,7 @@ describe("deactivateUnreferencedCfaAccounts", () => {
       await expect(run({ minReferentielSize: 2 })).rejects.toThrow(/1 organismes reçus du Référentiel/)
 
       expect.soft((await lastRoleStatus(role._id))?.status).toBe(AccessStatus.GRANTED)
+      expect.soft(await journal()).toEqual([])
       expect.soft(getReferentielOrganismePresence).not.toHaveBeenCalled()
       expect.soft(vi.mocked(notifyToSlack).mock.calls[0]?.[0]).toMatchObject({ error: true })
     })
@@ -367,10 +445,15 @@ describe("deactivateUnreferencedCfaAccounts", () => {
       await expect(run()).rejects.toThrow(/1 CFA en échec de traitement/)
       expect.soft((await lastRoleStatus(role._id))?.status).toBe(AccessStatus.GRANTED)
       expect.soft(await offerStatuses()).toEqual({ active: JOB_STATUS_ENGLISH.ACTIVE })
+      expect.soft(await journal()).toEqual([])
 
       const report = await run()
 
       expect.soft(report).toMatchObject({ rolesDenied: 1, offersCancelled: 1 })
+      expect.soft((await journal()).map(({ action, run_id }) => ({ action, run_id }))).toEqual([
+        { action: UNREFERENCED_CFA_ACTION.OFFRES_ANNULEES, run_id: report.runId },
+        { action: UNREFERENCED_CFA_ACTION.ROLE_DESACTIVE, run_id: report.runId },
+      ])
       expect.soft((await lastRoleStatus(role._id))?.status).toBe(AccessStatus.DENIED)
       expect.soft(await offerStatuses()).toEqual({ active: JOB_STATUS_ENGLISH.ANNULEE })
     })

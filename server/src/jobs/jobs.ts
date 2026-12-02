@@ -1,5 +1,6 @@
 import { addJob, initJobProcessor } from "job-processor"
 import { ObjectId } from "mongodb"
+import { SCHEDULED_REPLY_CRON_INTERVAL_MINUTES } from "shared/constants/application"
 
 import { getLoggerWithContext, logger } from "@/common/logger"
 import { getDatabase } from "@/common/utils/mongodb-utils"
@@ -13,6 +14,7 @@ import {
   generateSearchItemsKeywordsContinuous,
   submitSearchItemsKeywordsBatch,
 } from "@/services/search/search-items-keywords.service"
+import { updateSeoSecteurs } from "@/services/seo.service"
 import { generateSitemap } from "@/services/sitemap.service"
 import { anonimizeUsersWithAccounts } from "./anonymization/anonimize-users-with-accounts"
 import { anonymizeApplicantsAndApplications } from "./anonymization/anonymize-applicant-and-applications"
@@ -425,7 +427,7 @@ export async function setupJobProcessor() {
             tag: "main",
           },
           "Emission des intentions des recruteurs": {
-            cron_string: "*/10 * * * *",
+            cron_string: `*/${SCHEDULED_REPLY_CRON_INTERVAL_MINUTES} * * * *`,
             handler: processRecruiterIntentions,
             tag: "main",
           },
@@ -451,6 +453,10 @@ export async function setupJobProcessor() {
           "Mise à jour des données calculées pour les pages SEO": {
             cron_string: "0 4 * * SAT",
             handler: updateSEO,
+          },
+          "Mise à jour des données calculées pour les pages SEO secteur": {
+            cron_string: "0 5 * * *",
+            handler: updateSeoSecteurs,
           },
           "Traitement des recruteur LBA par la pipeline jobs partners": {
             cron_string: "0 10 * * SUN",

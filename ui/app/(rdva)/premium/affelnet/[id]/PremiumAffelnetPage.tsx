@@ -117,13 +117,13 @@ export default function PremiumAffelnet() {
           <>
             <Typography>En activant le service RDV Apprentissage, je m'engage auprès de Choisir son affectation après la 3e à :</Typography>
 
-            <Stack sx={{ mt: fr.spacing("4v") }} gap={fr.spacing("2v")}>
-              <Box sx={{ display: "flex", gap: fr.spacing("4v") }}>
+            <Stack component="ul" className={fr.cx("fr-raw-list")} sx={{ mt: fr.spacing("4v"), mb: 0, p: 0 }} gap={fr.spacing("2v")}>
+              <Box component="li" sx={{ display: "flex", gap: fr.spacing("4v") }}>
                 <SuccessCircle fillHexaColor="#00AC8C" />
                 <Typography fontWeight="700">Répondre par email ou téléphone à tous les candidats qui me contacteront</Typography>
               </Box>
 
-              <Box sx={{ display: "flex", gap: fr.spacing("4v") }}>
+              <Box component="li" sx={{ display: "flex", gap: fr.spacing("4v") }}>
                 <SuccessCircle fillHexaColor="#00AC8C" />
                 <Typography fontWeight="700">Dans un délai de 4 jours ouvrés après réception de la demande par e-mail</Typography>
               </Box>

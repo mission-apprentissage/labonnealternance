@@ -59,6 +59,8 @@ export default defineConfig({
           ...serverProject.test,
           name: { label: "server-isolated", color: "cyan" },
           include: serverIsolatedFiles,
+          // Inscription seule : un run limité à ce projet crée aussi des bases (cf. register-test-db-namespace.ts).
+          globalSetup: ["./tests/utils/register-test-db-namespace.ts"],
         },
       },
       {
@@ -82,6 +84,17 @@ export default defineConfig({
           name: "shared",
           root: "./shared",
           include: ["**/*.test.ts"],
+        },
+      },
+      {
+        // Hooks Claude Code (.claude/hooks) : dépôts git temporaires et sous-processus, d'où leur délai plus long. Ils passent
+        // après les autres projets pour ne pas ajouter leur charge à celle des tests server, aux délais courts.
+        test: {
+          name: "hooks",
+          root: "./.claude/hooks",
+          include: ["tests/**/*.test.mjs"],
+          testTimeout: 30_000,
+          sequence: { groupOrder: 1 },
         },
       },
     ],

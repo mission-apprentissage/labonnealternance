@@ -8,6 +8,10 @@ import type { PAGES } from "@/utils/routes.utils"
 // littéraux titre/description représentaient ~la moitié de ses octets émis dans les bundles
 // client, dupliqués entre chunks (issue #5214). Les clés reflètent celles de PAGES — le
 // `satisfies` en fin de fichier casse le typecheck si une clé de PAGES est renommée ou supprimée.
+
+// Un `openGraph` de page remplace celui du layout, image comprise (cf. app/opengraph-image.png).
+export const DEFAULT_OG_IMAGES = [{ url: "/opengraph-image.png", width: 1200, height: 630, type: "image/png", alt: "La bonne alternance : trouvez votre alternance" }]
+
 // Libellé de l'espace pro, utilisé pour distinguer dans le <title> des pages homonymes d'un
 // espace à l'autre : « Informations de contact » et « Création d'une offre » existent à
 // l'identique côté recruteur, CFA, OPCO et administration (RGAA 8.6).
@@ -66,6 +70,10 @@ export const METADATA = {
     alternanceMetiers: () => ({
       title: "30 métiers en alternance qui recrutent | La bonne alternance",
       description: "Découvrez 30 métiers accessibles en alternance avec offres, salaires moyens et formations. Tertiaire, numérique, médico-social, artisanat.",
+    }),
+    alternanceSecteurs: () => ({
+      title: "Alternance par secteur : métiers, offres et formations | La bonne alternance",
+      description: "Trouvez votre alternance par secteur : métiers, offres, entreprises qui recrutent, salaires et formations du CAP au bac+5.",
     }),
     alternanceVilles: () => ({
       title: "Alternance dans 30 grandes villes | La bonne alternance",
@@ -229,14 +237,7 @@ export const METADATA = {
         siteName: "La bonne alternance",
         locale: "fr_FR",
         type: "article",
-        images: [
-          {
-            url: "/favicon/android-chrome-512x512.png",
-            width: 512,
-            height: 512,
-            alt: "La bonne alternance",
-          },
-        ],
+        images: DEFAULT_OG_IMAGES,
       },
     }),
     barometreT1: () => ({
@@ -263,14 +264,7 @@ export const METADATA = {
         siteName: "La bonne alternance",
         locale: "fr_FR",
         type: "article",
-        images: [
-          {
-            url: "/favicon/android-chrome-512x512.png",
-            width: 512,
-            height: 512,
-            alt: "La bonne alternance",
-          },
-        ],
+        images: DEFAULT_OG_IMAGES,
       },
     }),
     accesRecruteur: () => ({

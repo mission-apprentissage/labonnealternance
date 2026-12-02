@@ -87,10 +87,12 @@ import searchTokensModel from "./search-tokens.model.js"
 import searchTrainingsModel from "./search-trainings.model.js"
 import seoDiplomeModel from "./seo-diplome.model.js"
 import seoMetierModel from "./seo-metier.model.js"
+import seoSecteurModel from "./seo-secteur.model.js"
 import seoVilleModel from "./seo-ville.model.js"
 import sessionModel from "./session.model.js"
 import sitemapModel from "./sitemap.model.js"
 import trafficSourcesModel from "./traffic-sources.model.js"
+import unreferencedCfaActionsModel from "./unreferenced-cfa-actions.model.js"
 import unsubscribeOFModel from "./unsubscribe-of.model.js"
 import unsubscribedLbaCompanyModel from "./unsubscribed-recruteur-lba.model.js"
 import userModel from "./user.model.js"
@@ -161,6 +163,7 @@ const modelDescriptorMap = {
   [roleManagement360Model.collectionName]: roleManagement360Model,
   [rgpdErasureModel.collectionName]: rgpdErasureModel,
   [sessionModel.collectionName]: sessionModel,
+  [unreferencedCfaActionsModel.collectionName]: unreferencedCfaActionsModel,
   [unsubscribedLbaCompanyModel.collectionName]: unsubscribedLbaCompanyModel,
   [unsubscribeOFModel.collectionName]: unsubscribeOFModel,
   [userModel.collectionName]: userModel,
@@ -192,6 +195,7 @@ const modelDescriptorMap = {
   [entreprisesManagedByCfaModel.collectionName]: entreprisesManagedByCfaModel,
   [seoDiplomeModel.collectionName]: seoDiplomeModel,
   [seoMetierModel.collectionName]: seoMetierModel,
+  [seoSecteurModel.collectionName]: seoSecteurModel,
   [rawHelloWorkBuddiModel.collectionName]: rawHelloWorkBuddiModel,
 } as const satisfies Record<string, IModelDescriptor>
 
