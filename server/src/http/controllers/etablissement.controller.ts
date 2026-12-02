@@ -118,7 +118,7 @@ export default (server: Server) => {
               isAffelnet: true,
               url: config.publicUrl,
               replyTo: `${config.publicEmail}?subject=Email%20CFA%20Premium%20invite%20-%20MAJ%20contact%20formation`,
-              images: getEmailLogos(),
+              images: { ...getEmailLogos(), optoutCfa: `${config.publicUrl}/images/emails/optout_cfa.png?raw=true` },
               etablissement: {
                 email,
                 name: etablissement!.raison_sociale,
@@ -333,7 +333,7 @@ export default (server: Server) => {
         template: getStaticFilePath("./templates/mail-cfa-premium-refused.mjml.ejs"),
         data: {
           isParcoursup: true,
-          images: getEmailLogos(),
+          images: { ...getEmailLogos(), logoParcoursup: `${config.publicUrl}/images/emails/logo_parcoursup.png` },
           etablissement: {
             name: etablissement.raison_sociale,
             formateur_address: etablissement.formateur_address,
