@@ -276,4 +276,84 @@
 </degrees>
 </profile>
 </job>
+<job id="00000815" reference="AD4315VN" lang="fr">
+<title>
+<![CDATA[ Assistant commercial export en alternance H/F ]]>
+</title>
+<description>
+<![CDATA[ <p>Au sein de notre équipe export, vous participez au suivi des commandes et à la relation avec nos partenaires à l'international.</p><p>Vous préparez les documents douaniers et assurez le suivi des expéditions.</p> ]]>
+</description>
+<link>
+<![CDATA[ https://www.meteojob.com/jobads/00000815?utm_source=labonnealternance&utm_medium=aggregator-free&utm_campaign=alternance ]]>
+</link>
+<publicationDate>2025-02-25T04:10:00.000Z</publicationDate>
+<lastModificationDate>2025-02-25T04:10:00.000Z</lastModificationDate>
+<position>
+<![CDATA[ Assistant commercial (H/F) ]]>
+</position>
+<industry>
+<![CDATA[ Commerce international ]]>
+</industry>
+<company id="00072" anonymous="false">
+<name>
+<![CDATA[ Tralala Export ]]>
+</name>
+<description>
+<![CDATA[ Tralala Export accompagne depuis vingt ans les PME françaises dans leur développement à l'international, avec des équipes en France et en Asie du Sud-Est. ]]>
+</description>
+</company>
+<workplace>
+<locations>
+<location label="Paris (75)" lat="48.85661" lng="2.35222">
+<city>
+<![CDATA[ Paris ]]>
+</city>
+<postalCode>
+<![CDATA[ 75011 ]]>
+</postalCode>
+<department code="75">
+<![CDATA[ Paris ]]>
+</department>
+<state code="11">
+<![CDATA[ Île-de-France ]]>
+</state>
+<country code="FR">
+<![CDATA[ France ]]>
+</country>
+</location>
+<location label="Huyện Châu Thành A">
+<department><![CDATA[ Huyện Châu Thành A ]]></department>
+<state><![CDATA[ Hậu Giang ]]></state>
+<country code="VN"><![CDATA[ Viêt Nam ]]></country>
+</location>
+</locations>
+</workplace>
+<contract>
+<types>
+<type code="apprentice">
+<![CDATA[ Alternance / Apprentissage ]]>
+</type>
+</types>
+<length value="24" unit="month">
+<![CDATA[ 24 month ]]>
+</length>
+</contract>
+<workSchedule>
+<types>
+<type code="full_time">
+<![CDATA[ Temps Plein ]]>
+</type>
+</types>
+</workSchedule>
+<profile>
+<description>
+<![CDATA[ <p>Vous préparez un BTS Commerce international et vous êtes à l'aise en anglais.</p> ]]>
+</description>
+<degrees>
+<degree code="bac+2">
+<![CDATA[ Bac+2 ]]>
+</degree>
+</degrees>
+</profile>
+</job>
 </source>
