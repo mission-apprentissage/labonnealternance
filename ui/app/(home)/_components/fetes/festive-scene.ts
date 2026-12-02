@@ -1,7 +1,6 @@
 import {
   BufferAttribute,
   BufferGeometry,
-  CatmullRomCurve3,
   Color,
   Group,
   type Material,
@@ -20,6 +19,7 @@ import {
 } from "three"
 
 import type { FestiveSeason } from "./festive-season"
+import { HERO_DECORATION_TOP_PX, HERO_DOTTED_PATH } from "./hero-dotted-path"
 
 export type FestiveScene = {
   setPaused: (paused: boolean) => void
@@ -148,7 +148,7 @@ type Layer = {
   setPalette: (palette: Palette) => void
 }
 
-type Viewport = { aspect: number; heightPx: number; pointer: { x: number; y: number; active: boolean } }
+type Viewport = { aspect: number; widthPx: number; heightPx: number; pointer: { x: number; y: number; active: boolean } }
 
 function createSnow(viewport: Viewport, count: number, pixelRatio: number, palette: Palette): Layer {
   const buffer = createSparkleBuffer(count, pixelRatio)
@@ -229,12 +229,62 @@ function silhouette(material: Material) {
   return { group, add }
 }
 
-function createSleigh(viewport: Viewport, pixelRatio: number, palette: Palette): Layer {
+const SVG_NS = "http://www.w3.org/2000/svg"
+const TRACK_STEP = 2
+const TRACK_LEAD = 400
+
+/** Tracé échantillonné à pas constant, en unités du viewBox de la décoration. */
+type Track = { points: Float32Array; step: number; length: number }
+
+function sampleTrack(d: string): Track | null {
+  // getTotalLength exige un chemin rattaché au document dans certains navigateurs.
+  const svg = document.createElementNS(SVG_NS, "svg")
+  svg.setAttribute("width", "0")
+  svg.setAttribute("height", "0")
+  svg.style.position = "absolute"
+  svg.style.visibility = "hidden"
+  const path = document.createElementNS(SVG_NS, "path")
+  path.setAttribute("d", d)
+  svg.appendChild(path)
+  document.body.appendChild(svg)
+  try {
+    const total = path.getTotalLength()
+    if (!(total > 0)) return null
+    const n = Math.ceil(total / TRACK_STEP)
+    const step = total / n
+    const lead = Math.ceil(TRACK_LEAD / step)
+    const count = n + 1 + 2 * lead
+    const points = new Float32Array(count * 2)
+    for (let i = 0; i <= n; i++) {
+      const point = path.getPointAtLength(i * step)
+      points[(lead + i) * 2] = point.x
+      points[(lead + i) * 2 + 1] = point.y
+    }
+    // Prolonge le tracé en ligne droite aux deux bouts : l'attelage entre et sort hors champ.
+    const extend = (from: number, towards: number, direction: 1 | -1) => {
+      const dx = points[from * 2] - points[towards * 2]
+      const dy = points[from * 2 + 1] - points[towards * 2 + 1]
+      const norm = Math.hypot(dx, dy) || 1
+      for (let k = 1; k <= lead; k++) {
+        const i = from + direction * k
+        points[i * 2] = points[from * 2] + (dx / norm) * step * k
+        points[i * 2 + 1] = points[from * 2 + 1] + (dy / norm) * step * k
+      }
+    }
+    extend(lead, lead + 5, -1)
+    extend(lead + n, lead + n - 5, 1)
+    return { points, step, length: (count - 1) * step }
+  } finally {
+    svg.remove()
+  }
+}
+
+function createSleigh(viewport: Viewport, pixelRatio: number, palette: Palette, track: Track): Layer {
   const bodyMaterial = new MeshBasicMaterial({ color: palette.sleigh, transparent: true })
   const giftMaterials = [new MeshBasicMaterial({ color: palette.accents[3] }), new MeshBasicMaterial({ color: palette.accents[4] ?? palette.accents[1] })]
   const root = new Group()
-  const { group: convoy, add } = silhouette(bodyMaterial)
-  root.add(convoy)
+  const { group: sleigh, add } = silhouette(bodyMaterial)
+  root.add(sleigh)
 
   const body = new Shape()
   body.moveTo(-0.6, 0.02)
@@ -246,18 +296,19 @@ function createSleigh(viewport: Viewport, pixelRatio: number, palette: Palette):
   body.quadraticCurveTo(-0.44, 0.48, -0.56, 0.5)
   body.lineTo(-0.66, 0.46)
   body.closePath()
-  add(new ShapeGeometry(body), 0, 0)
-  add(new PlaneGeometry(1.12, 0.035), -0.05, -0.12)
-  add(new RingGeometry(0.045, 0.08, 16, 1, -Math.PI / 2, Math.PI * 1.4), 0.52, -0.06)
-  add(new PlaneGeometry(0.035, 0.14), -0.4, -0.05)
-  add(new PlaneGeometry(0.035, 0.14), 0.18, -0.05)
-  add(new PlaneGeometry(0.2, 0.18), -0.25, 0.27, 0.08, giftMaterials[0])
-  add(new PlaneGeometry(0.15, 0.14), -0.06, 0.24, -0.1, giftMaterials[1])
-  add(new PlaneGeometry(0.75, 0.012), 0.82, 0.2, 0.08)
+  add(new ShapeGeometry(body), 0, 0.14)
+  add(new PlaneGeometry(1.12, 0.035), -0.05, 0.02)
+  add(new RingGeometry(0.045, 0.08, 16, 1, -Math.PI / 2, Math.PI * 1.4), 0.52, 0.08)
+  add(new PlaneGeometry(0.035, 0.14), -0.4, 0.09)
+  add(new PlaneGeometry(0.035, 0.14), 0.18, 0.09)
+  add(new PlaneGeometry(0.2, 0.18), -0.25, 0.41, 0.08, giftMaterials[0])
+  add(new PlaneGeometry(0.15, 0.14), -0.06, 0.38, -0.1, giftMaterials[1])
 
+  // Chaque renne est posé sur le tracé à sa propre distance devant le traîneau, pour épouser les boucles.
+  const REINDEER_OFFSETS = [0.82, 1.38]
   const legs: Mesh[] = []
-  const reindeers: Group[] = []
-  for (const offsetX of [1.05, 1.72]) {
+  const reindeers: Array<{ holder: Group; body: Group; offset: number }> = []
+  for (const offset of REINDEER_OFFSETS) {
     const { group: reindeer, add: addPart } = silhouette(bodyMaterial)
     const torso = new Shape()
     torso.absellipse(0, 0, 0.26, 0.1, 0, Math.PI * 2, false, 0)
@@ -276,9 +327,10 @@ function createSleigh(viewport: Viewport, pixelRatio: number, palette: Palette):
       geometry.translate(0, -0.06, 0)
       legs.push(leg)
     }
-    reindeer.position.set(offsetX, 0.05, 0)
-    convoy.add(reindeer)
-    reindeers.push(reindeer)
+    const holder = new Group()
+    holder.add(reindeer)
+    root.add(holder)
+    reindeers.push({ holder, body: reindeer, offset })
   }
 
   const trailCount = 160
@@ -291,39 +343,49 @@ function createSleigh(viewport: Viewport, pixelRatio: number, palette: Palette):
   root.add(trail.points)
   let accents = palette.accents
 
-  const PASS_DURATION = 11
-  const PASS_GAP = 16
+  const SPEED_PX = 150
+  const PASS_GAP = 12
   const FIRST_PASS_DELAY = 1.5
-  let curve: CatmullRomCurve3 | null = null
-  let cycleTime = PASS_DURATION + PASS_GAP - FIRST_PASS_DELAY
-  const z = -1
-  const tangent = new Vector3()
-  const tail = new Vector3()
-
-  const BAND_CENTER_PX = HERO_TOP_MARGIN_PX / 2
-  const CONVOY_HEIGHT_PX = 30
+  const CONVOY_HEIGHT_PX = 28
   const CONVOY_HEIGHT = 0.65
-  const buildCurve = () => {
-    const h = halfHeightAt(z)
+  const unitPx = CONVOY_HEIGHT_PX / CONVOY_HEIGHT
+  const svgScale = () => viewport.widthPx / HERO_DOTTED_PATH.viewBoxWidth
+  const lastOffset = REINDEER_OFFSETS[REINDEER_OFFSETS.length - 1]
+  const passDuration = () => (track.length * svgScale() - lastOffset * unitPx) / SPEED_PX
+  let cycleTime = passDuration() + PASS_GAP - FIRST_PASS_DELAY
+  const tail = new Vector3()
+  const ahead = new Vector3()
+  const behind = new Vector3()
+
+  const pointAt = (distance: number, out: Vector3) => {
+    const lastIndex = track.points.length / 2 - 1
+    const position = Math.min(Math.max(distance / track.step, 0), lastIndex)
+    const i = Math.min(Math.floor(position), lastIndex - 1)
+    const f = position - i
+    const sx = track.points[i * 2] * (1 - f) + track.points[(i + 1) * 2] * f
+    const sy = track.points[i * 2 + 1] * (1 - f) + track.points[(i + 1) * 2 + 1] * f
+    const scale = svgScale()
+    const h = halfHeightAt(0)
     const w = h * viewport.aspect
-    const pxToWorld = (2 * h) / Math.max(viewport.heightPx, 1)
-    const scale = (CONVOY_HEIGHT_PX * pxToWorld) / CONVOY_HEIGHT
-    const y = h - BAND_CENTER_PX * pxToWorld
-    const wave = 5 * pxToWorld
-    convoy.scale.setScalar(scale)
-    curve = new CatmullRomCurve3([
-      new Vector3(-w - 2.2 * scale, y - wave, z),
-      new Vector3(-w * 0.4, y + wave, z),
-      new Vector3(w * 0.2, y - wave, z),
-      new Vector3(w + 0.8 * scale, y + wave, z),
-    ])
+    out.set(((sx * scale) / viewport.widthPx) * 2 * w - w, h - ((HERO_DECORATION_TOP_PX + sy * scale) / viewport.heightPx) * 2 * h, 0)
+    return out
   }
-  buildCurve()
-  convoy.visible = false
+
+  const place = (object: Group, distance: number) => {
+    pointAt(distance, object.position)
+    pointAt(distance + 4, ahead)
+    pointAt(distance - 4, behind)
+    object.rotation.z = Math.atan2(ahead.y - behind.y, ahead.x - behind.x)
+  }
+
+  const objects = [sleigh, ...reindeers.map(({ holder }) => holder)]
+  const setVisible = (visible: boolean) => {
+    for (const object of objects) object.visible = visible
+  }
+  setVisible(false)
 
   return {
     object: root,
-    resize: buildCurve,
     setPalette: (p) => {
       bodyMaterial.color.set(p.sleigh)
       giftMaterials[0].color.set(p.accents[3] ?? p.accents[0])
@@ -331,35 +393,33 @@ function createSleigh(viewport: Viewport, pixelRatio: number, palette: Palette):
       accents = p.accents
     },
     update: (dt, time) => {
+      const duration = passDuration()
       cycleTime += dt
-      if (cycleTime > PASS_DURATION + PASS_GAP) {
-        cycleTime = 0
-        buildCurve()
-      }
-      const flying = cycleTime < PASS_DURATION && curve !== null
-      convoy.visible = flying
-      if (flying && curve) {
-        const t = cycleTime / PASS_DURATION
-        const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
-        const progress = 0.15 * t + 0.85 * eased
-        convoy.position.copy(curve.getPointAt(progress))
-        curve.getTangentAt(progress, tangent)
-        convoy.rotation.z = Math.atan2(tangent.y, tangent.x) * 0.6
-        reindeers.forEach((reindeer, i) => {
-          reindeer.position.y = 0.05 + Math.sin(time * 9 + i * 1.7) * 0.03
-        })
+      if (cycleTime > duration + PASS_GAP) cycleTime = 0
+      const flying = cycleTime < duration
+      setVisible(flying)
+      if (flying) {
+        const scale = svgScale()
+        const partScale = (CONVOY_HEIGHT_PX * ((2 * halfHeightAt(0)) / Math.max(viewport.heightPx, 1))) / CONVOY_HEIGHT
+        const distance = (cycleTime * SPEED_PX) / scale
+        for (const object of objects) object.scale.setScalar(partScale)
+        place(sleigh, distance)
+        for (const [i, reindeer] of reindeers.entries()) {
+          place(reindeer.holder, distance + (reindeer.offset * unitPx) / scale)
+          reindeer.body.position.y = 0.28 + Math.sin(time * 9 + i * 1.7) * 0.03
+        }
         legs.forEach((leg, i) => {
           leg.rotation.z = Math.sin(time * 12 + (i % 2) * Math.PI + Math.floor(i / 4)) * 0.5
         })
         emitBudget += dt * 45
         while (emitBudget >= 1) {
           emitBudget -= 1
-          tail.set(-0.62, rand(0.05, 0.35), 0)
-          convoy.localToWorld(tail)
+          tail.set(-0.62, rand(0.15, 0.45), 0)
+          sleigh.localToWorld(tail)
           const i = trailCursor
           trailCursor = (trailCursor + 1) % trailCount
           trail.position.set([tail.x, tail.y, tail.z + rand(-0.1, 0.1)], i * 3)
-          trailVelocity.set([rand(-0.25, 0.05), rand(-0.35, 0.05), 0], i * 3)
+          trailVelocity.set([rand(-0.15, 0.15), rand(-0.35, 0.05), 0], i * 3)
           trailMaxLife[i] = rand(1, 1.6)
           trailLife[i] = trailMaxLife[i]
           trail.size[i] = rand(7, 13)
@@ -475,16 +535,23 @@ export function createFestiveScene(container: HTMLElement, season: FestiveSeason
   const scene = new Scene()
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 50)
   camera.position.z = CAMERA_Z
-  const viewport: Viewport = { aspect: 1, heightPx: 1, pointer: { x: 0, y: 0, active: false } }
+  const viewport: Viewport = { aspect: 1, widthPx: 1, heightPx: 1, pointer: { x: 0, y: 0, active: false } }
 
   const palette = () => PALETTES[dark ? "dark" : "light"]
   let dark = options.dark
   const { width, height } = container.getBoundingClientRect()
   viewport.aspect = width / Math.max(height, 1)
+  viewport.widthPx = width
   viewport.heightPx = height
   const snowCount = Math.round(Math.min(600, Math.max(200, (width * height) / 1500)))
-  const layers: Layer[] =
-    season === "noel" ? [createSnow(viewport, snowCount, pixelRatio, palette()), createSleigh(viewport, pixelRatio, palette())] : [createFireworks(viewport, pixelRatio, palette())]
+  const layers: Layer[] = []
+  if (season === "noel") {
+    layers.push(createSnow(viewport, snowCount, pixelRatio, palette()))
+    const track = sampleTrack(HERO_DOTTED_PATH.d)
+    if (track) layers.push(createSleigh(viewport, pixelRatio, palette(), track))
+  } else {
+    layers.push(createFireworks(viewport, pixelRatio, palette()))
+  }
   for (const layer of layers) scene.add(layer.object)
 
   let paused = false
@@ -493,6 +560,7 @@ export function createFestiveScene(container: HTMLElement, season: FestiveSeason
     if (rect.width === 0 || rect.height === 0) return
     renderer.setSize(rect.width, rect.height, false)
     viewport.aspect = rect.width / rect.height
+    viewport.widthPx = rect.width
     viewport.heightPx = rect.height
     camera.aspect = viewport.aspect
     camera.updateProjectionMatrix()
