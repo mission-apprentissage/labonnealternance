@@ -11,7 +11,7 @@ import type { CollectionName } from "shared/models/models"
 import type { ZodObject } from "zod"
 
 import { logger } from "@/common/logger"
-import { getDbCollection } from "@/common/utils/mongodb-utils"
+import { getDbCollection, READ_OWN_WRITES } from "@/common/utils/mongodb-utils"
 import { sentryCaptureException } from "@/common/utils/sentry-utils"
 import { alertGuardrailBlock, formatRate, getGuardrailThresholds, JobPartnersGuardrailError } from "./jobs-partners-guardrails"
 import { withPartnerLocks } from "./partner-processing-lock"
@@ -82,7 +82,8 @@ export const rawToComputedJobsPartners = async <ZodInput extends ZodObject<any>>
       }
 
       await pipeline(
-        getDbCollection(collectionSource).find(rawFilterQuery).stream(),
+        // Le lot vient d'être remplacé (cf. commitRawImport) : un secondaire en retard sert encore l'ancien, cf. READ_OWN_WRITES.
+        getDbCollection(collectionSource).find(rawFilterQuery, READ_OWN_WRITES).stream(),
         new Writable({
           objectMode: true,
           async write(document: any, _encoding, callback) {
