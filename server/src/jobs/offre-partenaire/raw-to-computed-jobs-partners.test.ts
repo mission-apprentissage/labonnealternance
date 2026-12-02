@@ -1,10 +1,11 @@
 import { createComputedJobPartner, createJobPartner } from "@tests/utils/jobsPartners.test.utils"
 import { useMongo } from "@tests/utils/mongo.test.utils"
-import { ObjectId } from "mongodb"
+import type { Document, Filter, FindOptions } from "mongodb"
+import { Collection, ObjectId } from "mongodb"
 import { generateComputedJobsPartnersFixture } from "shared/fixtures/job-partners.fixture"
 import { JOB_STATUS_ENGLISH } from "shared/models/index"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import * as slackUtils from "@/common/utils/slack-utils"
@@ -158,6 +159,42 @@ describe("rawToComputedJobsPartners", () => {
 
     expect.soft(lockedDuringMapping).toEqual([true])
     expect.soft(await isPartnerLocked(partnerLabel)).toBe(false)
+  })
+
+  describe("lot raw remplacé juste avant la transformation", () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    // Secondaire en retard de réplication : il sert encore l'ancien lot, que le primaire a déjà supprimé.
+    const simulateLaggingSecondary = (previousBatchDate: Date) => {
+      const realFind = Collection.prototype.find
+      vi.spyOn(Collection.prototype, "find").mockImplementation(function (this: Collection, filter: Filter<Document> = {}, options: FindOptions = {}) {
+        if (this.collectionName === "raw_decathlon" && options.readPreference !== "primary") {
+          return realFind.call(this, filter, options)
+        }
+        const primaryFilter = this.collectionName === "raw_decathlon" ? { $and: [filter, { createdAt: { $ne: previousBatchDate } }] } : filter
+        return realFind.call(this, primaryFilter, options)
+      } as Collection["find"])
+    }
+
+    it("ne transforme que le nouveau lot, même quand un secondaire sert encore l'ancien", async () => {
+      const ids = range(10)
+      await getDbCollection("raw_decathlon").insertMany(ids.map((reference) => ({ reference, title: "ancien", _id: new ObjectId(), createdAt: previousImportDate })))
+      await getDbCollection("raw_decathlon").insertMany(ids.map((reference) => ({ reference, title: "nouveau", _id: new ObjectId(), createdAt: new Date() })))
+      simulateLaggingSecondary(previousImportDate)
+
+      const counters = await rawToComputedJobsPartners({
+        collectionSource: "raw_decathlon",
+        partnerLabel,
+        zodInput: ZTestRaw.extend({ title: z.string() }),
+        mapper: ({ reference, title }) => generateComputedJobsPartnersFixture({ partner_job_id: reference, partner_label: partnerLabel, offer_title: title }),
+      })
+
+      expect.soft(counters).toMatchObject({ total: 10, success: 10, error: 0 })
+      const titles = await getDbCollection("computed_jobs_partners").distinct("offer_title", { partner_label: partnerLabel })
+      expect.soft(titles).toEqual(["nouveau"])
+    })
   })
 
   it("supprime un document dont la revendication est orpheline", async () => {
