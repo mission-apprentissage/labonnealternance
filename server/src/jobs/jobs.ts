@@ -76,6 +76,7 @@ import { disableApiUser } from "./recruiters/disable-api-user"
 import { nurturingEntreprises } from "./recruiters/nurturing-entreprises"
 import { OPCO_REMINDER_JOB_NAME, opcoReminderJob } from "./recruiters/opco-reminder-job"
 import { recruiterOfferExpirationReminderJob } from "./recruiters/recruiter-offer-expiration-reminder-job"
+import { recruiterPendingApplicationsReminderJob } from "./recruiters/recruiter-pending-applications-reminder-job"
 import { resetApiKey } from "./recruiters/reset-api-key"
 import { updateSiretInfosInError } from "./recruiters/update-siret-infos-in-error-job"
 import { analyzeSearchQueries, rollbackSearchSuggestions } from "./search/analyze-search-queries"
@@ -199,6 +200,10 @@ export async function setupJobProcessor() {
           "Envoi des mails de relance pour l'expiration des offres à J+1": {
             cron_string: "25 9 * * *",
             handler: async () => recruiterOfferExpirationReminderJob(1),
+          },
+          "Envoi des relances aux recruteurs pour leurs candidatures en attente": {
+            cron_string: "40 9 * * *",
+            handler: recruiterPendingApplicationsReminderJob,
           },
           [OPCO_REMINDER_JOB_NAME]: {
             cron_string: "30 0 * * 1,3,5",

@@ -16,8 +16,11 @@ type TriggerableJob =
   | "importCatalogueFormationJob"
   | "updateHandiEngagementForce"
   | "processSuggestionsNafLast24h"
+  | "recruiterPendingApplicationsReminderWithoutDelaysJob"
 
-const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hiddenInProduction?: boolean }[] = [
+type PublicEnv = typeof publicConfig.env
+
+const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hiddenInProduction?: boolean; onlyInEnvs?: PublicEnv[] }[] = [
   { name: "processApplications", label: "Traitement des candidatures" },
   { name: "processRecruiterIntentions", label: "Émission des intentions recruteurs" },
   { name: "processJobPartnersForApi", label: "Traitement des offres partenaires (API)" },
@@ -33,6 +36,14 @@ const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hidd
     confirmMessage: "Ce job envoie l'email de suggestions aux nouveaux candidats des dernières 24 h qui ne l'ont pas encore reçu. Confirmer l'envoi ?",
     // Refusé en production côté serveur, cf. processSuggestionsNafLast24h
     hiddenInProduction: true,
+  },
+  {
+    name: "recruiterPendingApplicationsReminderWithoutDelaysJob",
+    label: "Relance des candidatures en attente (sans délais)",
+    confirmMessage:
+      "Ce job envoie la relance suivante (envoi 1, puis envoi 2) à chaque recruteur ayant au moins 10 candidatures en attente, sans attendre les délais. Confirmer l'envoi ?",
+    // Refusé ailleurs côté serveur, cf. recruiterPendingApplicationsReminderWithoutDelaysJob
+    onlyInEnvs: ["local", "recette", "preview"],
   },
 ]
 
@@ -85,7 +96,9 @@ export function ProcessorTriggerButtons() {
         Déclencher un job manuellement
       </Typography>
       <Box component="ul" className="fr-raw-list" sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-        {JOBS.filter(({ hiddenInProduction }) => !(hiddenInProduction && publicConfig.env === "production")).map((job) => (
+        {JOBS.filter(
+          ({ hiddenInProduction, onlyInEnvs }) => !(hiddenInProduction && publicConfig.env === "production") && (!onlyInEnvs || onlyInEnvs.includes(publicConfig.env))
+        ).map((job) => (
           <li key={job.name}>
             <TriggerButton name={job.name} label={job.label} confirmMessage={job.confirmMessage} />
           </li>
