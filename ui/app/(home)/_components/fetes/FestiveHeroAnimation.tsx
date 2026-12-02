@@ -10,8 +10,8 @@ import { FESTIVE_PREVIEW_PARAM, type FestiveSeason, resolveFestiveSeason } from 
 
 const PAUSE_STORAGE_KEY = "lba-fetes-animation-pause"
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
-// Même seuil que la décoration du hero, masquée sous md.
-const DESKTOP_QUERY = fr.breakpoints.up("md").replace("@media ", "")
+// Seuil md de la décoration du hero, restreint aux souris : un téléphone en paysage ou une tablette dépasse md.
+const DESKTOP_QUERY = `${fr.breakpoints.up("md").replace("@media ", "")} and (hover: hover) and (pointer: fine)`
 
 function readStoredPause() {
   try {
@@ -32,7 +32,7 @@ function storePause(paused: boolean) {
 
 /**
  * Animation de fin d'année du hero : décorative, montée seulement en période (ou via `?fetes=`),
- * hors prefers-reduced-motion et à partir de md. three.js est chargé après coup, hors du bundle initial.
+ * hors prefers-reduced-motion, à partir de md et à la souris (cf. DESKTOP_QUERY). three.js est chargé après coup, hors du bundle initial.
  */
 export function FestiveHeroAnimation() {
   const [season, setSeason] = useState<FestiveSeason | null>(null)
