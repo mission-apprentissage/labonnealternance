@@ -9,6 +9,7 @@ import { METADATA } from "@/utils/routes.metadata.utils"
 import { PAGES } from "@/utils/routes.utils"
 import { AlgoHome } from "./_components/AlgoHome"
 import { CalculRemuneration } from "./_components/CalculRemuneration"
+import { FestiveHeroAnimation } from "./_components/fetes/FestiveHeroAnimation"
 import { HomeCircleImageDecoration } from "./_components/HomeCircleImageDecoration"
 import { HomeRechercheOptIn } from "./_components/HomeRechercheOptIn"
 import { HowTo } from "./_components/HowTo"
@@ -59,6 +60,7 @@ export default function HomePage() {
           component="section"
           sx={{
             position: "relative",
+            isolation: "isolate",
             borderRadius: { xs: 0, lg: fr.spacing("2v") },
             backgroundColor: fr.colors.decisions.background.alt.grey.default,
           }}
@@ -80,6 +82,7 @@ export default function HomePage() {
             <HomeRechercheOptIn />
             <HowTo />
           </Box>
+          <FestiveHeroAnimation />
         </Box>
         <Grid container spacing={fr.spacing("6v")}>
           <Grid size={{ md: 6, xs: 12 }}>
