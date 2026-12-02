@@ -20,7 +20,9 @@ describe("HERO_DOTTED_PATH", () => {
   })
 
   it("reprend le décalage de la décoration dans HomePage", () => {
-    const decoration = homePage.slice(0, homePage.indexOf("<HomeCircleImageDecoration"))
+    const decorationEnd = homePage.indexOf("<HomeCircleImageDecoration")
+    expect(decorationEnd).toBeGreaterThan(-1)
+    const decoration = homePage.slice(0, decorationEnd)
     const tops = [...decoration.matchAll(/top: "(\d+)px"/g)].map(([, value]) => Number(value))
     expect(tops.at(-1)).toBe(HERO_DECORATION_TOP_PX)
   })
