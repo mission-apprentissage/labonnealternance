@@ -95,15 +95,15 @@ const nextConfig = {
     },
     // Uniquement pour les tests Playwright instant() en local/CI, jamais en production réelle.
     exposeTestingApiInProductionBuild: process.env.PLAYWRIGHT_TEST_MODE === "1",
-    // Abaisse le seuil sous lequel Turbopack fusionne un chunk avec ses voisins (défaut 50 ko).
-    // À 50 ko, un même groupe de modules partagé entre deux chunk groups clients (ex. error.tsx
-    // et le groupe page) est fusionné différemment de chaque côté → deux chunks au contenu
-    // différent → pas de partage par hash → double téléchargement (~37,6 ko bruts sur la home,
-    // issue #5214). À 20 ko, le groupe reste un chunk autonome identique des deux côtés.
-    // Réglage sensible et non monotone : 30_000 est PIRE que le défaut (+10 ko gzip sur /).
+    // Seuil sous lequel Turbopack fusionne un chunk avec ses voisins. Trop haut, un même groupe de
+    // modules partagé entre deux chunk groups clients (ex. error.tsx et le groupe page) est fusionné
+    // différemment de chaque côté : deux chunks différents, pas de partage par hash, double
+    // téléchargement (issue #5214).
+    // Réglage non monotone, à remesurer à chaque montée de Next. Sous 16.5, 10_000 donne le plus
+    // petit first-load JS des valeurs testées (5_000 à 40_000, et sans réglage).
     // Toute modification doit être validée par le job Performance budget.
     turbopackChunking: {
-      minChunkSize: 20_000,
+      minChunkSize: 10_000,
     },
   },
   output: "standalone",
