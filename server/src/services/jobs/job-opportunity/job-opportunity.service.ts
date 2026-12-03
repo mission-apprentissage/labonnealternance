@@ -2,7 +2,7 @@ import Boom, { badRequest, internal, notFound } from "@hapi/boom"
 import type { IApiAlternanceTokenData } from "api-alternance-sdk"
 import type { Document, Filter } from "mongodb"
 import { ObjectId } from "mongodb"
-import type { IGeoPoint, IJob, IJobCollectionName } from "shared"
+import type { IJob, IJobCollectionName } from "shared"
 import { assertUnreachable, JOB_STATUS_ENGLISH, JobCollectionName, parseEnum } from "shared"
 import { BusinessErrorCodes } from "shared/constants/error-codes"
 import { LBA_ITEM_TYPE } from "shared/constants/lbaitem"
@@ -33,7 +33,6 @@ import { isNormalizedStringInSetOrArray, sanitizeToPlainText } from "@/common/ut
 import config from "@/config"
 import { isOfferDescriptionTooShort } from "@/jobs/offre-partenaire/format-text-fields-jobs-partners"
 import { getRomesFromRncp } from "@/services/external/api-alternance/certification.service"
-import type { FTJob } from "@/services/ftjob.service.types"
 import { getRecruteursLbaFromDB } from "@/services/recruteur-lba.service"
 import { getEntrepriseEngagementFranceTravail } from "@/services/referentiel-engagement-entreprise.service"
 import type { JobOpportunityRequestContext } from "./job-opportunity-request-context"
@@ -180,12 +179,11 @@ export const getJobsPartnersForApi = async ({
       ...job,
       contract_type: job.contract_type ?? [TRAINING_CONTRACT_TYPE.APPRENTISSAGE, TRAINING_CONTRACT_TYPE.PROFESSIONNALISATION],
       apply_url: buildApplyUrlFromJob(job),
+      lba_url: buildLbaUrlFromJob(job),
       apply_recipient_id: job.apply_email ? getRecipientID(JobCollectionName.partners, job._id.toString()) : null,
     })
   )
 }
-
-const convertToGeopoint = ({ longitude, latitude }: { longitude: number; latitude: number }): IGeoPoint => ({ type: "Point", coordinates: [longitude, latitude] })
 
 export const convertLbaCompanyToJobRecruiterApi = (recruteursLba: IJobsPartnersOfferPrivate[]): IJobRecruiterApiReadV3[] => {
   return recruteursLba.map(
@@ -260,83 +258,6 @@ export function getDiplomaEuropeanLevel(job: IJob): IJobsPartnersOfferApi["offer
   }
 }
 
-export const convertFranceTravailJobToJobOfferApi = (offresEmploiFranceTravail: FTJob[]): IJobOfferApiReadV3[] => {
-  return offresEmploiFranceTravail
-    .filter((j) => {
-      // TODO: Temporary fix for missing geopoint
-      return j.lieuTravail.latitude != null && j.lieuTravail.longitude != null
-    })
-    .map((offreFT): IJobOfferApiReadV3 => {
-      const contractDuration = parseInt(offreFT.typeContratLibelle, 10)
-      const contractType = parseEnum(TRAINING_CONTRACT_TYPE, offreFT.natureContrat)
-      return {
-        identifier: {
-          id: null,
-          partner_job_id: offreFT.id,
-          partner_label: JOBPARTNERS_LABEL.FRANCE_TRAVAIL,
-        },
-
-        contract: {
-          start: null,
-          start_type: null,
-          start_is_flexible: null,
-          duration: isNaN(contractDuration) ? null : contractDuration,
-          type: contractType ? [contractType] : [],
-          remote: null,
-        },
-
-        offer: {
-          title: offreFT.intitule,
-          rome_codes: [offreFT.romeCode],
-          description: offreFT.description,
-          target_diploma: null,
-          desired_skills: [],
-          to_be_acquired_skills: [],
-          access_conditions: offreFT.formations ? offreFT.formations?.map((formation) => `${formation.domaineLibelle} - ${formation.niveauLibelle}`) : [],
-          publication: {
-            creation: new Date(offreFT.dateCreation),
-            expiration: null,
-          },
-          opening_count: offreFT.nombrePostes,
-          status: JOB_STATUS_ENGLISH.ACTIVE,
-          to_applicant_questions: null,
-        },
-
-        // Try to find entreprise SIRET from  offreFT.entreprise.siret ?
-        workplace: {
-          siret: null,
-          brand: null,
-          legal_name: null,
-          website: null,
-          name: offreFT.entreprise.nom ?? null,
-          description: offreFT.entreprise.description ?? null,
-          size: null,
-          location: {
-            address: offreFT.lieuTravail.libelle,
-            geopoint: convertToGeopoint({
-              longitude: parseFloat(offreFT.lieuTravail.longitude!),
-              latitude: parseFloat(offreFT.lieuTravail.latitude!),
-            }),
-          },
-          domain: {
-            idcc: null,
-            // TODO: try to map opco from FT formation requirement
-            opco: null,
-            naf: offreFT.codeNAF ? { code: offreFT.codeNAF, label: offreFT.secteurActiviteLibelle || null } : null,
-          },
-        },
-
-        apply: {
-          url: offreFT.origineOffre.partenaires?.[0]?.url ?? offreFT.origineOffre.urlOrigine,
-          phone: null,
-          recipient_id: null,
-        },
-
-        is_delegated: false, // France Travail jobs are not delegated
-      }
-    })
-}
-
 export const findFranceTravailOpportunitiesFromDB = async (resolvedQuery: IJobSearchApiV3QueryResolved): Promise<IJobOfferApiReadV3[]> => {
   if (resolvedQuery.partners_to_exclude?.includes(JOBPARTNERS_LABEL.FRANCE_TRAVAIL)) {
     return []
@@ -347,6 +268,7 @@ export const findFranceTravailOpportunitiesFromDB = async (resolvedQuery: IJobSe
     jobsRouteApiv3Converters.convertToJobOfferApiReadV3({
       ...j,
       apply_url: j.apply_url!,
+      lba_url: buildLbaUrlFromJob(j),
     })
   )
 }
@@ -371,6 +293,7 @@ async function findLbaJobOpportunities({ romes, geo, target_diploma_level, depar
       ...job,
       contract_type: job.contract_type ?? [TRAINING_CONTRACT_TYPE.APPRENTISSAGE, TRAINING_CONTRACT_TYPE.PROFESSIONNALISATION],
       apply_url: buildApplyUrlFromJob(job),
+      lba_url: buildLbaUrlFromJob(job),
       apply_recipient_id: job.apply_email ? getRecipientID(JobCollectionName.partners, job._id.toString()) : null,
     })
   )
@@ -628,9 +551,13 @@ export async function upsertJobOffer(data: IJobOfferApiWriteV3, partner_label: s
   return upsertJobOfferPrivate({ data, partner_label, partnerJobIdIfNew: partner_job_id, requestedByEmail, current })
 }
 
-export async function findJobOpportunityById(id: ObjectId, context: JobOpportunityRequestContext): Promise<IJobOfferApiReadV3> {
+export async function findJobOpportunityById(
+  id: ObjectId,
+  context: JobOpportunityRequestContext,
+  { multicastOnly = false }: { multicastOnly?: boolean } = {}
+): Promise<IJobOfferApiReadV3> {
   try {
-    const foundJob = await getJobsPartnersByIdAsJobOfferApi(id)
+    const foundJob = await getJobsPartnersByIdAsJobOfferApi(id, { multicastOnly })
 
     if (!foundJob) {
       context.addWarning("JOB_NOT_FOUND")
@@ -685,8 +612,8 @@ function validateJobOffer(job: IJobOfferApiReadV3, id: ObjectId, context: JobOpp
 // Une offre en modération n'existe pas pour l'API publique (#5498).
 const NOT_IN_REVIEW = { offer_status: { $ne: JOB_STATUS_ENGLISH.EN_MODERATION } }
 
-export async function getJobsPartnersByIdAsJobOfferApi(id: ObjectId): Promise<IJobOfferApiReadV3 | null> {
-  const job = await getDbCollection("jobs_partners").findOne({ _id: id, ...NOT_IN_REVIEW })
+export async function getJobsPartnersByIdAsJobOfferApi(id: ObjectId, { multicastOnly = false }: { multicastOnly?: boolean } = {}): Promise<IJobOfferApiReadV3 | null> {
+  const job = await getDbCollection("jobs_partners").findOne({ _id: id, ...NOT_IN_REVIEW, ...(multicastOnly ? { offer_multicast: true } : {}) })
   if (!job) {
     return null
   }
@@ -720,6 +647,7 @@ export const jobsPartnersToApiV3Read = (job: IJobsPartnersOfferPrivate): IJobOff
     ...job,
     contract_type: job.contract_type ?? [TRAINING_CONTRACT_TYPE.APPRENTISSAGE, TRAINING_CONTRACT_TYPE.PROFESSIONNALISATION],
     apply_url: buildApplyUrlFromJob(job),
+    lba_url: buildLbaUrlFromJob(job),
     apply_recipient_id: job.apply_email ? `partners_${job._id}` : null,
     is_delegated: job.is_delegated ?? false,
   })

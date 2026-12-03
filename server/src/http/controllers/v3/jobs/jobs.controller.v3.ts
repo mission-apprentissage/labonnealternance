@@ -127,7 +127,9 @@ export const jobsApiV3Routes = (server: Server) => {
 
   server.get("/v3/jobs/:id", { schema: zRoutes.get["/v3/jobs/:id"], onRequest: server.auth(zRoutes.get["/v3/jobs/:id"]) }, async (req, res) => {
     const { id } = req.params
-    const result = await findJobOpportunityById(id, new JobOpportunityRequestContext(zRoutes.get["/v3/jobs/:id"], "api-apprentissage"))
+    const result = await findJobOpportunityById(id, new JobOpportunityRequestContext(zRoutes.get["/v3/jobs/:id"], "api-apprentissage"), {
+      multicastOnly: req.query.multicast_only === true,
+    })
     return res.send(result)
   })
 

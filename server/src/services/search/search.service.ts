@@ -139,6 +139,8 @@ interface ISearchFilters {
   admin_area?: string
   /** Libellé d'OPCO (cf. route `/v1/search`, qui le déduit de la clé courte). */
   opco?: string
+  /** Offres diffusables sur les sites partenaires uniquement (route `/v3/search`). Sans effet sur les formations. */
+  multicast_only?: boolean
 }
 
 interface ISearchFacets {
@@ -498,6 +500,12 @@ function buildOpcoClauses({ opco }: ISearchFilters, corpus: SearchCorpus): objec
   return [{ equals: { path: "opco", value: opco } }]
 }
 
+// `equals: true` et non `mustNot: false` : un item indexé sans le champ (avant backfill) reste exclu.
+function buildMulticastClauses({ multicast_only }: ISearchFilters, corpus: SearchCorpus): object[] {
+  if (!multicast_only || corpus === SEARCH_CORPORA.formations) return []
+  return [{ equals: { path: "is_multicast", value: true } }]
+}
+
 function buildCompoundOperator(filters: ISearchFilters, corpus: SearchCorpus, gateOptions: TextGateOptions) {
   const {
     q,
@@ -535,6 +543,7 @@ function buildCompoundOperator(filters: ISearchFilters, corpus: SearchCorpus, ga
   // l'algo), false = offres d'emploi. Absent = les deux (aucun filtre).
   if (is_algo_company !== undefined) filter.push({ equals: { path: "is_algo_company", value: is_algo_company } })
   filter.push(...buildOpcoClauses(filters, corpus))
+  filter.push(...buildMulticastClauses(filters, corpus))
   const geoClause = buildGeoClause(filters)
   if (geoClause) filter.push(geoClause)
 
@@ -637,6 +646,7 @@ function buildFacetCompound(filters: ISearchFilters, corpus: SearchCorpus, exclu
   if (smart_apply) filter.push({ equals: { path: "smart_apply", value: true } })
   if (is_algo_company !== undefined) filter.push({ equals: { path: "is_algo_company", value: is_algo_company } })
   filter.push(...buildOpcoClauses(filters, corpus))
+  filter.push(...buildMulticastClauses(filters, corpus))
   const geoClause = buildGeoClause(filters)
   if (geoClause) filter.push(geoClause)
 

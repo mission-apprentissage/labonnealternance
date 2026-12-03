@@ -72,6 +72,7 @@ export const jobsProjection: Partial<Record<keyof IJobsPartnersOfferPrivate, 1>>
   contract_start_type: 1,
   contract_start_is_flexible: 1,
   contract_is_disabled_elligible: 1,
+  offer_multicast: 1,
 }
 
 type ProjectedJobFields =
@@ -99,6 +100,7 @@ type ProjectedJobFields =
   | "contract_start_type"
   | "contract_start_is_flexible"
   | "contract_is_disabled_elligible"
+  | "offer_multicast"
 
 /** Offre jobs_partners projetée + champs dérivés des lookups (batch et sync incrémentale). */
 export type IJobPartnerForSearchItem = Pick<IJobsPartnersOfferPrivate, ProjectedJobFields> & {
@@ -367,6 +369,7 @@ const buildFormationSearchItemFrom = (formation: IFormationForSearchItem, point:
   is_start_flexible: null,
   is_algo_company: false,
   is_formation_included: null,
+  is_multicast: null,
   smart_apply: null,
   application_count: null,
   title: dedupeRepeatedTitle(formation.intitule_rco || ""),
@@ -422,6 +425,7 @@ export const buildJobOfferSearchItem = (job: IJobPartnerForSearchItem, ctx: Sear
   is_start_flexible: job.contract_start_is_flexible ?? null,
   is_algo_company: false,
   is_formation_included: isFormationIncluded(job),
+  is_multicast: job.offer_multicast === true,
   smart_apply: job.apply_email ? true : false,
   application_count: job.application_count,
   title: dedupeRepeatedTitle(job.offer_title || ""),
@@ -468,6 +472,7 @@ export const buildRecruteurSearchItem = (job: IJobPartnerForSearchItem, ctx: Sea
     is_algo_company: true,
     // Entreprise, pas une offre : ni CFA ni GEIQ au sens « formation incluse ».
     is_formation_included: false,
+    is_multicast: job.offer_multicast === true,
     smart_apply: job.apply_email ? true : false,
     application_count: job.application_count,
     title: organizationName,

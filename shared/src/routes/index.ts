@@ -38,6 +38,7 @@ import { zUserRecruteurRoutes } from "./user.routes.js"
 import { zApplicationRoutesV2 } from "./v2/application.routes.v2.js"
 import { zAppointmentsRouteV2 } from "./v2/appointments.routes.v2.js"
 import { zJobsRoutesV3 } from "./v3/jobs/jobs.routes.v3.js"
+import { zSearchRoutesV3 } from "./v3/search/search.routes.v3.js"
 
 const zRoutesGetP1 = {
   ...zCoreRoutes.get,
@@ -74,6 +75,7 @@ const zRoutesGetP5 = {
   ...zFormulaireRoute.get,
   ...zRecruiterRoutes.get,
   ...zJobsRoutesV3.get,
+  ...zSearchRoutesV3.get,
   ...zSearchRoutes.get,
   ...zJobsPartnersAdminRoutes.get,
   ...zJobsPartnersModerationRoutes.get,
