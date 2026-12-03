@@ -40,6 +40,7 @@ type EmailPayload = {
     is_cfa: boolean
     is_first_send: boolean
     has_several_offers: boolean
+    preview: string
     home_url: string
     offres: { company_name: string | null; title: string; pending_label: string; view_label: string; view_url: string; close_url: string }[]
   }
@@ -160,6 +161,7 @@ describe("recruiterPendingApplicationsReminderJob", () => {
     expect(email.to).toBe("recruteur@test.fr")
     expect(email.subject).toBe("12 candidats attendent votre réponse")
     expect(email.data).toMatchObject({ is_first_send: true, is_cfa: false, has_several_offers: true, candidates_label: "Salma, Julien, Julien et 9 autres candidats" })
+    expect(email.data.preview).toContain("Répondez ou clôturez vos offres en un clic.")
     expect(email.data.offres.map(({ title, pending_label, view_label }) => ({ title, pending_label, view_label }))).toEqual([
       { title: "Assistant de gestion", pending_label: "8 candidatures en attente", view_label: "Voir les 8 candidatures" },
       { title: "Commercial sédentaire", pending_label: "4 candidatures en attente", view_label: "Voir les 4 candidatures" },

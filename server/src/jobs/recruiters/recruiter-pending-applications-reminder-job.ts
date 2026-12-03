@@ -216,11 +216,10 @@ const buildReminderEmail = ({ user, jobs, rank, firstNames }: { user: IUserWithA
       }
     })
 
+  const ownOffersLabel = hasSeveralOffers ? "vos offres" : "votre offre"
   const previews: Record<ReminderRank, string> = {
-    1: `La plus ancienne a été reçue le ${formatDay(oldest, false)}. ${isCfa ? "Répondez aux candidats ou clôturez une offre en un clic." : "Répondez ou clôturez votre offre en un clic."}`,
-    2: isCfa
-      ? "Recrutement terminé ou arrêté chez un partenaire ? Clôturez l'offre en un clic."
-      : `Recrutement terminé ou arrêté ? Clôturez ${hasSeveralOffers ? "vos offres" : "votre offre"} en un clic.`,
+    1: `La plus ancienne a été reçue le ${formatDay(oldest, false)}. ${isCfa ? "Répondez aux candidats ou clôturez une offre en un clic." : `Répondez ou clôturez ${ownOffersLabel} en un clic.`}`,
+    2: isCfa ? "Recrutement terminé ou arrêté chez un partenaire ? Clôturez l'offre en un clic." : `Recrutement terminé ou arrêté ? Clôturez ${ownOffersLabel} en un clic.`,
   }
 
   const subject = `${pendingCount} candidats attendent ${rank === 2 ? "toujours " : ""}votre réponse`
