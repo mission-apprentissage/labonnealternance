@@ -144,7 +144,7 @@ const SiretAutocompleteForm = ({ label = "Nom ou SIRET de votre établissement",
 const EntrepriseCard = ({ adresse, raison_sociale, siret, match = "" }: { match?: string; raison_sociale: string; siret: string; adresse: string }) => {
   return (
     <>
-      <Typography sx={{ color: "inherit" }}>{highlightMatch(raison_sociale, match)}</Typography>
+      <Typography sx={{ color: "inherit", fontWeight: match ? 400 : 700 }}>{highlightMatch(raison_sociale, match)}</Typography>
       <Typography sx={{ color: "inherit" }}>{highlightMatch(siret, match)}</Typography>
       <Typography sx={{ color: "#666666" }}>{adresse}</Typography>
     </>

@@ -115,7 +115,6 @@ export function MultiSelectField({
           onMouseDown: handleSelectInteraction,
           onKeyDown: handleSelectInteraction,
           "aria-expanded": open,
-          "aria-haspopup": "true",
           "aria-controls": open ? `${id}-options` : undefined,
           style: { fontWeight: 700 },
         }}

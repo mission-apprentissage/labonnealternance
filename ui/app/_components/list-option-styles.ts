@@ -30,7 +30,6 @@ const DISABLED = {
   color: text.disabled.grey.default,
   backgroundColor: "transparent",
   boxShadow: "none",
-  cursor: "not-allowed",
   "& *": { color: "inherit" },
 }
 
@@ -82,7 +81,8 @@ export const LIST_OPTION_DESCRIPTION_SX = {
   fontSize: "0.75rem",
   lineHeight: "1.25rem",
   fontWeight: 400,
-  color: text.mention.grey.default,
+  // Pas `text.mention.grey` (#666) : 4,29:1 seulement sur le fond d'une option sélectionnée et active (RGAA 3.2).
+  color: text.default.grey.default,
 } as const
 
 /** Intitulé de groupe, non focusable. */
@@ -182,5 +182,7 @@ export const LIST_CHECKBOX_GROUP_SX = {
     // Le label DSFR porte déjà 12px de padding vertical.
     padding: "0 16px 0 20px",
     "&:hover, &:active, &:has(input:focus-visible)": { backgroundColor: ACTIVE_BG },
+    // Toute la ligne grisée au survol doit cocher la case : en flex, le label DSFR se réduirait à son texte.
+    "& label": { flex: 1 },
   },
 } as const
