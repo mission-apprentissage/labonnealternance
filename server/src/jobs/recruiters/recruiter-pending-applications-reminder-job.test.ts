@@ -207,6 +207,7 @@ describe("recruiterPendingApplicationsReminderJob", () => {
     const [email] = sentEmails()
     expect(email.subject).toBe("10 candidats attendent toujours votre réponse")
     expect(email.data).toMatchObject({ is_first_send: false, has_several_offers: false })
+    expect(email.data.preview).toBe("Recrutement terminé ou arrêté ? Clôturez votre offre en un clic.")
     expect(getRedirect(email.data.offres[0].view_url).searchParams.get("utm_campaign")).toBe("lba_recruteur-relance-candidatures-envoi2_voir-candidatures")
     expect(await getDbCollection("applications").countDocuments({ "recruiter_reminders.rank": 2 })).toBe(10)
 
@@ -315,6 +316,7 @@ describe("recruiterPendingApplicationsReminderJob", () => {
     await recruiterPendingApplicationsReminderWithoutDelaysJob()
     await recruiterPendingApplicationsReminderWithoutDelaysJob()
     expect(sentEmails().map(({ subject }) => subject)).toEqual(["10 candidats attendent votre réponse", "10 candidats attendent toujours votre réponse"])
+    expect(sentEmails()[0].data.preview).toContain("Répondez ou clôturez votre offre en un clic.")
 
     config.env = "production"
     await expect(recruiterPendingApplicationsReminderWithoutDelaysJob()).rejects.toThrow("réservé aux environnements")
@@ -337,6 +339,7 @@ describe("recruiterPendingApplicationsReminderJob", () => {
 
     const [email] = sentEmails()
     expect(email.data.is_cfa).toBe(true)
+    expect(email.data.preview).toContain("Répondez aux candidats ou clôturez une offre en un clic.")
     expect(email.data.offres).toHaveLength(5)
     expect(email.data.offres[0]).toMatchObject({ company_name: "Garage Martin", title: "Offre 0" })
     expect(email.data.offres[1]).toMatchObject({ pending_label: "1 candidature en attente", view_label: "Voir la candidature" })
