@@ -852,11 +852,12 @@ export const processApplicationCandidateHardbounceEvent = async (payload) => {
   return false
 }
 
+export const OBFUSCATED_COMPANY_EMAIL = "faux_email@faux-domaine-compagnie.com"
+
 export const obfuscateLbaCompanyApplications = async (sirets: string[]) => {
-  const fakeEmail = "faux_email@faux-domaine-compagnie.com"
   await getDbCollection("applications").updateMany(
     { job_origin: LBA_ITEM_TYPE.RECRUTEURS_LBA, company_siret: { $in: sirets } },
-    { $set: { to_company_message_id: fakeEmail, company_email: fakeEmail } }
+    { $set: { to_company_message_id: OBFUSCATED_COMPANY_EMAIL, company_email: OBFUSCATED_COMPANY_EMAIL } }
   )
 }
 const sanitizeApplicantForEmail = (applicant: IApplicant) => {

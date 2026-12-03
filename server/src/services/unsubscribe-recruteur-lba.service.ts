@@ -59,6 +59,14 @@ export async function unsubscribeWithSirets({ email, reason, reasonDetail, siret
   return { modifiedCount: lbaCompaniesToUnsubscribe.length }
 }
 
+// Une désinscription pour un autre motif l'emporte sur un « déjà trouvé » antérieur de la même adresse,
+// quel que soit l'établissement : l'adresse ne doit plus recevoir de relance.
+async function forgetEmailsKeptForNurturing(companies: IJobsPartnersOfferPrivate[]) {
+  const emails = [...new Set(companies.map((company) => company.apply_email).filter((email): email is string => Boolean(email)))]
+  if (emails.length === 0) return
+  await getDbCollection("unsubscribedrecruteurslba").updateMany({ unsubscribe_reason: UNSUBSCRIBE_REASONS.DEJA_TROUVE, email: { $in: emails } }, { $set: { email: null } })
+}
+
 async function unsubscribeCompanies(companies: IJobsPartnersOfferPrivate[], { reason, reasonDetail }: IUnsubscribeReason) {
   const now = new Date()
 
@@ -105,6 +113,10 @@ async function unsubscribeCompanies(companies: IJobsPartnersOfferPrivate[], { re
   // Suppression physique, invisible au cron delta (pas d'updated_at résiduel) → retrait
   // explicite de l'index de recherche (la sync détecte les _id disparus et les supprime).
   syncJobPartnersToSearchItemsInBackground(idsToDelete)
+
+  if (reason !== UNSUBSCRIBE_REASONS.DEJA_TROUVE) {
+    await forgetEmailsKeptForNurturing(companies)
+  }
 
   if (reason === UNSUBSCRIBE_REASONS.OPPOSITION) {
     const siretsToObfuscate = companies.map((company) => company.workplace_siret!)

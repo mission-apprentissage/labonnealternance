@@ -108,6 +108,55 @@ describe("unsubscribe recruteur LBA", () => {
     expect(unsubscribed.email).toBeNull()
   })
 
+  describe("e-mail conservé d'un « déjà trouvé » antérieur", () => {
+    const sirets = { dejaTrouve: "11000001500013", ensuite: "11000001500021" }
+
+    const unsubscribe = (body: { email: string; reason: string; sirets: string[] }) => httpClient().inject({ method: "POST", path: "/api/unsubscribe/sirets", body })
+
+    const insertCompany = async (siret: string, applyEmail: string) => {
+      await getDbCollection("jobs_partners").insertOne(
+        generateJobsPartnersOfferPrivate({ partner_label: JOBPARTNERS_LABEL.RECRUTEURS_LBA, apply_email: applyEmail, workplace_siret: siret })
+      )
+    }
+
+    const keptEmail = async () => (await getDbCollection("unsubscribedrecruteurslba").findOne({ siret: sirets.dejaTrouve }))?.email
+
+    it.each([UNSUBSCRIBE_REASONS.OPPOSITION, UNSUBSCRIBE_REASONS.ENTREPRISE_FERMEE, UNSUBSCRIBE_REASONS.AUTRE])(
+      "est effacé quand la même adresse désinscrit un autre établissement pour le motif « %s »",
+      async (reason) => {
+        await insertCompany(sirets.dejaTrouve, email)
+        await insertCompany(sirets.ensuite, email)
+        await unsubscribe({ email, reason: UNSUBSCRIBE_REASONS.DEJA_TROUVE, sirets: [sirets.dejaTrouve] })
+        expect(await keptEmail()).toBe(email)
+
+        const response = await unsubscribe({ email, reason, sirets: [sirets.ensuite] })
+
+        expect(response.statusCode).toBe(200)
+        expect(await keptEmail()).toBeNull()
+      }
+    )
+
+    it("est conservé quand la même adresse désinscrit un autre établissement pour le même motif", async () => {
+      await insertCompany(sirets.dejaTrouve, email)
+      await insertCompany(sirets.ensuite, email)
+      await unsubscribe({ email, reason: UNSUBSCRIBE_REASONS.DEJA_TROUVE, sirets: [sirets.dejaTrouve] })
+
+      await unsubscribe({ email, reason: UNSUBSCRIBE_REASONS.DEJA_TROUVE, sirets: [sirets.ensuite] })
+
+      expect(await keptEmail()).toBe(email)
+    })
+
+    it("est conservé quand une autre adresse s'oppose au traitement de ses données", async () => {
+      await insertCompany(sirets.dejaTrouve, email)
+      await insertCompany(sirets.ensuite, "rh@autre-entreprise.fr")
+      await unsubscribe({ email, reason: UNSUBSCRIBE_REASONS.DEJA_TROUVE, sirets: [sirets.dejaTrouve] })
+
+      await unsubscribe({ email: "rh@autre-entreprise.fr", reason: UNSUBSCRIBE_REASONS.OPPOSITION, sirets: [sirets.ensuite] })
+
+      expect(await keptEmail()).toBe(email)
+    })
+  })
+
   it("anonymise les candidatures reçues par l'établissement qui s'oppose au traitement de ses données", async () => {
     const siret = "11000001500013"
     await insertCompanies([siret])
