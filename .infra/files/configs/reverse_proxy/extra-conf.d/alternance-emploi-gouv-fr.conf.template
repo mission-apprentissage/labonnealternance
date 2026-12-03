@@ -1,0 +1,29 @@
+{% if env_type == 'production' %}
+# Redirection de alternance.emploi.gouv.fr (CNAME vers labonnealternance.apprentissage.beta.gouv.fr dans la
+# zone emploi.gouv.fr) vers le nom canonique.
+# Certificat Let's Encrypt émis par pki (challenge dns-01 délégué par CNAME) et déposé dans
+# /opt/app/configs/reverse_proxy/ssl/alternance.emploi.gouv.fr/ (monté sur /etc/nginx/ssl/live/).
+# Chemins passés par map, comme default.conf et alias.conf de l'image : si le certificat manque, nginx
+# démarre quand même, seule la poignée de main TLS de ce nom échoue.
+# 302 tant que la règle n'est pas arrêtée (correspondance d'anciennes URL ou accueil) : un 301 est mis en
+# cache sans échéance par les navigateurs.
+# Ne pas renommer ce fichier : le déploiement ne supprime pas l'ancien, les variables map seraient déclarées
+# deux fois et nginx ne démarrerait plus.
+
+map $host $fullchainAlternanceEmploi {
+  default /etc/nginx/ssl/live/alternance.emploi.gouv.fr/fullchain.pem;
+}
+map $host $privkeyAlternanceEmploi {
+  default /etc/nginx/ssl/live/alternance.emploi.gouv.fr/privkey.pem;
+}
+
+server {
+  server_name alternance.emploi.gouv.fr;
+
+  include includes/ssl.conf;
+  ssl_certificate $fullchainAlternanceEmploi;
+  ssl_certificate_key $privkeyAlternanceEmploi;
+
+  return 302 https://labonnealternance.apprentissage.beta.gouv.fr$request_uri;
+}
+{% endif %}
