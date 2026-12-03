@@ -113,7 +113,7 @@ Les facettes (`$searchMeta`) comptent les documents (pas de score) → le boosti
 
 Déclenché par le job `recreateIndexes` (après `createIndexes` + `seedSearchSynonyms`).
 
-En sandbox (`LBA_ENV=sandbox`), `createSearchIndexes` et `seedSearchSynonyms` ne font rien : pas d'index de recherche ni de synonymes sur la base sandbox, quel que soit le chemin (`recreateIndexes`, migrations).
+En sandbox (`LBA_ENV=sandbox`, cf. `isSearchDisabled`), la base n'a ni index de recherche, ni synonymes, ni corpus. `createSearchIndexes` et `seedSearchSynonyms` ne font rien, quel que soit le chemin (`recreateIndexes`, migrations). `syncJobPartnersToSearchItemsInChunks` (sync incrémentale, indexation de fin de `processJobPartnersForApi`) et `fillSearchItemsCollection` n'écrivent rien dans les corpus.
 
 ---
 
