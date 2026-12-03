@@ -3,8 +3,8 @@ import Button from "@codegouvfr/react-dsfr/Button"
 import Checkbox from "@codegouvfr/react-dsfr/Checkbox"
 import { Box, ClickAwayListener, Popper } from "@mui/material"
 import { useCallback, useEffect, useRef, useState } from "react"
-
 import { SelectField } from "@/app/_components/FormComponents/SelectField"
+import { LIST_CHECKBOX_GROUP_SX, LIST_PAPER_SX } from "@/app/_components/list-option-styles"
 
 export type MultiSelectOption = {
   value: string
@@ -115,14 +115,16 @@ export function MultiSelectField({
           onMouseDown: handleSelectInteraction,
           onKeyDown: handleSelectInteraction,
           "aria-expanded": open,
-          "aria-haspopup": "listbox",
+          "aria-haspopup": "true",
+          "aria-controls": open ? `${id}-options` : undefined,
           style: { fontWeight: 700 },
         }}
       />
       <Popper open={open} anchorEl={anchorRef.current} placement="bottom-start" sx={{ zIndex: 1300, minWidth: anchorRef.current?.offsetWidth, ...popperSx }} disablePortal>
         <ClickAwayListener mouseEvent="onMouseDown" onClickAway={() => setOpen(false)}>
+          {/* Le fieldset du Checkbox (légende masquée) nomme le groupe : pas de role="listbox", dont les enfants devraient être des options. */}
           <Box
-            role="listbox"
+            id={`${id}-options`}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => {
               if (e.key === "Escape" || e.key === "Tab") {
@@ -139,28 +141,7 @@ export function MultiSelectField({
                 inputs[nextIndex].focus()
               }
             }}
-            sx={{
-              background: "white",
-              border: "1px solid",
-              borderColor: fr.colors.decisions.border.default.grey.default,
-              borderRadius: "4px",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-              padding: `${fr.spacing("1v")} ${fr.spacing("1v")} ${fr.spacing("1v")} ${fr.spacing("3v")}`,
-              "& .fr-fieldset": { margin: 0 },
-              "& .fr-fieldset__element": { margin: 0 },
-              "& .fr-checkbox-group": { minHeight: "auto", marginTop: "0 !important", display: "flex" },
-              "& .fr-checkbox-group label": {
-                margin: "auto !important",
-                marginLeft: `${fr.spacing("5v")} !important`,
-                paddingTop: fr.spacing("1v"),
-                paddingBottom: fr.spacing("1v"),
-              },
-              "& .fr-checkbox-group label::before": {
-                margin: "auto !important",
-                marginLeft: "0 !important",
-              },
-              "& .fr-hint-text": { marginTop: 0 },
-            }}
+            sx={{ ...LIST_PAPER_SX, ...LIST_CHECKBOX_GROUP_SX }}
           >
             <Checkbox
               small
@@ -178,7 +159,7 @@ export function MultiSelectField({
                 },
               }))}
             />
-            <Box sx={{ display: "flex", justifyContent: "flex-end", padding: fr.spacing("1v") }}>
+            <Box sx={{ display: "flex", justifyContent: "flex-end", px: "16px", pt: fr.spacing("2v") }}>
               <Button size="small" onClick={handleConfirm}>
                 Enregistrer
               </Button>

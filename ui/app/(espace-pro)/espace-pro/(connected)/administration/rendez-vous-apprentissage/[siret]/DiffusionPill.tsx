@@ -1,10 +1,11 @@
 "use client"
 
 import { fr } from "@codegouvfr/react-dsfr"
-import { Box, ListItemText, MenuItem, MenuList, Popover } from "@mui/material"
+import { Box, MenuItem, MenuList, Popover } from "@mui/material"
 import { useId, useState } from "react"
 import type { IReferrerName } from "shared/models/elligible-training.model"
 
+import { LIST_OPTION_DESCRIPTION_SX, LIST_PAPER_SX, listOptionSx } from "@/app/_components/list-option-styles"
 import type { IDiffusionState } from "./formations-table.utils"
 
 export type IDiffusionMode = "auto" | "on" | "off"
@@ -105,17 +106,33 @@ export const DiffusionPill = ({
       >
         <DiffusionPillView state={state} short={short} />
       </Box>
-      <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "left" }}>
-        <Box sx={{ px: fr.spacing("3v"), pt: fr.spacing("2v"), maxWidth: 320 }}>
+      <Popover
+        open={Boolean(anchor)}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        slotProps={{ paper: { elevation: 0, sx: LIST_PAPER_SX } }}
+      >
+        <Box sx={{ pl: "20px", pr: "16px", py: fr.spacing("2v"), maxWidth: 320 }}>
           <Box sx={{ fontWeight: 700 }}>{label}</Box>
           <Box className={fr.cx("fr-hint-text")} sx={{ mt: 0 }}>
             {formationTitle}
           </Box>
         </Box>
-        <MenuList id={menuId} autoFocusItem aria-label={`Diffusion sur ${label}`}>
+        <MenuList id={menuId} autoFocusItem aria-label={`Diffusion sur ${label}`} sx={{ py: 0 }}>
           {options.map((option) => (
-            <MenuItem key={option.mode} role="menuitemradio" aria-checked={current === option.mode} selected={current === option.mode} onClick={() => choose(option.mode)}>
-              <ListItemText primary={option.label} secondary={option.hint} />
+            <MenuItem
+              key={option.mode}
+              role="menuitemradio"
+              aria-checked={current === option.mode}
+              selected={current === option.mode}
+              onClick={() => choose(option.mode)}
+              sx={listOptionSx({}, { display: "block" })}
+            >
+              {option.label}
+              <Box component="span" sx={LIST_OPTION_DESCRIPTION_SX}>
+                {option.hint}
+              </Box>
             </MenuItem>
           ))}
         </MenuList>

@@ -3,6 +3,7 @@
 import { fr } from "@codegouvfr/react-dsfr"
 import { Box, MenuItem, Select } from "@mui/material"
 
+import { LIST_OPTION_DESCRIPTION_SX, LIST_PAPER_SX, listOptionSx } from "@/app/_components/list-option-styles"
 import type { SearchMode } from "../_utils/search.params.utils"
 
 /**
@@ -33,12 +34,7 @@ export function SearchTypeRechercheSelect({ value, onChange, fullWidth = false }
         onChange={(e) => onChange(e.target.value as SearchMode)}
         renderValue={(selected) => SEARCH_MODE_OPTIONS.find((o) => o.value === selected)?.label}
         fullWidth
-        MenuProps={{
-          PaperProps: {
-            elevation: 0,
-            sx: { mt: "4px", borderRadius: "4px", py: "8px", width: 282, boxShadow: "0 6px 18px rgba(0,0,18,0.16)" },
-          },
-        }}
+        MenuProps={{ slotProps: { paper: { elevation: 0, sx: { ...LIST_PAPER_SX, width: 282 } }, list: { sx: { py: 0 } } } }}
         sx={{
           height: 48,
           borderRadius: "4px",
@@ -49,19 +45,11 @@ export function SearchTypeRechercheSelect({ value, onChange, fullWidth = false }
         }}
       >
         {SEARCH_MODE_OPTIONS.map((option) => (
-          <MenuItem
-            key={option.value}
-            value={option.value}
-            sx={{
-              display: "block",
-              whiteSpace: "normal",
-              px: "16px",
-              py: "10px",
-              "&.Mui-selected": { backgroundColor: fr.colors.decisions.background.contrast.blueFrance.default },
-            }}
-          >
-            <Box sx={{ fontSize: "1rem", color: fr.colors.decisions.text.default.grey.default }}>{option.label}</Box>
-            <Box sx={{ fontSize: "0.75rem", color: fr.colors.decisions.text.mention.grey.default }}>{option.hint}</Box>
+          <MenuItem key={option.value} value={option.value} sx={listOptionSx({}, { display: "block" })}>
+            {option.label}
+            <Box component="span" sx={LIST_OPTION_DESCRIPTION_SX}>
+              {option.hint}
+            </Box>
           </MenuItem>
         ))}
       </Select>

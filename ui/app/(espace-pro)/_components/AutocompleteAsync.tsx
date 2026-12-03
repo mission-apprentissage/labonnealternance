@@ -6,6 +6,8 @@ import { useId, useMemo, useRef, useState } from "react"
 
 import CustomInput from "@/app/_components/CustomInput"
 import { LiveStatus } from "@/app/_components/LiveStatus"
+import { LIST_MAX_HEIGHT_SX, LIST_MESSAGE_SX, LIST_PAPER_SX, listOptionSx } from "@/app/_components/list-option-styles"
+import { isKeyboardHighlight } from "@/app/(espace-pro)/_components/downshift-highlight"
 import { debounce } from "@/utils/debounce"
 import { pluralize } from "@/utils/strutils"
 
@@ -21,15 +23,15 @@ export default function AutocompleteAsync<T>({
   placeholder,
   name,
   dataTestId,
-  renderItem = (item, highlighted) => (highlighted ? "highlighted " : "") + JSON.stringify(item),
+  renderItem = (item) => JSON.stringify(item),
   itemToString = (item) => JSON.stringify(item),
   debounceDelayInMs = 300,
   onInputFieldChange,
   renderError,
   onError,
-  renderNoResult = <Typography sx={{ padding: "8px 16px", fontSize: "12px", lineHeight: "20px", color: "#666666" }}>Pas de résultats pour votre recherche</Typography>,
+  renderNoResult = <Typography sx={LIST_MESSAGE_SX}>Pas de résultats pour votre recherche</Typography>,
   renderLoading = (
-    <Box sx={{ padding: "8px 16px" }}>
+    <Box sx={{ padding: "8px 16px 8px 20px" }}>
       <CircularProgress size={30} sx={{ fontWeight: "bold", color: "#CFCFCF" }} />
     </Box>
   ),
@@ -48,7 +50,8 @@ export default function AutocompleteAsync<T>({
   initInputValue?: string
   dataTestId?: string
   itemToString?: (item: T) => string
-  renderItem?: (item: T, highlighted: boolean, index: number) => React.ReactNode
+  /** `inputValue` : saisie en cours, à mettre en évidence dans le libellé (`highlightMatch`). Le surlignage de l'option active est porté par le `li`. */
+  renderItem?: (item: T, inputValue: string, index: number) => React.ReactNode
   debounceDelayInMs?: number
   onInputFieldChange?: (inputValue: string, hasError: boolean) => void
   onError: (error: any, inputValue: string) => void
@@ -64,6 +67,7 @@ export default function AutocompleteAsync<T>({
   const inputRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [keyboardHighlight, setKeyboardHighlight] = useState(false)
   const [inputItems, setInputJobItems] = useState([])
   const debouncedSearch = useMemo(() => {
     return debounce(handleSearch, debounceDelayInMs)
@@ -88,6 +92,7 @@ export default function AutocompleteAsync<T>({
         })
         .finally(() => setLoading(false))
     },
+    onHighlightedIndexChange: ({ type }) => setKeyboardHighlight(isKeyboardHighlight(type)),
     onStateChange(changes) {
       if ("inputValue" in changes) {
         onInputFieldChange?.(changes.inputValue, Boolean(error))
@@ -169,26 +174,19 @@ export default function AutocompleteAsync<T>({
           </p>
         )}
       </div>
-      {/* getMenuProps() pose role="listbox" : la cible doit être un <ul>, et ses enfants des <li>.
-          Les <li> vivaient dans des <div> intermédiaires — document invalide (RGAA 8.2) et nombre
-          d'éléments non restitué. Le padding vertical, porté avant par un div interne, est appliqué
-          ici et seulement quand la liste a du contenu, pour ne pas laisser une bande blanche vide. */}
+      {/* getMenuProps() pose role="listbox" : la cible doit être un <ul> et ses enfants des <li> (RGAA 8.2). */}
       <Box
         component="ul"
         sx={{
           width: "100%",
           margin: 0,
-          marginTop: "6px",
-          padding: 0,
-          paddingY: isOpen && shouldRenderDropdown ? "8px" : 0,
+          px: 0,
           zIndex: 2000,
           position: "absolute",
           listStyle: "none",
-          background: "#fff",
-          overflow: "auto",
-          boxShadow: "0px 1px 8px rgba(8, 67, 85, 0.24)",
-          borderRadius: "6px",
-          maxH: "50vh",
+          ...LIST_MAX_HEIGHT_SX,
+          ...LIST_PAPER_SX,
+          display: isOpen && shouldRenderDropdown ? "block" : "none",
         }}
         {...getMenuProps({ "aria-label": typeof label === "string" ? label : undefined })}
       >
@@ -196,9 +194,14 @@ export default function AutocompleteAsync<T>({
           <>
             {shouldRenderItems &&
               inputItems.map((item, index) => (
-                <li key={index} {...getItemProps({ item, index })}>
-                  {renderItem(item, index === highlightedIndex, index)}
-                </li>
+                <Box
+                  component="li"
+                  key={index}
+                  sx={listOptionSx({ hover: false, active: index === highlightedIndex, keyboardActive: index === highlightedIndex && keyboardHighlight }, { display: "block" })}
+                  {...getItemProps({ item, index })}
+                >
+                  {renderItem(item, inputValue, index)}
+                </Box>
               ))}
             {shouldRenderEmptyResult && <li role="presentation">{renderNoResult}</li>}
             {shouldRenderLoading && <li role="presentation">{renderLoading}</li>}

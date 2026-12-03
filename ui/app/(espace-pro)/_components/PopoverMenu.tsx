@@ -6,6 +6,7 @@ import Link from "next/link"
 import type React from "react"
 import type { Dispatch, ReactNode } from "react"
 import { useEffect, useId, useRef, useState } from "react"
+import { LIST_PAPER_SX, listOptionSx } from "@/app/_components/list-option-styles"
 
 export type PopoverMenuAction = {
   label: string | React.ReactNode
@@ -16,6 +17,8 @@ export type PopoverMenuAction = {
   type: "button" | "link" | "externalLink"
   icon?: ReactNode
 } | null
+
+const MENU_ITEM_SX = listOptionSx({}, { display: "flex", alignItems: "center", gap: fr.spacing("2v") })
 
 export const PopoverMenu = ({
   actions,
@@ -102,42 +105,13 @@ export const PopoverMenu = ({
               transformOrigin: placement === "bottom-start" ? "left top" : "left bottom",
             }}
           >
-            <Paper
-              sx={{
-                width: "100%",
-                minWidth: "200px",
-                maxWidth: "300px",
-                boxShadow: "0 4px 12px 0 rgba(0, 0, 18, 0.16)",
-              }}
-            >
+            <Paper elevation={0} sx={{ ...LIST_PAPER_SX, width: "100%", minWidth: "200px", maxWidth: "300px" }}>
               <ClickAwayListener onClickAway={handleClose}>
                 <MenuList sx={{ py: 0, mt: "0 !important" }} autoFocusItem={open} id={menuId} aria-labelledby={buttonId} onKeyDown={handleListKeyDown}>
                   {actions.map((action, idx) => {
                     if (action === null) return null
 
                     const isLink = action.type === "link" || action.type === "externalLink"
-
-                    const menuItemSx = {
-                      px: `${fr.spacing("2v")} !important`,
-                      py: `${fr.spacing("3v")} !important`,
-                      mx: `0 !important`,
-                      mb: `0 !important`,
-                      fontSize: "14px !important",
-                      minHeight: "24px",
-                      color: "#161616 !important",
-                      borderLeft: "4px solid transparent",
-                      display: "flex",
-                      textDecoration: "none",
-                      backgroundImage: "unset",
-                      ":hover": {
-                        backgroundColor: `${fr.colors.decisions.background.contrast.info.default} !important`,
-                        borderLeft: "4px solid #6A6AF4",
-                      },
-                      "&.Mui-focusVisible": {
-                        backgroundColor: `${fr.colors.decisions.background.contrast.info.default} !important`,
-                        borderLeft: "4px solid #6A6AF4",
-                      },
-                    }
 
                     if (isLink) {
                       return (
@@ -151,7 +125,7 @@ export const PopoverMenu = ({
                             handleClose(event)
                           }}
                           disableGutters
-                          sx={menuItemSx}
+                          sx={MENU_ITEM_SX}
                           {...(action.type === "externalLink" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                         >
                           {action.icon && <Box sx={{ display: "flex", color: fr.colors.decisions.text.actionHigh.blueFrance.default }}>{action.icon}</Box>}
@@ -170,7 +144,7 @@ export const PopoverMenu = ({
                           handleClose(event)
                         }}
                         disableGutters
-                        sx={menuItemSx}
+                        sx={MENU_ITEM_SX}
                       >
                         {action.icon && <Box sx={{ display: "flex", color: fr.colors.decisions.text.actionHigh.blueFrance.default }}>{action.icon}</Box>}
                         {action.label}
