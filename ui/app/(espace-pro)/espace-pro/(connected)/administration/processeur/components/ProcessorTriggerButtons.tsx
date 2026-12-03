@@ -18,9 +18,7 @@ type TriggerableJob =
   | "processSuggestionsNafLast24h"
   | "recruiterPendingApplicationsReminderWithoutDelaysJob"
 
-type PublicEnv = typeof publicConfig.env
-
-const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hiddenInProduction?: boolean; onlyInEnvs?: PublicEnv[] }[] = [
+const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hiddenInProduction?: boolean }[] = [
   { name: "processApplications", label: "Traitement des candidatures" },
   { name: "processRecruiterIntentions", label: "Émission des intentions recruteurs" },
   { name: "processJobPartnersForApi", label: "Traitement des offres partenaires (API)" },
@@ -42,8 +40,8 @@ const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hidd
     label: "Relance des candidatures en attente (sans délais)",
     confirmMessage:
       "Ce job envoie la relance suivante (envoi 1, puis envoi 2) à chaque recruteur ayant au moins 10 candidatures en attente, sans attendre les délais. Confirmer l'envoi ?",
-    // Refusé ailleurs côté serveur, cf. recruiterPendingApplicationsReminderWithoutDelaysJob
-    onlyInEnvs: ["local", "recette", "preview"],
+    // Refusé en production côté serveur, cf. recruiterPendingApplicationsReminderWithoutDelaysJob
+    hiddenInProduction: true,
   },
 ]
 
@@ -96,9 +94,7 @@ export function ProcessorTriggerButtons() {
         Déclencher un job manuellement
       </Typography>
       <Box component="ul" className="fr-raw-list" sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-        {JOBS.filter(
-          ({ hiddenInProduction, onlyInEnvs }) => !(hiddenInProduction && publicConfig.env === "production") && (!onlyInEnvs || onlyInEnvs.includes(publicConfig.env))
-        ).map((job) => (
+        {JOBS.filter(({ hiddenInProduction }) => !(hiddenInProduction && publicConfig.env === "production")).map((job) => (
           <li key={job.name}>
             <TriggerButton name={job.name} label={job.label} confirmMessage={job.confirmMessage} />
           </li>
