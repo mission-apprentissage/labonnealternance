@@ -11,6 +11,7 @@ import type { IJobsPartnersOfferPrivate } from "shared/models/jobs-partners.mode
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
+import { notifyToSlack } from "@/common/utils/slack-utils"
 import config from "@/config"
 import mailer from "@/services/mailer.service"
 import {
@@ -150,8 +151,10 @@ describe("recruiterPendingApplicationsReminderJob", () => {
     await createPendingApplications(offerB._id, 4)
     const reply = await createReply(offerA._id, 10)
 
-    await recruiterPendingApplicationsReminderJob()
+    const result = await recruiterPendingApplicationsReminderJob()
 
+    expect(result).toMatchObject({ sent: { 1: 1, 2: 0 }, errors: 0, evaluatedRecruiters: 1, durationInSeconds: expect.any(Number) })
+    expect(vi.mocked(notifyToSlack).mock.calls[0][0].message).toMatch(/sur 1 recruteur\(s\) ayant au moins 10 candidatures en attente\. Durée : \d+ s\./)
     const [email, ...others] = sentEmails()
     expect(others).toHaveLength(0)
     expect(email.to).toBe("recruteur@test.fr")

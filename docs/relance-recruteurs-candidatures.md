@@ -34,6 +34,10 @@ Chaque candidature en attente au moment de l'envoi reçoit une entrée dans `app
 
 UTM posés sur le chemin de redirection : `utm_source=lba`, `utm_medium=email`, `utm_campaign=lba_<recruteur|cfa>-relance-candidatures-envoi<1|2>_<voir-candidatures|cloturer-recrutement|acces-espace-pro>` (cf. [tracking-matomo.md](./developpement/tracking-matomo.md) §8).
 
+## Suivi
+
+Le message Slack de fin de job donne le nombre d'envois, d'erreurs, de recruteurs évalués (au moins 10 candidatures en attente, envoi ou non) et la durée du job. Un recruteur au-dessus du seuil est réévalué chaque jour tant que ses offres sont actives : ces deux derniers chiffres signalent une dérive du coût. Le cron est coupé au-delà de 30 minutes (`maxRuntimeInMinutes`).
+
 ## Lancement manuel et tests
 
 ```bash

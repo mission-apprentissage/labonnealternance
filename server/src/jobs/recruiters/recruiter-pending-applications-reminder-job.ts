@@ -290,10 +290,13 @@ const sendPendingApplicationsReminders = async ({ ignoreDelays }: { ignoreDelays
     }
   })
 
-  const message = `*${sent[1]}* premier(s) envoi(s), *${sent[2]}* second(s) envoi(s), ${errors} erreur(s), sur ${jobsByUser.length} recruteur(s) ayant au moins ${REMINDER_MIN_PENDING_APPLICATIONS} candidatures en attente.`
+  // Recruteurs évalués et durée : chaque recruteur au-dessus du seuil est réévalué tous les jours, envoi ou non.
+  const evaluatedRecruiters = jobsByUser.length
+  const durationInSeconds = Math.round((Date.now() - now.getTime()) / 1000)
+  const message = `*${sent[1]}* premier(s) envoi(s), *${sent[2]}* second(s) envoi(s), ${errors} erreur(s), sur ${evaluatedRecruiters} recruteur(s) ayant au moins ${REMINDER_MIN_PENDING_APPLICATIONS} candidatures en attente. Durée : ${durationInSeconds} s.`
   logger.info(`Relance des candidatures en attente : ${message}`)
   await notifyToSlack({ subject: `RELANCE CANDIDATURES EN ATTENTE${ignoreDelays ? " (sans délais)" : ""}`, message, error: errors > 0 })
-  return { sent, errors }
+  return { sent, errors, evaluatedRecruiters, durationInSeconds }
 }
 
 export const recruiterPendingApplicationsReminderJob = async () => sendPendingApplicationsReminders({ ignoreDelays: false })

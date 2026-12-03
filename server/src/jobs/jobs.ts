@@ -204,6 +204,7 @@ export async function setupJobProcessor() {
           "Envoi des relances aux recruteurs pour leurs candidatures en attente": {
             cron_string: "40 9 * * *",
             handler: recruiterPendingApplicationsReminderJob,
+            maxRuntimeInMinutes: 30,
           },
           [OPCO_REMINDER_JOB_NAME]: {
             cron_string: "30 0 * * 1,3,5",
