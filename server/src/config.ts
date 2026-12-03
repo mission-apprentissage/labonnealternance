@@ -2,11 +2,17 @@ import env from "env-var"
 import { SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "shared/constants/session"
 import { parseSearchTokenKeys } from "shared/utils/search-token"
 
+// Instance sandbox (#6070) : code de prod sur une base dédiée, pour les clés sandbox de l'API Apprentissage.
+const LBA_ENVS = ["local", "recette", "pentest", "production", "preview", "sandbox"] as const
+type LbaEnv = (typeof LBA_ENVS)[number]
+
+const lbaEnv = env.get("LBA_ENV").required().asEnum(LBA_ENVS)
+
 const config = {
   version: env.get("PUBLIC_VERSION").required().asString(),
   commitHash: env.get("COMMIT_HASH").required().asString(),
   port: env.get("LBA_SERVER_PORT").required().asPortNumber(),
-  env: env.get("LBA_ENV").required().asEnum(["local", "recette", "pentest", "production", "preview"]),
+  env: lbaEnv,
   publicUrl: env.get("LBA_PUBLIC_URL").required().asString(),
   outputDir: env.get("LBA_OUTPUT_DIR").required().asString(),
   formationsEndPoint: "/api/v1/entity/formations",
@@ -133,11 +139,12 @@ const config = {
       {
         production: ["51.178.234.4"],
         recette: ["57.128.45.157"],
+        sandbox: ["51.178.234.4"],
         local: [],
         pentest: [],
         preview: [],
-      } as const
-    )[env.get("LBA_ENV").required().asEnum(["local", "recette", "pentest", "production", "preview"])],
+      } as const satisfies Record<LbaEnv, readonly string[]>
+    )[lbaEnv],
   },
   parcoursupPeriods: {
     start: {
