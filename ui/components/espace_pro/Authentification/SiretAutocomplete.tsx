@@ -146,7 +146,7 @@ const EntrepriseCard = ({ adresse, raison_sociale, siret, match = "" }: { match?
     <>
       <Typography sx={{ color: "inherit", fontWeight: match ? 400 : 700 }}>{highlightMatch(raison_sociale, match)}</Typography>
       <Typography sx={{ color: "inherit" }}>{highlightMatch(siret, match)}</Typography>
-      <Typography sx={{ color: "#666666" }}>{adresse}</Typography>
+      <Typography sx={{ color: fr.colors.decisions.text.default.grey.default }}>{adresse}</Typography>
     </>
   )
 }
