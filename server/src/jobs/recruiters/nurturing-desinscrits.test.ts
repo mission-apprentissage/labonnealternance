@@ -2,17 +2,22 @@ import { useMongo } from "@tests/utils/mongo.test.utils"
 import { createEmailBlacklistTest } from "@tests/utils/user.test.utils"
 import { ObjectId } from "mongodb"
 import { UNSUBSCRIBE_REASONS } from "shared/constants/unsubscribe"
+import { generateJobsPartnersOfferPrivate } from "shared/fixtures/job-partners.fixture"
+import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import type { IUnsubscribedLbaCompany } from "shared/models/unsubscribed-recruteur-lba.model"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import config from "@/config"
 import { uploadContactListToBrevo } from "@/services/brevo.service"
+import { unsubscribeWithSirets } from "@/services/unsubscribe-recruteur-lba.service"
 
 import { nurturingDesinscrits } from "./nurturing-desinscrits"
 
 vi.mock("@/services/brevo.service", () => ({ uploadContactListToBrevo: vi.fn().mockResolvedValue(undefined) }))
 vi.mock("@/common/utils/slack-utils", () => ({ notifyToSlack: vi.fn().mockResolvedValue(undefined) }))
+vi.mock("@/services/mailer.service", () => ({ default: { sendEmail: vi.fn().mockResolvedValue({ messageId: "test-message-id", accepted: [] }) } }))
+vi.mock("@/services/search/search-items.service", () => ({ syncJobPartnersToSearchItemsInBackground: vi.fn() }))
 
 // today fixé au 2026-07-16 (Paris) → échues : désinscriptions jusqu'au 2025-10-16 inclus
 const TODAY = new Date("2026-07-16T07:00:00Z")
@@ -51,6 +56,7 @@ describe("nurturing-desinscrits", () => {
       vi.useRealTimers()
       await getDbCollection("unsubscribedrecruteurslba").deleteMany({})
       await getDbCollection("emailblacklists").deleteMany({})
+      await getDbCollection("jobs_partners").deleteMany({})
     }
   })
 
@@ -145,6 +151,25 @@ describe("nurturing-desinscrits", () => {
     // Le troisième établissement, dont l'anniversaire tombe plus tard, est neutralisé : pas de second mail à la même adresse
     const stored = await getDbCollection("unsubscribedrecruteurslba").find({}).toArray()
     expect(stored.every((company) => company.relance_nurturing_date instanceof Date && company.email === null)).toBe(true)
+  })
+
+  it.each([
+    ["relance l'adresse « déjà trouvé » qui a désinscrit un autre établissement pour le même motif", UNSUBSCRIBE_REASONS.DEJA_TROUVE, 1],
+    ["ne relance pas l'adresse « déjà trouvé » qui s'est opposée ensuite, pour un autre établissement", UNSUBSCRIBE_REASONS.OPPOSITION, 0],
+  ])("%s", async (_label, laterReason, expectedCalls) => {
+    const [dejaTrouve, ensuite] = ["11000001500013", "11000001500021"]
+    await getDbCollection("jobs_partners").insertMany(
+      [dejaTrouve, ensuite].map((siret) => generateJobsPartnersOfferPrivate({ partner_label: JOBPARTNERS_LABEL.RECRUTEURS_LBA, apply_email: EMAIL, workplace_siret: siret }))
+    )
+    vi.setSystemTime(new Date("2026-01-10T10:00:00Z"))
+    await unsubscribeWithSirets({ email: EMAIL, reason: UNSUBSCRIBE_REASONS.DEJA_TROUVE, sirets: [dejaTrouve] })
+    vi.setSystemTime(new Date("2026-02-10T10:00:00Z"))
+    await unsubscribeWithSirets({ email: EMAIL, reason: laterReason, sirets: [ensuite] })
+
+    vi.setSystemTime(new Date("2026-10-12T07:00:00Z"))
+    await nurturingDesinscrits()
+
+    expect(uploadContactListToBrevo).toHaveBeenCalledTimes(expectedCalls)
   })
 
   it("ne fait rien si la liste Brevo n'est pas configurée", async () => {
