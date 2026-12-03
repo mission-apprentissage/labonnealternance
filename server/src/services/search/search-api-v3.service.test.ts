@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest"
 import * as mongodbUtils from "@/common/utils/mongodb-utils"
 import { createSearchIndexes, getDbCollection } from "@/common/utils/mongodb-utils"
 import config from "@/config"
+import { searchItems } from "./search.service"
 import { searchForApiV3 } from "./search-api-v3.service"
 import { convertFormationNiveauDiplome, getSearchCorpusCollection } from "./search-items.service"
 
@@ -33,7 +34,7 @@ function captureSearchPipelines(rows: object[]) {
   return { spy, pipelines, searchStage }
 }
 
-const row = (data: Parameters<typeof generateSearchItemFixture>[0]) => ({ ...generateSearchItemFixture(data), highlights: [], _meta: { count: { total: 1 } } })
+const row = (data: Parameters<typeof generateSearchItemFixture>[0], total = 1) => ({ ...generateSearchItemFixture(data), highlights: [], _meta: { count: { total } } })
 
 const MULTICAST_CLAUSE = { equals: { path: "is_multicast", value: true } }
 const OFFERS_ONLY_CLAUSE = { equals: { path: "is_algo_company", value: false } }
@@ -88,6 +89,43 @@ describe("searchForApiV3 — requête envoyée au moteur", () => {
   it.each(NIVEAUX_DIPLOMES_EUROPEENS.map(({ value }) => value))("le libellé du niveau %s est celui indexé pour les formations", (level) => {
     const niveauCatalogue = { "3": "3 (CAP...)", "4": "4 (BAC...)", "5": "5 (BTS, DEUST...)", "6": "6 (Licence, BUT...)", "7": "7 (Master, titre ingénieur...)" }[level]
     expect(NIVEAU_DIPLOME_LABEL[level]).toBe(convertFormationNiveauDiplome(niveauCatalogue))
+  })
+})
+
+describe("searchForApiV3 — résultats seuls", () => {
+  const run = async <T>(rows: object[], call: () => Promise<T>) => {
+    const { spy, pipelines } = captureSearchPipelines(rows)
+    try {
+      return { result: await call(), aggregations: pipelines.length }
+    } finally {
+      spy.mockRestore()
+    }
+  }
+
+  it("ne lance ni facettes ni compteurs de chips : une agrégation en page 0, plus le comptage au-delà", async () => {
+    const site = await run([], () => searchItems({ ...baseQuery, mode: "emplois" }))
+    const page0 = await run([], () => searchForApiV3({ ...baseQuery, mode: "emplois" }))
+    const page1 = await run([], () => searchForApiV3({ ...baseQuery, mode: "emplois", page: 1 }))
+
+    expect(site.aggregations).toBeGreaterThan(2)
+    expect(page0.aggregations).toBe(1)
+    expect(page1.aggregations).toBe(2)
+  })
+
+  it("garde l'ordre du moteur en page 0, sans remonter les offres à candidature simplifiée", async () => {
+    const rows = ["a", "b", "c", "d"].map((url_id) => row({ url_id, sub_type: LBA_ITEM_TYPE.OFFRES_EMPLOI_PARTENAIRES, smart_apply: url_id === "c" || url_id === "d" }))
+
+    const site = await run(rows, () => searchItems({ ...baseQuery, mode: "emplois" }))
+    const api = await run(rows, () => searchForApiV3({ ...baseQuery, mode: "emplois" }))
+
+    expect(site.result.hits.map((hit) => hit.url_id)).toEqual(["c", "d", "a", "b"])
+    expect(api.result.hits.map((hit) => hit.url_id)).toEqual(["a", "b", "c", "d"])
+  })
+
+  it("plafonne nbPages à 20", async () => {
+    const { result } = await run([row({ sub_type: LBA_ITEM_TYPE.OFFRES_EMPLOI_PARTENAIRES }, 1000)], () => searchForApiV3({ ...baseQuery, mode: "emplois", hitsPerPage: 20 }))
+
+    expect(result).toMatchObject({ nbHits: 1000, nbPages: 20 })
   })
 })
 

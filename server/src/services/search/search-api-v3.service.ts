@@ -52,12 +52,15 @@ const toApiHit = (hit: SearchHit): ISearchApiV3Hit => ({
  */
 export async function searchForApiV3(query: SearchApiV3Query): Promise<{ hits: ISearchApiV3Hit[]; nbHits: number; page: number; nbPages: number }> {
   const { level, mode, ...rest } = query
-  const { hits, nbHits, page, nbPages } = await searchItems({
-    ...rest,
-    mode,
-    level: level ? [NIVEAU_DIPLOME_LABEL[level]] : undefined,
-    ...(mode === "emplois" ? { multicast_only: true, is_algo_company: false } : {}),
-  })
+  const { hits, nbHits, page, nbPages } = await searchItems(
+    {
+      ...rest,
+      mode,
+      level: level ? [NIVEAU_DIPLOME_LABEL[level]] : undefined,
+      ...(mode === "emplois" ? { multicast_only: true, is_algo_company: false } : {}),
+    },
+    { resultsOnly: true }
+  )
 
   return { hits: hits.map(toApiHit), nbHits, page, nbPages: Math.min(nbPages, SEARCH_API_V3_MAX_PAGES) }
 }

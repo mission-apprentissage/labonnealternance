@@ -29,11 +29,18 @@ export const zSearchRoutesV3 = {
       path: "/v3/search",
       querystring: z.object({
         q: z.string().trim().min(1).max(200).describe("Texte libre : métier, intitulé, mot-clé (200 caractères max)"),
-        mode: z.enum(["emplois", "formations"]).default("emplois").describe("emplois : offres diffusables sur les sites partenaires, hors CFA et GEIQ ; formations"),
+        mode: z
+          .enum(["emplois", "formations"])
+          .default("emplois")
+          .describe(
+            "emplois : offres diffusables sur les sites partenaires, hors offres déposées par un CFA ou un GEIQ, rangées dans un corpus que cette route n'interroge pas ; formations"
+          ),
         latitude: ZLatitudeParam.pipe(z.number().min(-90).max(90).optional()),
         longitude: ZLongitudeParam.pipe(z.number().min(-180).max(180).optional()),
         radius: ZRadiusParam.pipe(z.number().min(0).max(200).optional()).default(30).describe("Rayon de recherche en km autour de latitude et longitude"),
-        level: zDiplomaEuropeanLevel.optional().describe("Niveau européen du diplôme visé (3 à 7)"),
+        level: zDiplomaEuropeanLevel
+          .optional()
+          .describe("Niveau européen du diplôme visé (3 à 7). Filtre inclusif : les résultats sans niveau précisé ou au niveau indifférent sortent aussi"),
         page: z.coerce
           .number<number>()
           .int()
