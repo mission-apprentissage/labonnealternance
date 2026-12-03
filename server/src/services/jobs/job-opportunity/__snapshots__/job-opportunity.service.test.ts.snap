@@ -69,6 +69,7 @@ exports[`findJobsOpportunities > should execute query 1`] = `
       "partner_label": "offres_emploi_lba",
     },
     "is_delegated": false,
+    "lba_url": "http://localhost:3000/emploi/offres_emploi_lba/67520beff00dd7b9073d5fdc/opérations-administratives",
     "offer": {
       "access_conditions": [
         "Ce métier est accessible avec un diplôme de fin d'études secondaires (brevet des collèges) à Bac (professionnel, Brevet Professionnel, ...) dans le secteur tertiaire. Il est également accessible avec une expérience professionnelle sans diplôme particulier. La maîtrise de l'outil bureautique (traitement de texte, tableur, ...) peut être requise.",
@@ -79,6 +80,7 @@ exports[`findJobsOpportunities > should execute query 1`] = `
         "Organiser son travail selon les priorités et les objectifs",
         "Être à l'écoute, faire preuve d'empathie",
       ],
+      "multicast": true,
       "opening_count": 1,
       "publication": {
         "creation": 2021-01-01T00:00:00.000Z,
@@ -153,10 +155,12 @@ exports[`findJobsOpportunities > should execute query 1`] = `
       "partner_label": "Hellowork",
     },
     "is_delegated": false,
+    "lba_url": "http://localhost:3000/emploi/offres_emploi_partenaires/675209e704377be3d437bbb9/une-super-offre-d-alternance",
     "offer": {
       "access_conditions": [],
       "description": "Attention il te faut une super motivation pour ce job",
       "desired_skills": [],
+      "multicast": true,
       "opening_count": 1,
       "publication": {
         "creation": 2021-01-01T00:00:00.000Z,

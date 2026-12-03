@@ -75,6 +75,7 @@ Route non publique : nginx répond 404 hors du réseau docker. Le navigateur l'a
 | `is_start_flexible` | `boolean \| null` | Date de démarrage flexible (offres uniquement) |
 | `is_algo_company` | `boolean \| null` | Candidature spontanée issue de l'algo recruteurs — reléguée en fin de tri par date |
 | `is_formation_included` | `boolean \| null` | Offre émise par un CFA (`is_delegated`) ou un GEIQ (whitelist SIRET) : « emploi avec formation incluse » (`null` pour les formations) |
+| `is_multicast` | `boolean \| null`, optionnel | Offre diffusable sur les sites partenaires (`offer_multicast` de `jobs_partners`, `null` pour les formations). Absent d'un item indexé avant le backfill du nightly : un tel item ne sort pas de `/api/v3/search` |
 | `smart_apply` | `boolean` | `true` si la candidature rapide est disponible |
 | `application_count` | `number` | Nombre de candidatures déjà reçues |
 | `title` | `string` | Titre de l'offre ou de la formation |
@@ -148,6 +149,10 @@ Composant [`SearchBar.tsx`](../../ui/app/(candidat)/(recherche)/recherche/_compo
 - **Collections** : `search_jobs`, `search_jobs_with_training`, `search_trainings` (MongoDB), une par mode
 - **Index de recherche** : `<collection>_index` (mongot / Lucene), définition commune `SEARCH_ITEM_INDEX_DEFINITION` (`search-corpus.model.ts`), réglages par corpus dans `SEARCH_CORPORA` (`search.service.ts`)
 - **Champs full-text** : `title`, `description`, `keywords`, `organization_name` (analyseur `lucene.french`)
-- **Champs filtrables** : `type`, `type_filter_label`, `sub_type`, `contract_type`, `level`, `activity_sector`, `organization_name`, `is_disabled_elligible`, `start_type`, `start_date` (range), `smart_apply`, `is_algo_company`, `is_formation_included`
+- **Champs filtrables** : `type`, `type_filter_label`, `sub_type`, `contract_type`, `level`, `activity_sector`, `organization_name`, `is_disabled_elligible`, `start_type`, `start_date` (range), `smart_apply`, `is_algo_company`, `is_formation_included`, `is_multicast`
 - **Géosearch** : champ `location` (GeoJSON Point), rayon en mètres dans l'opérateur `geoWithin`
 - **Facettes** : calculées via `$searchMeta` en parallèle de la requête principale
+
+## Route de l'API v3 : `GET /api/v3/search`
+
+Même moteur, exposé aux partenaires via l'API Apprentissage (jeton `api-apprentissage`, #5985). Paramètres : `q` (obligatoire), `mode` (`emplois` par défaut ou `formations`), `latitude` et `longitude` (ensemble), `radius`, `level` (niveau européen `3` à `7`, converti en libellé du corpus ; filtre inclusif comme `/v1/search` : les items sans niveau ou au niveau « Indifférent » sortent aussi), `page` (0 à 19), `hitsPerPage` (20 max). En mode `emplois`, seules les offres `is_multicast: true` de `search_jobs` sortent, sans les entreprises à contacter (`is_algo_company: false`). Le mode `emplois_formation` n'est pas exposé : aucune offre déposée par un CFA ou un GEIQ (`search_jobs_with_training`) ne sort de cette route, même diffusable, ni donc du serveur MCP de l'API Apprentissage. Après une MEP qui ajoute le champ, les items n'ont `is_multicast` qu'une fois `fillSearchItemsCollection` passé (mis en file par la migration). Réponse `{ hits, nbHits, page, nbPages }` ; chaque hit porte une liste blanche de champs (`zSearchApiV3Hit`) et `lba_url`, le lien vers sa fiche. Les recherches ne sont pas journalisées dans `search_queries`.

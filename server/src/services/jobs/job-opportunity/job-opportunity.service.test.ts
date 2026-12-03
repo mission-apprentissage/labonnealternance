@@ -23,7 +23,7 @@ import { apiEntrepriseEtablissementFixture } from "@/common/apis/api-entreprise/
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import config from "@/config"
 import { certificationFixtures } from "@/services/external/api-alternance/certification.fixture"
-import { createJobOffer, findJobOpportunityById, findJobsOpportunities, getJobsPartnersByIdAsJobOfferApi, updateJobOffer } from "./job-opportunity.service"
+import { buildLbaUrlFromJob, createJobOffer, findJobOpportunityById, findJobsOpportunities, getJobsPartnersByIdAsJobOfferApi, updateJobOffer } from "./job-opportunity.service"
 import { JobOpportunityRequestContext } from "./job-opportunity-request-context"
 
 useMongo()
@@ -1794,6 +1794,7 @@ describe("findJobOpportunityById", () => {
         ...originalJob,
         contract_type: originalJob.contract_type ?? [TRAINING_CONTRACT_TYPE.APPRENTISSAGE, TRAINING_CONTRACT_TYPE.PROFESSIONNALISATION],
         apply_url: originalJob.apply_url ?? `${config.publicUrl}/emploi/${originalJob.partner_label}/${originalJob._id}/${originalJob.offer_title}`,
+        lba_url: buildLbaUrlFromJob(originalJob),
         apply_recipient_id: originalJob.apply_email ? `partners_${originalJob._id}` : null,
       })
 
@@ -1820,6 +1821,7 @@ describe("findJobOpportunityById", () => {
         ...originalJob,
         contract_type: originalJob.contract_type ?? [TRAINING_CONTRACT_TYPE.APPRENTISSAGE, TRAINING_CONTRACT_TYPE.PROFESSIONNALISATION],
         apply_url: originalJob.apply_url ?? `${config.publicUrl}/emploi/${originalJob.partner_label}/${originalJob._id}/${originalJob.offer_title}`,
+        lba_url: buildLbaUrlFromJob(originalJob),
         apply_recipient_id: null,
       })
 
@@ -1848,6 +1850,7 @@ describe("findJobOpportunityById", () => {
         ...originalJob,
         contract_type: originalJob.contract_type ?? [TRAINING_CONTRACT_TYPE.APPRENTISSAGE, TRAINING_CONTRACT_TYPE.PROFESSIONNALISATION],
         apply_url: originalJob.apply_url ?? `${config.publicUrl}/emploi/${originalJob.partner_label}/${originalJob._id}/${originalJob.offer_title}`,
+        lba_url: buildLbaUrlFromJob(originalJob),
         apply_email: "test@mail.fr",
         apply_recipient_id: `partners_${originalJob._id}`,
       })

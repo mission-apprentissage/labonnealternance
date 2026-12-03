@@ -139,6 +139,8 @@ interface ISearchFilters {
   admin_area?: string
   /** Libellé d'OPCO (cf. route `/v1/search`, qui le déduit de la clé courte). */
   opco?: string
+  /** Offres diffusables sur les sites partenaires uniquement (route `/v3/search`). Sans effet sur les formations. */
+  multicast_only?: boolean
 }
 
 interface ISearchFacets {
@@ -498,6 +500,12 @@ function buildOpcoClauses({ opco }: ISearchFilters, corpus: SearchCorpus): objec
   return [{ equals: { path: "opco", value: opco } }]
 }
 
+// `equals: true` et non `mustNot: false` : un item indexé sans le champ (avant backfill) reste exclu.
+function buildMulticastClauses({ multicast_only }: ISearchFilters, corpus: SearchCorpus): object[] {
+  if (!multicast_only || corpus === SEARCH_CORPORA.formations) return []
+  return [{ equals: { path: "is_multicast", value: true } }]
+}
+
 function buildCompoundOperator(filters: ISearchFilters, corpus: SearchCorpus, gateOptions: TextGateOptions) {
   const {
     q,
@@ -535,6 +543,7 @@ function buildCompoundOperator(filters: ISearchFilters, corpus: SearchCorpus, ga
   // l'algo), false = offres d'emploi. Absent = les deux (aucun filtre).
   if (is_algo_company !== undefined) filter.push({ equals: { path: "is_algo_company", value: is_algo_company } })
   filter.push(...buildOpcoClauses(filters, corpus))
+  filter.push(...buildMulticastClauses(filters, corpus))
   const geoClause = buildGeoClause(filters)
   if (geoClause) filter.push(geoClause)
 
@@ -637,6 +646,7 @@ function buildFacetCompound(filters: ISearchFilters, corpus: SearchCorpus, exclu
   if (smart_apply) filter.push({ equals: { path: "smart_apply", value: true } })
   if (is_algo_company !== undefined) filter.push({ equals: { path: "is_algo_company", value: is_algo_company } })
   filter.push(...buildOpcoClauses(filters, corpus))
+  filter.push(...buildMulticastClauses(filters, corpus))
   const geoClause = buildGeoClause(filters)
   if (geoClause) filter.push(geoClause)
 
@@ -711,15 +721,15 @@ function isMaxClauseCountError(err: unknown): boolean {
  */
 export const resolveSearchMode = ({ mode, type }: Pick<ISearchFilters, "mode" | "type">): SearchMode => mode ?? (type === "formation" ? "formations" : DEFAULT_SEARCH_MODE)
 
-async function runSearchAggregations(params: ISearchFilters, simplifyQuery: boolean) {
+async function runSearchAggregations(params: ISearchFilters, simplifyQuery: boolean, { resultsOnly }: SearchItemsOptions) {
   const { page, hitsPerPage } = params
   const mode = resolveSearchMode(params)
   const corpus = SEARCH_CORPORA[mode]
   const gateOptions: TextGateOptions = { simplifyQuery, diplomaJobs: await resolveDiplomaJobsClause(params.q, mode) }
   const compound = buildCompoundOperator(params, corpus, gateOptions)
-  const facetGroups = buildFacetGroups(params, corpus, gateOptions)
+  const facetGroups = resultsOnly ? [] : buildFacetGroups(params, corpus, gateOptions)
   const chipCountCompounds = buildChipCountCompounds(params, corpus, gateOptions)
-  const chipCountKeys = Object.keys(chipCountCompounds) as (keyof typeof chipCountCompounds)[]
+  const chipCountKeys = resultsOnly ? [] : (Object.keys(chipCountCompounds) as (keyof typeof chipCountCompounds)[])
 
   // Retry unique si mongot annule une des requêtes (transitoire — cf. search-transient-retry.ts) ;
   // relancer l'ensemble est sans risque, ce ne sont que des lectures.
@@ -807,7 +817,15 @@ async function runSearchAggregations(params: ISearchFilters, simplifyQuery: bool
   return { rows, total: totalArray[0]?.count?.total ?? 0, chipCountArrays, metaArrays, facetGroups, chipCountKeys }
 }
 
-export async function searchItems(params: ISearchFilters): Promise<{
+type SearchItemsOptions = {
+  /** Hits et total seulement : ni facettes, ni compteurs des chips, ni promotion smart apply (cf. promoteSmartApplyHits), propres à l'UI. */
+  resultsOnly?: boolean
+}
+
+export async function searchItems(
+  params: ISearchFilters,
+  options: SearchItemsOptions = {}
+): Promise<{
   hits: SearchHit[]
   nbHits: number
   page: number
@@ -823,13 +841,13 @@ export async function searchItems(params: ISearchFilters): Promise<{
   let aggregations: Awaited<ReturnType<typeof runSearchAggregations>>
   let degraded = false
   try {
-    aggregations = await runSearchAggregations(params, false)
+    aggregations = await runSearchAggregations(params, false, options)
   } catch (err) {
     if (!isMaxClauseCountError(err)) throw err
     // Repli plutôt qu'un 500 : on retente sans fuzzy ni synonymes. Warning Sentry pour suivre la
     // fréquence du repli sans polluer le triage des vraies erreurs.
     sentryCaptureException(err, { level: "warning", extra: { q: params.q, fallback: "search-simplify-query" } })
-    aggregations = await runSearchAggregations(params, true)
+    aggregations = await runSearchAggregations(params, true, options)
     degraded = true
   }
   const { rows, total, chipCountArrays, metaArrays, facetGroups, chipCountKeys } = aggregations
@@ -863,6 +881,8 @@ export async function searchItems(params: ISearchFilters): Promise<{
       distance,
     }
   })
+
+  if (options.resultsOnly) return { hits, nbHits, page, nbPages, degraded }
 
   const facets: ISearchFacets = { type: {}, sub_type: {}, type_filter_label: {}, contract_type: {}, level: {}, activity_sector: {}, organization_name: {} }
   metaArrays.forEach((arr, i) => {

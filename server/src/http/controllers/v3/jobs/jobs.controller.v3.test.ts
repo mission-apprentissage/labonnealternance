@@ -1001,3 +1001,80 @@ describe("POST /v3/jobs/stats/search_view", () => {
     expect(Object.values(await getSearchViewCounts())).toEqual([0, 0, 0])
   })
 })
+
+describe("GET /v3/jobs/:id", () => {
+  const diffusable = generateJobsPartnersOfferPrivate({ _id: new ObjectId(), offer_title: "Boulanger", offer_multicast: true, offer_expiration: expirationDate })
+  const nonDiffusable = generateJobsPartnersOfferPrivate({ _id: new ObjectId(), offer_title: "Pâtissier", offer_multicast: false, offer_expiration: expirationDate })
+  const sansChampMulticast = generateJobsPartnersOfferPrivate({ _id: new ObjectId(), offer_title: "Charcutier", offer_expiration: expirationDate })
+  const annuleeDiffusable = generateJobsPartnersOfferPrivate({
+    _id: new ObjectId(),
+    offer_title: "Traiteur",
+    offer_multicast: true,
+    offer_status: JOB_STATUS_ENGLISH.ANNULEE,
+    offer_expiration: expirationDate,
+  })
+
+  beforeEach(async () => {
+    await getDbCollection("jobs_partners").insertMany([diffusable, nonDiffusable, sansChampMulticast, annuleeDiffusable])
+    await getDbCollection("jobs_partners").updateOne({ _id: sansChampMulticast._id }, { $unset: { offer_multicast: "" } }, { bypassDocumentValidation: true })
+
+    return async () => {
+      await getDbCollection("jobs_partners").deleteMany({})
+    }
+  })
+
+  const getJob = (id: ObjectId, querystring = "") =>
+    httpClient().inject({ method: "GET", path: `/api/v3/jobs/${id.toString()}${querystring}`, headers: { authorization: `Bearer ${token}` } })
+
+  it("renvoie lba_url et offer.multicast", async () => {
+    const response = await getJob(diffusable._id)
+
+    expect.soft(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({
+      identifier: { id: diffusable._id.toString() },
+      lba_url: expect.stringMatching(new RegExp(`/emploi/offres_emploi_partenaires/${diffusable._id.toString()}/boulanger$`)),
+      offer: { multicast: true },
+    })
+  })
+
+  it("avec multicast_only=true, renvoie une offre diffusable", async () => {
+    const response = await getJob(diffusable._id, "?multicast_only=true")
+
+    expect.soft(response.statusCode).toBe(200)
+    expect(response.json().offer.multicast).toBe(true)
+  })
+
+  it("avec multicast_only=true, répond 404 pour une offre non diffusable, lisible sans le paramètre", async () => {
+    const filtered = await getJob(nonDiffusable._id, "?multicast_only=true")
+    expect.soft(filtered.statusCode).toBe(404)
+
+    const unfiltered = await getJob(nonDiffusable._id)
+    expect.soft(unfiltered.statusCode).toBe(200)
+    expect(unfiltered.json().offer.multicast).toBe(false)
+
+    const explicitFalse = await getJob(nonDiffusable._id, "?multicast_only=false")
+    expect(explicitFalse.statusCode).toBe(200)
+  })
+
+  it("traite une offre sans offer_multicast en base comme non diffusable", async () => {
+    const filtered = await getJob(sansChampMulticast._id, "?multicast_only=true")
+    expect.soft(filtered.statusCode).toBe(404)
+
+    const unfiltered = await getJob(sansChampMulticast._id)
+    expect.soft(unfiltered.statusCode).toBe(200)
+    expect(unfiltered.json().offer.multicast).toBe(false)
+  })
+
+  // multicast_only ne filtre que la diffusion : le statut reste à lire dans offer.status.
+  it("avec multicast_only=true, renvoie une offre diffusable annulée avec son statut", async () => {
+    const response = await getJob(annuleeDiffusable._id, "?multicast_only=true")
+
+    expect.soft(response.statusCode).toBe(200)
+    expect(response.json().offer).toMatchObject({ multicast: true, status: JOB_STATUS_ENGLISH.ANNULEE })
+  })
+
+  it("refuse une valeur de multicast_only autre que true ou false", async () => {
+    const response = await getJob(diffusable._id, "?multicast_only=1")
+    expect(response.statusCode).toBe(400)
+  })
+})
