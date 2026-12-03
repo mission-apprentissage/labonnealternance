@@ -25,6 +25,7 @@ exports[`export-jobs-to-s3-v2 > should publish a partenariat job 1`] = `
       "partner_label": "Hellowork",
     },
     "is_delegated": true,
+    "lba_url": "http://localhost:3000/emploi/offres_emploi_partenaires/66c52e00c8f12f66f971106f/une-super-offre-d-alternance",
     "offer": {
       "access_conditions": [
         "offer_access_conditions",
@@ -33,6 +34,7 @@ exports[`export-jobs-to-s3-v2 > should publish a partenariat job 1`] = `
       "desired_skills": [
         "offer_desired_skills",
       ],
+      "multicast": true,
       "opening_count": 1,
       "publication": {
         "creation": "2021-01-28T15:00:00.000Z",
@@ -108,6 +110,7 @@ exports[`export-jobs-to-s3-v2 > should publish jobs 1`] = `
       "partner_label": "Hellowork",
     },
     "is_delegated": false,
+    "lba_url": "http://localhost:3000/emploi/offres_emploi_partenaires/66c52e00c8f12f66f971106f/une-super-offre-d-alternance",
     "offer": {
       "access_conditions": [
         "offer_access_conditions",
@@ -116,6 +119,7 @@ exports[`export-jobs-to-s3-v2 > should publish jobs 1`] = `
       "desired_skills": [
         "offer_desired_skills",
       ],
+      "multicast": true,
       "opening_count": 1,
       "publication": {
         "creation": "2021-01-28T15:00:00.000Z",
@@ -186,6 +190,7 @@ exports[`export-jobs-to-s3-v2 > should publish jobs 1`] = `
       "partner_label": "Hellowork",
     },
     "is_delegated": false,
+    "lba_url": "http://localhost:3000/emploi/offres_emploi_partenaires/66c52e00393b331450d8bedc/une-super-offre-d-alternance",
     "offer": {
       "access_conditions": [
         "offer_access_conditions",
@@ -194,6 +199,7 @@ exports[`export-jobs-to-s3-v2 > should publish jobs 1`] = `
       "desired_skills": [
         "offer_desired_skills",
       ],
+      "multicast": true,
       "opening_count": 1,
       "publication": {
         "creation": "2021-01-28T15:00:00.000Z",

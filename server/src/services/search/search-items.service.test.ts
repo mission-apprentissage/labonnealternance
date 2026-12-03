@@ -191,6 +191,22 @@ describe("searchItems.service — synchronisation jobs_partners → index de rec
       expect(await findIndexed(sansOpco._id)).toMatchObject({ opco: null })
     })
 
+    it("indexe la diffusion aux partenaires : seul offer_multicast à true vaut diffusable", async () => {
+      const diffusable = generateJobsPartnersOfferPrivate({ offer_multicast: true })
+      const nonDiffusable = generateJobsPartnersOfferPrivate({ offer_multicast: false })
+      const sansChamp = generateJobsPartnersOfferPrivate({})
+      const recruteur = generateJobsPartnersOfferPrivate({ partner_label: JOBPARTNERS_LABEL.RECRUTEURS_LBA, offer_multicast: true, offer_expiration: null })
+      await getDbCollection("jobs_partners").insertMany([diffusable, nonDiffusable, sansChamp, recruteur])
+      await getDbCollection("jobs_partners").updateOne({ _id: sansChamp._id }, { $unset: { offer_multicast: "" } }, { bypassDocumentValidation: true })
+
+      await upsertJobPartnersToSearchItems([diffusable._id, nonDiffusable._id, sansChamp._id, recruteur._id])
+
+      expect(await findIndexed(diffusable._id)).toMatchObject({ is_multicast: true })
+      expect(await findIndexed(nonDiffusable._id)).toMatchObject({ is_multicast: false })
+      expect(await findIndexed(sansChamp._id)).toMatchObject({ is_multicast: false })
+      expect(await findIndexed(recruteur._id)).toMatchObject({ is_multicast: true, is_algo_company: true })
+    })
+
     it("préserve les keywords Mistral lors d'un ré-upsert", async () => {
       const job = generateJobsPartnersOfferPrivate({ offer_title: "Titre initial" })
       await getDbCollection("jobs_partners").insertOne(job)

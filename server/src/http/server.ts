@@ -54,6 +54,7 @@ import userRoute from "./controllers/user.controller"
 import applicationRouteV2 from "./controllers/v2/application.controller.v2"
 import appointmentRequestRouteV2 from "./controllers/v2/appointment.controller.v2"
 import { jobsApiV3Routes } from "./controllers/v3/jobs/jobs.controller.v3"
+import { searchApiV3Routes } from "./controllers/v3/search/search.controller.v3"
 import version from "./controllers/version.controller"
 import { auth } from "./middlewares/auth-middleware"
 import { errorMiddleware } from "./middlewares/error-middleware"
@@ -160,6 +161,7 @@ export async function bind(app: Server) {
 
       trainingLinks(typedSubApp)
       jobsApiV3Routes(typedSubApp)
+      searchApiV3Routes(typedSubApp)
       applicationRouteV2(typedSubApp)
       appointmentRequestRouteV2(typedSubApp)
 
