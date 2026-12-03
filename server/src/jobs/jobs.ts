@@ -95,8 +95,7 @@ const SANDBOX_CRONS: ReadonlySet<string> = new Set([
   "Expiration des offres jobs_partners",
   "Clôture des offres jobs_partners au seuil de candidatures",
   "Scan et envoi des candidatures",
-  "Sync delta search_items (jobs_partners modifiés)",
-  "Réconciliation nightly search_items",
+  "Ramasse des batchs Mistral classification jobs_partners",
 ])
 
 const restrictToSandbox = (crons: Record<string, CronDef>): Record<string, CronDef> =>

@@ -204,6 +204,11 @@ export const createIndexes = async () => {
  * mongod route les commandes searchIndex vers mongot (searchIndexManagementHostAndPort).
  */
 export const createSearchIndexes = async () => {
+  // Pas d'index de recherche en sandbox (#6070) : le serveur sandbox (#6072) n'expose pas les routes en $search.
+  if (config.env === "sandbox") {
+    logger.info("createSearchIndexes : ignoré en sandbox")
+    return
+  }
   for (const descriptor of modelDescriptors) {
     const searchIndexes = (descriptor as IModelDescriptor).searchIndexes
     if (!searchIndexes?.length) continue
