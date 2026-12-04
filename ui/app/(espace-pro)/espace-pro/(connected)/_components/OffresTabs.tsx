@@ -86,29 +86,25 @@ type LocalJob = Omit<IJobJson, "_id"> & {
 const getJobTitle = ({ offer_title_custom, rome_appellation_label, rome_label }: Pick<LocalJob, "offer_title_custom" | "rome_appellation_label" | "rome_label">) =>
   offer_title_custom ?? rome_appellation_label ?? rome_label
 
-type DiffusionEnd = { date: Date | string | null | undefined; mention: "Expiration prévue" | "Clôture manuelle" | "Expiration automatique" | null }
+type DiffusionEnd = { date: Date | string | null | undefined; mention: "Expiration prévue" | "Clôture manuelle" | "Expiration automatique" }
 
 /** Fin de diffusion affichée et triée : la clôture ou l'expiration effective de l'offre, à défaut son expiration prévue (#6081). */
-export const getDiffusionEnd = (job: Pick<LocalJob, "job_expiration_date" | "job_closure" | "job_status">, now: Date = new Date()): DiffusionEnd => {
+export const getDiffusionEnd = (job: Pick<LocalJob, "job_expiration_date" | "job_closure">, now: Date = new Date()): DiffusionEnd => {
   const consultation = getApplicationsConsultation({ expiration: job.job_expiration_date, closure: job.job_closure ?? null }, now)
   if (consultation.status !== "offer_open") {
     return { date: consultation.end.date, mention: consultation.end.reason === "expired" ? "Expiration automatique" : "Clôture manuelle" }
   }
-  // Les vues admin et OPCO reçoivent les offres sans job_closure (cf. getFormulaireWithRomeDetail) : la date de clôture y est inconnue.
-  const isClosed = job.job_status === JOB_STATUS.POURVUE || job.job_status === JOB_STATUS.ANNULEE
-  return { date: job.job_expiration_date, mention: isClosed ? null : "Expiration prévue" }
+  return { date: job.job_expiration_date, mention: "Expiration prévue" }
 }
 
-export const DiffusionEndCell = ({ job }: { job: Pick<LocalJob, "job_expiration_date" | "job_closure" | "job_status"> }) => {
+export const DiffusionEndCell = ({ job }: { job: Pick<LocalJob, "job_expiration_date" | "job_closure"> }) => {
   const { date, mention } = getDiffusionEnd(job)
   return (
     <>
       {dayjs(date).format("DD/MM/YYYY")}
-      {mention && (
-        <Box component="span" className={fr.cx("fr-text--xs")} sx={{ display: "block", mb: 0, color: fr.colors.decisions.text.mention.grey.default }}>
-          {mention}
-        </Box>
-      )}
+      <Box component="span" className={fr.cx("fr-text--xs")} sx={{ display: "block", mb: 0, color: fr.colors.decisions.text.mention.grey.default }}>
+        {mention}
+      </Box>
     </>
   )
 }

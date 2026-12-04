@@ -685,6 +685,22 @@ describe("Périmètre d'un OPCO sur les fiches d'un utilisateur multi-compte", (
     expect((await get(`/user/${cible._id}/organization/${entrepriseAkto._id}/same-siret-accounts`, bearerToken)).statusCode).toBe(200)
   })
 
+  it("expose la clôture des offres, attendue par le tableau des offres (#6081)", async () => {
+    const { cible, entrepriseAtlas } = await setup()
+    const closedAt = new Date("2026-11-25T09:30:00.000Z")
+    const common = { workplace_siret: entrepriseAtlas.siret, partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA, managed_by: cible._id, workplace_opco: OPCOS_LABEL.ATLAS }
+    await createJobPartner({ ...common, offer_status: JOB_STATUS_ENGLISH.ACTIVE })
+    await createJobPartner({ ...common, offer_status: JOB_STATUS_ENGLISH.ANNULEE, offer_status_history: [], updated_at: closedAt })
+    const { bearerToken } = await createAndLogUser(httpClient, "admin-cloture", { type: "ADMIN" })
+
+    const response = await get(`/user/${cible._id}/organization/${entrepriseAtlas._id}`, bearerToken)
+
+    expect(response.statusCode).toBe(200)
+    const closures = response.json().jobs.map(({ job_closure }) => job_closure)
+    expect(closures).toHaveLength(2)
+    expect(closures).toEqual(expect.arrayContaining([null, { reason: "cancelled", date: closedAt.toISOString() }]))
+  })
+
   it("laisse un admin retomber sur le rôle validé, comme avant", async () => {
     const { cible, entrepriseAtlas } = await setup()
     const { bearerToken } = await createAndLogUser(httpClient, "admin-perimetre", { type: "ADMIN" })

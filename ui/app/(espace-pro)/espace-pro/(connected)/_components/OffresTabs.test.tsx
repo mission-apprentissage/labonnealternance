@@ -1,5 +1,4 @@
 import { renderToStaticMarkup } from "react-dom/server"
-import { JOB_STATUS } from "shared"
 import { describe, expect, it, vi } from "vitest"
 import { CandidaturesCell, DiffusionEndCell, getDiffusionEnd } from "./OffresTabs"
 
@@ -44,38 +43,32 @@ describe("getDiffusionEnd", () => {
   const past = "2026-11-20T00:00:00.000Z"
 
   it("retient l'expiration prévue d'une offre active", () => {
-    expect(getDiffusionEnd({ job_expiration_date: future, job_closure: null, job_status: JOB_STATUS.ACTIVE }, now)).toEqual({ date: future, mention: "Expiration prévue" })
+    expect(getDiffusionEnd({ job_expiration_date: future, job_closure: null }, now)).toEqual({ date: future, mention: "Expiration prévue" })
   })
 
   it.each([
-    ["annulée", "cancelled", JOB_STATUS.ANNULEE],
-    ["pourvue", "filled", JOB_STATUS.POURVUE],
-  ] as const)("retient la date de clôture d'une offre %s avant son expiration", (_label, reason, job_status) => {
+    ["annulée", "cancelled"],
+    ["pourvue", "filled"],
+  ] as const)("retient la date de clôture d'une offre %s avant son expiration", (_label, reason) => {
     const closure = { reason, date: "2026-11-25T09:30:00.000Z" }
 
-    expect(getDiffusionEnd({ job_expiration_date: future, job_closure: closure, job_status }, now)).toEqual({ date: new Date(closure.date), mention: "Clôture manuelle" })
+    expect(getDiffusionEnd({ job_expiration_date: future, job_closure: closure }, now)).toEqual({ date: new Date(closure.date), mention: "Clôture manuelle" })
   })
 
   it("retient la date d'expiration d'une offre expirée, même passée ensuite au statut annulée", () => {
     const closure = { reason: "cancelled" as const, date: "2026-11-22T02:00:00.000Z" }
 
-    expect(getDiffusionEnd({ job_expiration_date: past, job_closure: closure, job_status: JOB_STATUS.ANNULEE }, now)).toEqual({
+    expect(getDiffusionEnd({ job_expiration_date: past, job_closure: closure }, now)).toEqual({
       date: new Date(past),
       mention: "Expiration automatique",
     })
-  })
-
-  it("n'affiche aucune mention pour une offre close dont la date de clôture n'est pas transmise", () => {
-    expect(getDiffusionEnd({ job_expiration_date: future, job_status: JOB_STATUS.ANNULEE }, now)).toEqual({ date: future, mention: null })
   })
 })
 
 describe("DiffusionEndCell", () => {
   it("affiche la date de clôture manuelle et sa mention", () => {
     const html = renderToStaticMarkup(
-      <DiffusionEndCell
-        job={{ job_expiration_date: "2999-01-15T00:00:00.000Z", job_closure: { reason: "cancelled", date: "2026-11-25T09:30:00.000Z" }, job_status: JOB_STATUS.ANNULEE }}
-      />
+      <DiffusionEndCell job={{ job_expiration_date: "2999-01-15T00:00:00.000Z", job_closure: { reason: "cancelled", date: "2026-11-25T09:30:00.000Z" } }} />
     )
 
     expect(html).toContain("25/11/2026")

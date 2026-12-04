@@ -3,7 +3,7 @@ import { ETAT_UTILISATEUR } from "../constants/recruteur.js"
 import { extensions } from "../helpers/zod-helpers/zod-primitives.js"
 import { z } from "../helpers/zod-with-open-api.js"
 import { zObjectId } from "../models/common.js"
-import { ZJob } from "../models/job.model.js"
+import { ZJobWithClosure } from "../models/job.model.js"
 import { HANDI_ENGAGEMENT_VALUES } from "../models/referentiel-engagement-entreprise.model.js"
 import { AccessEntityType, ZDeactivationReason, ZRoleManagement, ZRoleManagementEvent } from "../models/role-management.model.js"
 import { ZNewSuperUser, ZUserWithAccount, ZUserWithAccountContactFields, ZUserWithAccountFields } from "../models/user-with-account.model.js"
@@ -127,7 +127,7 @@ export const zUserRecruteurRoutes = {
         organizationId: z.string(),
       }),
       response: {
-        "200": ZUserRecruteur.extend({ jobs: z.array(ZJob), organizationId: z.string() }),
+        "200": ZUserRecruteur.extend({ jobs: z.array(ZJobWithClosure), organizationId: z.string() }),
       },
       securityScheme: {
         auth: "cookie-session",
