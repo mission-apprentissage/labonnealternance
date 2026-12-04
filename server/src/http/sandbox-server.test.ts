@@ -27,7 +27,7 @@ describe("assertSandboxEnv", () => {
 })
 
 describe("routes enregistrées", () => {
-  it("se limitent au healthcheck et aux controllers de l'API Apprentissage", async () => {
+  it("se limitent au healthcheck, aux controllers de l'API Apprentissage et aux pages d'aperçu", async () => {
     const app = createFastifyApp()
     const routes: string[] = []
     app.addHook("onRoute", ({ method, url }) => {
@@ -55,6 +55,8 @@ describe("routes enregistrées", () => {
         "POST /api/v2/application",
         "POST /api/v2/appointment",
         "GET /api/v2/appointment/links",
+        "GET /rdva",
+        "GET /recherche",
         // Exclues, déclarées avec le gestionnaire 404 (cf. SANDBOX_EXCLUDED_ROUTES)
         "POST /api/v2/_private/application",
         "POST /api/v3/jobs/:id/stats/:eventType",
