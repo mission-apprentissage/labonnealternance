@@ -70,7 +70,7 @@ describe("authenticationMiddleware api-apprentissage : claim env du token", () =
     })
   })
 
-  // L'enum du SDK rejette la valeur avant isTokenEnvAccepted : c'est lui qui rend sûr le `tokenEnv !== "sandbox"` hors sandbox.
+  // isTokenEnvAccepted ne distingue que "sandbox" : sa sûreté hors sandbox repose sur l'enum du SDK, qui rejette toute autre valeur.
   it("instance production : le SDK rejette en 401 un claim env hors enum, même proche de sandbox", async () => {
     config.env = "production"
     await expect(authenticate("Sandbox" as IApiAlternanceTokenData["env"])).rejects.toMatchObject({
