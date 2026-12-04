@@ -3,6 +3,7 @@
 import { fr } from "@codegouvfr/react-dsfr"
 import { Box, ButtonBase, ClickAwayListener, Grow, Paper, Popper } from "@mui/material"
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react"
+import { LIST_PAPER_SX, listOptionSx } from "@/app/_components/list-option-styles"
 
 /**
  * Chip pill de filtre (design « Nouvelle recherche »). Deux comportements :
@@ -218,7 +219,7 @@ export function SearchFilterChip({ label, activeLabel, active, disabled = false,
                 first?.focus()
               }}
             >
-              <Paper onKeyDown={handleKeyDown} elevation={0} sx={{ mt: "4px", borderRadius: "4px", py: "8px", minWidth: 240, boxShadow: "0 6px 18px rgba(0,0,18,0.16)" }}>
+              <Paper onKeyDown={handleKeyDown} elevation={0} sx={{ ...LIST_PAPER_SX, minWidth: 240 }}>
                 <ClickAwayListener onClickAway={close}>
                   {/* inert pendant l'animation de sortie : sinon Shift+Tab juste après la fermeture
                       revient dans le panneau, qui disparaît en laissant le focus sur <body>. */}
@@ -235,28 +236,10 @@ export function SearchFilterChip({ label, activeLabel, active, disabled = false,
   )
 }
 
-/**
- * Ligne d'option mono-choix pour le popper d'une chip (ex. Niveau d'études) :
- * pas de radio en desktop, l'option sélectionnée est signalée par le fond contrasté.
- */
+/** Ligne d'option mono-choix pour le popper d'une chip (ex. Niveau d'études), sans radio en desktop. */
 export function SearchChipOptionRow({ label, selected, onSelect }: { label: string; selected: boolean; onSelect: () => void }) {
   return (
-    <ButtonBase
-      onClick={onSelect}
-      aria-pressed={selected}
-      sx={{
-        display: "flex",
-        width: "100%",
-        justifyContent: "flex-start",
-        textAlign: "left",
-        px: "16px",
-        py: "8px",
-        fontSize: "1rem",
-        color: fr.colors.decisions.text.default.grey.default,
-        backgroundColor: selected ? fr.colors.decisions.background.contrast.blueFrance.default : undefined,
-        "&:hover": { backgroundColor: selected ? fr.colors.decisions.background.contrast.blueFrance.hover : fr.colors.decisions.background.default.grey.hover },
-      }}
-    >
+    <ButtonBase onClick={onSelect} aria-pressed={selected} sx={listOptionSx({ selected }, { display: "flex", width: "100%", justifyContent: "flex-start" })}>
       {label}
     </ButtonBase>
   )

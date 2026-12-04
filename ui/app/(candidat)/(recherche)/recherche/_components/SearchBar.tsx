@@ -8,7 +8,9 @@ import { useQuery } from "@tanstack/react-query"
 import type { FocusEvent, KeyboardEvent, ReactNode } from "react"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { flushSync } from "react-dom"
+import { highlightMatch } from "@/app/_components/highlight-match"
 import { LiveStatus } from "@/app/_components/LiveStatus"
+import { LIST_GROUP_LABEL_SX, LIST_MESSAGE_SX, LIST_OPTION_DESCRIPTION_SX, LIST_PAPER_SX, listOptionSx } from "@/app/_components/list-option-styles"
 import { searchAddress } from "@/services/base-adresse"
 import { apiGet } from "@/utils/api.utils"
 import { pluralize } from "@/utils/strutils"
@@ -53,7 +55,14 @@ const fieldSx = (error?: boolean) => ({
   },
 })
 
-const POPPER_PAPER_SX = { mt: "4px", borderRadius: "4px", py: "8px", boxShadow: "0 6px 18px rgba(0,0,18,0.16)" }
+const POPPER_PAPER_SX = LIST_PAPER_SX
+
+// L'Autocomplete MUI déplace l'option active au survol : pas de `:hover` en plus (cf. listOptionSx).
+const OPTION_SX = listOptionSx({ hover: false })
+const OPTION_BLOCK_SX = listOptionSx({ hover: false }, { display: "block" })
+// Première option, celle qu'Entrée retient (« ou appuyer sur Entrée ») : fond et filet de l'option sélectionnée.
+const ENTER_OPTION_WITH_ICON_SX = listOptionSx({ hover: false, selected: true }, { display: "flex", alignItems: "center", gap: fr.spacing("2v") })
+const ENTER_OPTION_BLOCK_SX = listOptionSx({ hover: false, selected: true }, { display: "block" })
 
 // Le Popper MUI relance popper.forceUpdate() à chaque rendu, et son modifier `onUpdate` fait alors un
 // setPlacement hors événement. Pendant une rafale de frappes, cette mise à jour reste en attente d'un
@@ -122,32 +131,6 @@ function useListboxMaxHeight() {
     onOpen: () => setOpen(true),
     onClose: () => setOpen(false),
   }
-}
-
-/**
- * Sous-chaîne matchée en gras dans les suggestions ("La **Coiff**erie"), insensible à la
- * casse et aux accents. Le mapping des index reste 1:1 : chaque code point est normalisé
- * individuellement (on ne garde que le caractère de base).
- */
-export function highlightMatch(label: string, input: string): ReactNode {
-  const query = input.trim()
-  if (!query) return label
-  const normalizeChar = (c: string) => c.normalize("NFD")[0].toLowerCase()
-  const labelChars = [...label]
-  const normalized = labelChars.map(normalizeChar).join("")
-  const needle = [...query].map(normalizeChar).join("")
-  const start = normalized.indexOf(needle)
-  if (start < 0) return label
-  const end = start + [...query].length
-  return (
-    <>
-      {labelChars.slice(0, start).join("")}
-      <Box component="span" sx={{ fontWeight: 700 }}>
-        {labelChars.slice(start, end).join("")}
-      </Box>
-      {labelChars.slice(end).join("")}
-    </>
-  )
 }
 
 /**
@@ -613,37 +596,20 @@ export function SearchBar({
             option.kind === "free_text" ? (
               // « Rechercher : » n'est affiché que si accepter la ligne lance vraiment
               // (submitOnSelect) ; sur la home elle ne fait que valider la saisie.
-              <Box
-                component="li"
-                key="__free_text__"
-                {...optionProps}
-                sx={{
-                  minHeight: 60,
-                  px: "16px !important",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: fr.spacing("2v"),
-                  backgroundColor: `${fr.colors.decisions.background.contrast.blueFrance.default} !important`,
-                }}
-              >
+              <Box component="li" key="__free_text__" {...optionProps} sx={ENTER_OPTION_WITH_ICON_SX}>
                 <Box component="span" className={fr.cx("fr-icon-search-line", "fr-icon--sm")} sx={{ color: fr.colors.decisions.text.mention.grey.default }} aria-hidden="true" />
                 <Box>
-                  <Box sx={{ fontSize: "1rem", color: fr.colors.decisions.text.default.grey.default }}>
+                  <Box>
                     {submitOnSelect && <>Rechercher : </>}
                     <Box component="span" sx={{ fontWeight: 700 }}>
                       {option.value}
                     </Box>
                   </Box>
-                  <Box sx={{ fontSize: "0.75rem", color: fr.colors.decisions.text.mention.grey.default }}>ou appuyer sur Entrée</Box>
+                  <Box sx={LIST_OPTION_DESCRIPTION_SX}>ou appuyer sur Entrée</Box>
                 </Box>
               </Box>
             ) : (
-              <Box
-                component="li"
-                key={option.value}
-                {...optionProps}
-                sx={{ minHeight: 40, px: "16px !important", fontSize: "1rem", color: fr.colors.decisions.text.default.grey.default }}
-              >
+              <Box component="li" key={option.value} {...optionProps} sx={OPTION_SX}>
                 {/* Span unique : le li MUI est en display:flex — des fragments texte séparés y perdent leurs espaces de bord. */}
                 <Box component="span">{highlightMatch(option.value, inputValue)}</Box>
               </Box>
@@ -656,10 +622,7 @@ export function SearchBar({
           renderGroup={(params) => (
             <Box component="li" key={params.key} role="presentation">
               {params.group && (
-                <Box
-                  id={`${metierListboxGroupIdPrefix}-${params.key}`}
-                  sx={{ px: "16px", lineHeight: "36px", fontSize: "0.75rem", color: fr.colors.decisions.text.mention.grey.default }}
-                >
+                <Box id={`${metierListboxGroupIdPrefix}-${params.key}`} sx={LIST_GROUP_LABEL_SX}>
                   {params.group}
                 </Box>
               )}
@@ -667,9 +630,7 @@ export function SearchBar({
                 {params.children}
               </Box>
               {/* État de chargement sous la ligne « Rechercher » (remplace le loadingText MUI, cf. Autocomplete). */}
-              {!params.group && suggestionsLoading && (
-                <Box sx={{ px: "16px", lineHeight: "36px", fontSize: "0.875rem", color: fr.colors.decisions.text.mention.grey.default }}>Recherche de suggestions…</Box>
-              )}
+              {!params.group && suggestionsLoading && <Box sx={LIST_MESSAGE_SX}>Recherche de suggestions…</Box>}
             </Box>
           )}
           slotProps={{
@@ -797,23 +758,18 @@ export function SearchBar({
           // key avant le spread et hors des props MUI — même raison que le champ métier.
           renderOption={({ key: _muiKey, ...optionProps }, option, { index }) =>
             "kind" in option ? (
-              <Box
-                component="li"
-                key="__france_entiere__"
-                {...optionProps}
-                sx={{ minHeight: 60, px: "16px !important", display: "flex", alignItems: "center", gap: fr.spacing("2v") }}
-              >
+              <Box component="li" key="__france_entiere__" {...optionProps} sx={ENTER_OPTION_WITH_ICON_SX}>
                 <Box component="span" className={fr.cx("fr-icon-map-pin-2-line", "fr-icon--sm")} sx={{ color: fr.colors.decisions.text.mention.grey.default }} aria-hidden="true" />
                 <Box>
-                  <Box sx={{ fontSize: "1rem", color: fr.colors.decisions.text.default.grey.default }}>France entière</Box>
-                  <Box sx={{ fontSize: "0.75rem", color: fr.colors.decisions.text.mention.grey.default }}>ou appuyer sur Entrée</Box>
+                  <Box>France entière</Box>
+                  <Box sx={LIST_OPTION_DESCRIPTION_SX}>ou appuyer sur Entrée</Box>
                 </Box>
               </Box>
             ) : (
-              <Box component="li" key={lieuOptionKey(option)} {...optionProps} sx={{ minHeight: 40, px: "16px !important", display: "block !important" }}>
+              <Box component="li" key={lieuOptionKey(option)} {...optionProps} sx={index === 0 ? ENTER_OPTION_BLOCK_SX : OPTION_BLOCK_SX}>
                 {/* Libellé de liste (« Bretagne (région) ») distinct du libellé appliqué au champ et à l'URL. */}
-                <Box sx={{ fontSize: "1rem", color: fr.colors.decisions.text.default.grey.default }}>{highlightMatch(option.displayLabel ?? option.label, lieuInput)}</Box>
-                {index === 0 && <Box sx={{ fontSize: "0.75rem", color: fr.colors.decisions.text.mention.grey.default }}>ou appuyer sur Entrée</Box>}
+                <Box>{highlightMatch(option.displayLabel ?? option.label, lieuInput)}</Box>
+                {index === 0 && <Box sx={LIST_OPTION_DESCRIPTION_SX}>ou appuyer sur Entrée</Box>}
               </Box>
             )
           }

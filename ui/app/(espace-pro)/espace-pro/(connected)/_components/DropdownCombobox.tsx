@@ -1,26 +1,22 @@
 "use client"
 
 import Input from "@codegouvfr/react-dsfr/Input"
-import { Box, Typography } from "@mui/material"
+import { Box } from "@mui/material"
 import type { UseComboboxState } from "downshift"
 import { useCombobox } from "downshift"
 import { useField } from "formik"
 import { useState } from "react"
 
+import { highlightMatch } from "@/app/_components/highlight-match"
 import { LiveStatus } from "@/app/_components/LiveStatus"
+import { LIST_MAX_HEIGHT_SX, LIST_MESSAGE_SX, LIST_OPTION_DESCRIPTION_SX, LIST_PAPER_SX, listOptionSx } from "@/app/_components/list-option-styles"
+import { isKeyboardHighlight } from "@/app/(espace-pro)/_components/downshift-highlight"
 import { pluralize } from "@/utils/strutils"
-
-const neutralItemProps = {
-  padding: "0.4rem 0.8rem 0.4rem 0.8rem",
-  width: "100%",
-  color: "grey.500",
-  marginTop: "0",
-  fontSize: "14px",
-}
 
 export default function DropdownCombobox(props) {
   const [inputItems, setInputJobItems] = useState([])
   const [searching, setSearching] = useState(false)
+  const [keyboardHighlight, setKeyboardHighlight] = useState(false)
 
   const { saveSelectedItem, handleSearch, value, placeholder, name, label } = props
   const [field, meta, helpers] = useField(props.name)
@@ -65,6 +61,7 @@ export default function DropdownCombobox(props) {
     itemToString,
     onInputValueChange,
     onSelectedItemChange,
+    onHighlightedIndexChange: ({ type }) => setKeyboardHighlight(isKeyboardHighlight(type)),
     stateReducer,
     items: inputItems,
     initialInputValue: value ?? "",
@@ -118,46 +115,34 @@ export default function DropdownCombobox(props) {
         sx={{
           width: "100%",
           margin: 0,
-          marginTop: "2px",
-          padding: 0,
+          px: 0,
           zIndex: 1,
           position: "absolute",
           listStyle: "none",
-          background: "#fff",
-          overflow: "auto",
-          boxShadow: "0px 1px 8px rgba(8, 67, 85, 0.24)",
+          ...LIST_MAX_HEIGHT_SX,
+          ...LIST_PAPER_SX,
+          display: isOpen ? "block" : "none",
         }}
         {...getMenuProps({ "aria-label": label })}
       >
         {isOpen &&
           inputItems.map((item, index) => (
-            <li
-              style={highlightedIndex === index ? { backgroundColor: "lightGrey", width: "100%", padding: "0.5rem" } : { width: "100%", padding: "0.5rem" }}
+            <Box
+              component="li"
+              sx={listOptionSx({ hover: false, active: highlightedIndex === index, keyboardActive: highlightedIndex === index && keyboardHighlight }, { display: "block" })}
               key={`${item}${index}`}
               data-testid={item.appellation}
               {...getItemProps({ item, index })}
             >
-              <Typography
-                sx={{
-                  fontSize: "16px",
-                  fontWeight: "700",
-                }}
-              >
-                {item.appellation}
-              </Typography>
-              <Typography
-                sx={{
-                  fontSize: "12px",
-                  color: "#666666",
-                }}
-              >
+              {highlightMatch(item.appellation, inputValue)}
+              <Box component="span" sx={LIST_OPTION_DESCRIPTION_SX}>
                 {item.intitule}
-              </Typography>
-            </li>
+              </Box>
+            </Box>
           ))}
         {isOpen && inputItems.length === 0 && (
-          <Box component="li" role="presentation" key="nomatch" {...neutralItemProps}>
-            <Typography>Nous ne parvenons pas à identifier le métier que vous cherchez, veuillez reformuler votre recherche</Typography>
+          <Box component="li" role="presentation" key="nomatch" sx={LIST_MESSAGE_SX}>
+            Nous ne parvenons pas à identifier le métier que vous cherchez, veuillez reformuler votre recherche
           </Box>
         )}
       </Box>
