@@ -96,7 +96,9 @@ describe("GET /emploi/:type/:id/*", () => {
     const response = await get(previewPath(job))
 
     expect.soft(response.statusCode).toBe(200)
-    expect.soft(response.body).not.toMatch(/<script>|<img|<a |onclick|alert\('xss'\)|alert\(2\)|javascript:/)
+    for (const fragment of ["<script", "<img", "<a ", "onclick", "alert('xss')", "alert(2)", "javascript:"]) {
+      expect.soft(response.body.toLowerCase()).not.toContain(fragment)
+    }
     expect.soft(response.body).toContain("&lt;img src=x onerror=alert(1)&gt;")
     expect.soft(response.body).toContain("<p>Missions : vente &amp; conseil</p><ul><li>Accueil</li></ul>lien")
     expect.soft(response.headers["content-security-policy"]).toBe("default-src 'none'; style-src 'unsafe-inline'")
