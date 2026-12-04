@@ -21,7 +21,7 @@ const SANDBOX_EXCLUDED_ROUTES = new Set(["POST /v2/_private/application", "POST 
 const ROUTE_SHORTHANDS = new Set(["get", "post", "put", "patch", "delete"])
 
 // Remplace le handler des routes exclues par le gestionnaire 404, sans modifier les controllers. La route est déclarée
-// plutôt qu'omise : GET /v3/jobs/export tomberait sinon sur GET /v3/jobs/:id et répondrait 400.
+// plutôt qu'omise : GET /v3/jobs/export tomberait sinon sur le handler de GET /v3/jobs/:id.
 function withoutExcludedRoutes(server: Server): Server {
   return new Proxy(server, {
     get(target, prop, receiver) {

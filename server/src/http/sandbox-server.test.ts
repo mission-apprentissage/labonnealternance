@@ -54,12 +54,12 @@ describe("routes enregistrées", () => {
         "GET /api/v3/jobs/:id/publishing-informations",
         "POST /api/v2/application",
         "POST /api/v2/appointment",
+        "GET /api/v2/appointment/links",
         // Exclues, déclarées avec le gestionnaire 404 (cf. SANDBOX_EXCLUDED_ROUTES)
         "POST /api/v2/_private/application",
         "POST /api/v3/jobs/:id/stats/:eventType",
         "POST /api/v3/jobs/stats/search_view",
         "GET /api/v3/jobs/export",
-        "GET /api/v2/appointment/links",
       ].toSorted()
     )
   })
@@ -118,13 +118,16 @@ describe("requêtes", () => {
     }
   })
 
-  // Un 400 avec un token valide montre que l'authentification est passée avant la validation du contenu.
-  it.each<{ method: Method; path: string }>([
+  it.each<{ method: "GET" | "POST" | "PUT"; path: string }>([
     { method: "GET", path: "/api/v3/jobs/search?romes=D864" },
     { method: "POST", path: "/api/v3/jobs" },
+    { method: "PUT", path: "/api/v3/jobs/507f1f77bcf86cd799439011" },
+    { method: "GET", path: "/api/v3/jobs/507f1f77bcf86cd799439011" },
+    { method: "GET", path: "/api/v3/jobs/507f1f77bcf86cd799439011/publishing-informations" },
     { method: "POST", path: "/api/v2/application" },
     { method: "POST", path: "/api/v2/appointment" },
-  ])("$method $path applique l'authentification de l'API Apprentissage", async ({ method, path }) => {
+    { method: "GET", path: "/api/v2/appointment/links" },
+  ])("$method $path refuse un token absent ou mal signé", async ({ method, path }) => {
     const withoutToken = await sandbox.inject({ method, path, body: {} })
     expect.soft(withoutToken.statusCode).toBe(401)
     expect.soft(withoutToken.json()).toMatchObject({ message: "Unable to parse token missing-bearer" })
@@ -132,7 +135,23 @@ describe("requêtes", () => {
     const withInvalidToken = await sandbox.inject({ method, path, body: {}, headers: { authorization: `Bearer ${invalidToken}` } })
     expect.soft(withInvalidToken.statusCode).toBe(401)
     expect.soft(withInvalidToken.json()).toMatchObject({ message: "Unable to parse token invalid-signature" })
+  })
 
+  it.each(["/api/v3/jobs/multi-partner", "/api/v4/jobs/multi-partner", "/api/v4/jobs/multi-partner/bulk"])("POST %s refuse une clé d'API absente ou inconnue", async (path) => {
+    for (const headers of [{}, { authorization: "Bearer cle-inconnue" }]) {
+      const response = await sandbox.inject({ method: "POST", path, headers, body: {} })
+      expect.soft(response.statusCode).toBe(401)
+      expect.soft(response.json()).toMatchObject({ error: "Unauthorized" })
+    }
+  })
+
+  // Un 400 avec un token valide montre que l'authentification est passée avant la validation du contenu.
+  it.each<{ method: Method; path: string }>([
+    { method: "GET", path: "/api/v3/jobs/search?romes=D864" },
+    { method: "POST", path: "/api/v3/jobs" },
+    { method: "POST", path: "/api/v2/application" },
+    { method: "POST", path: "/api/v2/appointment" },
+  ])("$method $path accepte un token valide", async ({ method, path }) => {
     const withValidToken = await sandbox.inject({ method, path, body: {}, headers: { authorization: `Bearer ${validToken}` } })
     expect.soft(withValidToken.statusCode).toBe(400)
     expect.soft(withValidToken.json()).toMatchObject({ error: "Bad Request" })
