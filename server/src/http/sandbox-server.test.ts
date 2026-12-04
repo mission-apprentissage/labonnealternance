@@ -2,6 +2,7 @@ import { getApiApprentissageTestingToken, getApiApprentissageTestingTokenFromInv
 import { useMongo } from "@tests/utils/mongo.test.utils"
 import { useServer } from "@tests/utils/server.test.utils"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import config from "@/config"
 import type { Server } from "./fastify-app"
 import { createFastifyApp } from "./fastify-app"
 import { assertSandboxEnv, bindSandbox, bindSandboxServer } from "./sandbox-server"
@@ -9,7 +10,8 @@ import { assertSandboxEnv, bindSandbox, bindSandboxServer } from "./sandbox-serv
 type Method = "GET" | "POST"
 
 const habilitations = { "applications:write": true, "appointments:write": true, "jobs:write": true }
-const validToken = await getApiApprentissageTestingToken({ email: "test@test.fr", organisation: "parcoursup", habilitations })
+// L'instance sandbox n'accepte que les tokens sandbox (cf. isTokenEnvAccepted).
+const validToken = await getApiApprentissageTestingToken({ email: "test@test.fr", organisation: "parcoursup", habilitations, env: "sandbox" })
 const invalidToken = await getApiApprentissageTestingTokenFromInvalidPrivateKey({ email: "test@test.fr", organisation: "parcoursup", habilitations })
 
 describe("assertSandboxEnv", () => {
@@ -69,13 +71,17 @@ describe("requêtes", () => {
   useMongo()
   const mainServer = useServer()
   let sandbox: Server
+  let originalEnv: typeof config.env
 
   beforeAll(async () => {
+    originalEnv = config.env
+    config.env = "sandbox"
     sandbox = await bindSandboxServer()
   })
 
   afterAll(async () => {
     await sandbox?.close()
+    config.env = originalEnv
   })
 
   // /livez plutôt que /healthcheck : setupJobProcessor pose un état global que healthcheck.test.ts initialise déjà.
