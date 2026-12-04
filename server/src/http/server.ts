@@ -67,7 +67,7 @@ export type Server = FastifyInstance<
   ZodTypeProvider
 >
 
-export async function bind(app: Server) {
+export async function registerCommonPlugins(app: Server) {
   // Premier hook onRequest (avant Sentry) : propage le logger de requête (reqId) au contexte async
   app.addHook("onRequest", (request, _reply, done) => {
     enterRequestLoggerContext(request.log)
@@ -103,6 +103,18 @@ export async function bind(app: Server) {
       origin: [...localOrigin, /\.gouv\.fr$/],
     })
   }
+}
+
+export function registerNotFoundAndErrorHandlers(app: Server) {
+  app.setNotFoundHandler((_, res) => {
+    res.status(404).send(notFound().output)
+  })
+
+  errorMiddleware(app)
+}
+
+export async function bind(app: Server) {
+  await registerCommonPlugins(app)
 
   app.register(
     (subApp, _, done) => {
@@ -177,16 +189,12 @@ export async function bind(app: Server) {
 
   initBrevoWebhooks()
 
-  app.setNotFoundHandler((_, res) => {
-    res.status(404).send(notFound().output)
-  })
-
-  errorMiddleware(app)
+  registerNotFoundAndErrorHandlers(app)
   return app
 }
 
-export const bindFastifyServer = async (): Promise<Server> => {
-  const app: Server = fastify({
+export const createFastifyApp = (): Server =>
+  fastify({
     loggerInstance: getRootLogger(),
     trustProxy: 1,
     routerOptions: {
@@ -194,5 +202,4 @@ export const bindFastifyServer = async (): Promise<Server> => {
     },
   }).withTypeProvider<ZodTypeProvider>()
 
-  return bind(app)
-}
+export const bindFastifyServer = async (): Promise<Server> => bind(createFastifyApp())

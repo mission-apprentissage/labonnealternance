@@ -10,6 +10,8 @@ import { closeMongodbConnection } from "./common/utils/mongodb-utils"
 import { notifyToSlack } from "./common/utils/slack-utils"
 import config from "./config"
 import { bindProcessorServer } from "./http/job-processor-server"
+import { assertSandboxEnv, bindSandboxServer } from "./http/sandbox-server"
+import type { Server } from "./http/server"
 import { bindFastifyServer } from "./http/server"
 import { setupJobProcessor } from "./jobs/jobs"
 import { SimpleJobDefinition, simpleJobDefinitions } from "./jobs/simple-job-definitions"
@@ -76,91 +78,64 @@ program
     }, 10_000).unref()
   })
 
+async function startHttpServer(bindServer: () => Promise<Server>, shouldStartWorker: boolean) {
+  try {
+    const signal = createProcessExitSignal()
+    const httpServer = await bindServer()
+    await httpServer.ready()
+    await httpServer.listen({ port: config.port, host: "0.0.0.0" })
+    logger.info(`Server ready and listening on port ${config.port}`)
+
+    const terminator = HttpTerminator({
+      server: httpServer.server,
+      maxWaitTimeout: 50_000,
+      logger: logger,
+    })
+
+    if (signal.aborted) {
+      await terminator.terminate()
+      return
+    }
+
+    await Promise.all([
+      new Promise<void>((resolve, reject) => {
+        signal.addEventListener("abort", async () => {
+          try {
+            await terminator.terminate()
+            logger.warn("Server shut down")
+            resolve()
+          } catch (err) {
+            reject(err)
+          }
+        })
+      }),
+      setupAndStartProcessor(signal, shouldStartWorker),
+    ])
+  } catch (err) {
+    logger.error(err)
+    captureException(err)
+    throw err
+  }
+}
+
 program
   .command("start")
   .option("--withProcessor", "Exécution du processor également")
   .description("Démarre le serveur HTTP")
-  .action(async ({ withProcessor = false }) => {
-    try {
-      const signal = createProcessExitSignal()
-      const httpServer = await bindFastifyServer()
-      await httpServer.ready()
-      await httpServer.listen({ port: config.port, host: "0.0.0.0" })
-      logger.info(`Server ready and listening on port ${config.port}`)
-
-      const terminator = HttpTerminator({
-        server: httpServer.server,
-        maxWaitTimeout: 50_000,
-        logger: logger,
-      })
-
-      if (signal.aborted) {
-        await terminator.terminate()
-        return
-      }
-
-      await Promise.all([
-        new Promise<void>((resolve, reject) => {
-          signal.addEventListener("abort", async () => {
-            try {
-              await terminator.terminate()
-              logger.warn("Server shut down")
-              resolve()
-            } catch (err) {
-              reject(err)
-            }
-          })
-        }),
-        setupAndStartProcessor(signal, withProcessor),
-      ])
-    } catch (err) {
-      logger.error(err)
-      captureException(err)
-      throw err
-    }
-  })
+  .action(async ({ withProcessor = false }) => startHttpServer(bindFastifyServer, withProcessor))
 
 program
   .command("job_processor:start")
   .description("Run job processor")
+  .action(async () => startHttpServer(bindProcessorServer, true))
+
+program
+  .command("sandbox:start")
+  .description("Démarre le serveur HTTP sandbox (LBA_ENV=sandbox requis)")
   .action(async () => {
-    try {
-      const signal = createProcessExitSignal()
-      const httpServer = await bindProcessorServer()
-      await httpServer.ready()
-      await httpServer.listen({ port: config.port, host: "0.0.0.0" })
-      logger.info(`Server ready and listening on port ${config.port}`)
-
-      const terminator = HttpTerminator({
-        server: httpServer.server,
-        maxWaitTimeout: 50_000,
-        logger: logger,
-      })
-
-      if (signal.aborted) {
-        await terminator.terminate()
-        return
-      }
-
-      await Promise.all([
-        new Promise<void>((resolve, reject) => {
-          signal.addEventListener("abort", async () => {
-            try {
-              await terminator.terminate()
-              logger.warn("Server shut down")
-              resolve()
-            } catch (err) {
-              reject(err)
-            }
-          })
-        }),
-        setupAndStartProcessor(signal, true),
-      ])
-    } catch (err) {
-      logger.error(err)
-      captureException(err)
-      throw err
-    }
+    assertSandboxEnv()
+    // Processor initialisé sans worker, comme pour start : le healthcheck en dépend.
+    await startHttpServer(bindSandboxServer, false)
   })
 
 function createJobAction(name) {
