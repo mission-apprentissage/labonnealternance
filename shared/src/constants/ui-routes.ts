@@ -101,6 +101,7 @@ export const UI_ROUTE_PATTERNS = [
   "/faq",
   "/formation/:id/:intitule-formation",
   "/formulaire-intention",
+  "/grille-accessibilite",
   "/guide-alternant",
   "/guide-alternant/a-propos-des-formations",
   "/guide-alternant/comment-signer-un-contrat-en-alternance",
