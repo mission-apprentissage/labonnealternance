@@ -110,8 +110,10 @@ function sendHtml(reply: FastifyReply, statusCode: number, html: string) {
 }
 
 // L'offre en base l'emporte sur une mise à jour plus récente, en traitement ou refusée.
-async function handleJobPreview(request: FastifyRequest, reply: FastifyReply) {
-  const { type, id } = request.params as { type: string; id: string }
+type JobPreviewRoute = { Params: { type: string; id: string } }
+
+async function handleJobPreview(request: FastifyRequest<JobPreviewRoute>, reply: FastifyReply) {
+  const { type, id } = request.params
 
   if (type !== LBA_ITEM_TYPE.OFFRES_EMPLOI_PARTENAIRES) {
     return sendHtml(reply, 404, renderNotFound(`L'aperçu sandbox ne couvre que les offres de type ${LBA_ITEM_TYPE.OFFRES_EMPLOI_PARTENAIRES}, pas ${type}.`))
@@ -136,6 +138,6 @@ async function handleJobPreview(request: FastifyRequest, reply: FastifyReply) {
 
 export function jobPreviewRoutes(server: Server) {
   for (const url of JOB_PREVIEW_ROUTES) {
-    server.get(url, handleJobPreview)
+    server.get<JobPreviewRoute>(url, handleJobPreview)
   }
 }

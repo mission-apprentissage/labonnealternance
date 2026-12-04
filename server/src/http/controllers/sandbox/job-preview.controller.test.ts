@@ -36,6 +36,7 @@ describe("GET /emploi/:type/:id/*", () => {
     expect.soft(response.headers["content-type"]).toBe("text/html; charset=utf-8")
     expect.soft(response.headers["x-robots-tag"]).toBe("noindex, nofollow")
     expect.soft(response.headers["cache-control"]).toBe("no-store")
+    expect.soft(response.headers["content-security-policy"]).toBe("default-src 'none'; style-src 'unsafe-inline'")
     expect.soft(response.body).toContain("Environnement sandbox — données de test")
   }
 
@@ -204,25 +205,12 @@ describe("GET /emploi/:type/:id/*", () => {
     expect.soft(response.body).not.toContain(job.offer_title)
   })
 
-  // Même réponse que GET /v3/jobs/:id/publishing-informations, qui lit le computed d'une offre en modération.
-  it("affiche « en cours de traitement » pour une offre en modération dont une mise à jour est en traitement", async () => {
-    const job = generateJobsPartnersOfferPrivate({ partner_label: "Un partenaire API", offer_status: JOB_STATUS_ENGLISH.EN_MODERATION })
-    const computed = generateComputedJobsPartnersFixture({ _id: job._id, partner_label: "Un partenaire API", business_error: null, updated_at: new Date("2030-01-01") })
-    await getDbCollection("jobs_partners").insertOne(job)
-    await getDbCollection("computed_jobs_partners").insertOne(computed)
-
-    const response = await get(previewPath(job))
-
-    expect.soft(response.statusCode).toBe(200)
-    expect.soft(response.body).toContain("Offre en cours de traitement")
-    expect.soft(response.body).not.toContain(job.offer_title)
-  })
-
-  it("répond 404 pour une offre en modération", async () => {
-    const job = generateJobsPartnersOfferPrivate({ partner_label: "Un partenaire API", offer_status: JOB_STATUS_ENGLISH.EN_MODERATION })
+  // La modération ne porte que sur les offres LBA (formulaire.service).
+  it("répond 404 pour une offre en modération appelée sous le type partenaire", async () => {
+    const job = generateJobsPartnersOfferPrivate({ partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA, offer_status: JOB_STATUS_ENGLISH.EN_MODERATION })
     await getDbCollection("jobs_partners").insertOne(job)
 
-    const response = await get(previewPath(job))
+    const response = await get(`/emploi/${LBA_ITEM_TYPE.OFFRES_EMPLOI_PARTENAIRES}/${job._id}/offre`)
 
     expect.soft(response.statusCode).toBe(404)
     expect.soft(response.body).not.toContain(job.offer_title)
