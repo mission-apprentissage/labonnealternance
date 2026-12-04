@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server"
+import { JOB_STATUS } from "shared"
+import { RECRUITER_STATUS } from "shared/constants/index"
 import { describe, expect, it, vi } from "vitest"
-import { CandidaturesCell, DiffusionEndCell, getDiffusionEnd } from "./OffresTabs"
+import { CandidaturesCell, DiffusionEndCell, displayJobStatus, getDiffusionEnd } from "./OffresTabs"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("@/context/UserContext", () => ({ useAuth: () => ({ user: { type: "ENTREPRISE" } }) }))
@@ -74,5 +76,30 @@ describe("DiffusionEndCell", () => {
     expect(html).toContain("25/11/2026")
     expect(html).toContain("Clôture manuelle")
     expect(html).not.toContain("2999")
+  })
+})
+
+describe("displayJobStatus", () => {
+  const recruiter = { status: RECRUITER_STATUS.ACTIF }
+  const closure = { reason: "cancelled" as const, date: "2026-11-25T09:30:00.000Z" }
+  const render = (job: Parameters<typeof displayJobStatus>[0]) => renderToStaticMarkup(displayJobStatus(job, recruiter))
+
+  it("affiche « Clôturée » pour une offre annulée avant son expiration", () => {
+    const html = render({ job_status: JOB_STATUS.ANNULEE, job_expiration_date: "2999-01-15T00:00:00.000Z", job_closure: closure })
+
+    expect(html).toContain("Clôturée")
+    expect(html).not.toContain("EXPIREE")
+  })
+
+  it("garde « EXPIREE » pour une offre annulée après son expiration", () => {
+    const html = render({ job_status: JOB_STATUS.ANNULEE, job_expiration_date: "2026-11-20T00:00:00.000Z", job_closure: closure })
+
+    expect(html).toContain("EXPIREE")
+  })
+
+  it("garde le statut pourvue d'une offre pourvue avant son expiration", () => {
+    const html = render({ job_status: JOB_STATUS.POURVUE, job_expiration_date: "2999-01-15T00:00:00.000Z", job_closure: { ...closure, reason: "filled" } })
+
+    expect(html).toContain(JOB_STATUS.POURVUE)
   })
 })

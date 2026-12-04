@@ -26,7 +26,8 @@ import { ConformityWithAgentNote } from "./moderation/AgentNote"
 import { awaitsModerationDecision } from "./moderation/moderation.types"
 import { OffresTabsMenu } from "./OffresTabsMenu"
 
-const displayJobStatus = (status: JOB_STATUS, recruiter: IRecruiterJson) => {
+export const displayJobStatus = (job: Pick<LocalJob, "job_status" | "job_expiration_date" | "job_closure">, recruiter: Pick<IRecruiterJson, "status">) => {
+  const status = job.job_status
   if (status === JOB_STATUS.POURVUE) {
     return (
       <Badge variant="active" textTransform="uppercase">
@@ -35,9 +36,10 @@ const displayJobStatus = (status: JOB_STATUS, recruiter: IRecruiterJson) => {
     )
   }
   if (status === JOB_STATUS.ANNULEE) {
+    // Le statut annulée couvre aussi l'expiration automatique : seule une clôture antérieure à l'expiration est manuelle (cf. getDiffusionEnd).
     return (
       <Badge variant="inactive" textTransform="uppercase">
-        EXPIREE
+        {getDiffusionEnd(job).mention === "Clôture manuelle" ? "Clôturée" : "EXPIREE"}
       </Badge>
     )
   }
@@ -277,7 +279,7 @@ export const OffresTabs = ({
       Header: "Statut",
       id: "job_status",
       sortType: (a, b) => sortReactTableDate(a.original.job_status, b.original.job_status),
-      accessor: ({ job_status }) => displayJobStatus(job_status, recruiter),
+      accessor: (job: LocalJob) => displayJobStatus(job, recruiter),
       width: "110",
     },
     {
