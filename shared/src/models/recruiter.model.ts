@@ -7,7 +7,7 @@ import { z } from "../helpers/zod-with-open-api.js"
 
 import { ZPointGeometry } from "./address.model.js"
 import { zObjectId } from "./common.js"
-import { ZJob } from "./job.model.js"
+import { ZJob, ZJobClosure } from "./job.model.js"
 import { ZReferentielRome } from "./rome.model.js"
 
 const allRecruiterStatus = Object.values(RECRUITER_STATUS)
@@ -69,10 +69,7 @@ export const ZRecruiterWithRomeDetailAndApplicationCount = ZRecruiter.omit({ job
     ZJob.extend({
       candidatures: z.number(),
       candidatures_en_attente: z.number().describe("Candidatures sans intention exprimée par le recruteur"),
-      job_closure: z
-        .object({ reason: z.enum(["filled", "cancelled"]), date: z.date() })
-        .nullable()
-        .describe("Clôture de l'offre (pourvue ou annulée), point de départ de la consultation des candidatures"),
+      job_closure: ZJobClosure,
       rome_detail: ZReferentielRome.nullish(),
     })
   ),
