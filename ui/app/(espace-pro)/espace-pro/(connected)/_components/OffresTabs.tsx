@@ -113,7 +113,7 @@ export const DiffusionEndCell = ({ job }: { job: Pick<LocalJob, "job_expiration_
   const { date, kind } = getDiffusionEnd(job)
   return (
     <>
-      {dayjs(date).format("DD/MM/YYYY")}
+      {date ? dayjs(date).format("DD/MM/YYYY") : "-"}
       <Box component="span" className={fr.cx("fr-text--xs")} sx={{ display: "block", mb: 0, color: fr.colors.decisions.text.mention.grey.default }}>
         {DIFFUSION_END_MENTIONS[kind]}
       </Box>
