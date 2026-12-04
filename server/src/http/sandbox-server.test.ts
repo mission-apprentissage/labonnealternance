@@ -2,9 +2,9 @@ import { getApiApprentissageTestingToken, getApiApprentissageTestingTokenFromInv
 import { useMongo } from "@tests/utils/mongo.test.utils"
 import { useServer } from "@tests/utils/server.test.utils"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import type { Server } from "./fastify-app"
+import { createFastifyApp } from "./fastify-app"
 import { assertSandboxEnv, bindSandbox, bindSandboxServer } from "./sandbox-server"
-import type { Server } from "./server"
-import { createFastifyApp } from "./server"
 
 type Method = "GET" | "POST"
 

@@ -6,8 +6,8 @@ import { coreRoutes } from "./controllers/core.controller"
 import applicationRouteV2 from "./controllers/v2/application.controller.v2"
 import appointmentRequestRouteV2 from "./controllers/v2/appointment.controller.v2"
 import { jobsApiV3Routes } from "./controllers/v3/jobs/jobs.controller.v3"
-import type { Server } from "./server"
-import { createFastifyApp, registerCommonPlugins, registerNotFoundAndErrorHandlers } from "./server"
+import type { Server } from "./fastify-app"
+import { createFastifyApp, registerCommonPlugins, registerNotFoundAndErrorHandlers } from "./fastify-app"
 
 export function assertSandboxEnv(env: string = config.env) {
   if (env !== "sandbox") {
