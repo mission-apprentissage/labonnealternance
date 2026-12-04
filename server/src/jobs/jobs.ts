@@ -1,3 +1,4 @@
+import type { CronDef } from "job-processor"
 import { addJob, initJobProcessor } from "job-processor"
 import { ObjectId } from "mongodb"
 import { SCHEDULED_REPLY_CRON_INTERVAL_MINUTES } from "shared/constants/application"
@@ -88,13 +89,27 @@ import { updateBrevoBlockedEmails } from "./update-brevo-blocked-emails/update-b
 import { controlApplications } from "./verifications/control-applications"
 import { controlAppointments } from "./verifications/control-appointments"
 
-export async function setupJobProcessor() {
-  logger.info("Setup job processor")
-  return initJobProcessor({
-    workerTags: config.worker === "runner-1" ? ["main"] : ["slave"],
-    db: getDatabase(),
-    logger: getLoggerWithContext("script"),
-    crons: ["local", "preview", "pentest"].includes(config.env)
+// Instance sandbox (#6070) : seuls les crons qui font vivre les offres et candidatures déposées par API.
+const SANDBOX_CRONS: ReadonlySet<string> = new Set([
+  "Traitement complet des jobs_partners par API",
+  "Expiration des offres jobs_partners",
+  "Clôture des offres jobs_partners au seuil de candidatures",
+  "Scan et envoi des candidatures",
+  "Ramasse des batchs Mistral classification jobs_partners",
+])
+
+const restrictToSandbox = (crons: Record<string, CronDef>): Record<string, CronDef> =>
+  config.env === "sandbox" ? Object.fromEntries(Object.entries(crons).filter(([name]) => SANDBOX_CRONS.has(name))) : crons
+
+// Une seule réplique en sandbox : elle prend les crons des deux tags.
+export const getWorkerTags = (): string[] => {
+  if (config.env === "sandbox") return ["main", "slave"]
+  return config.worker === "runner-1" ? ["main"] : ["slave"]
+}
+
+export function buildCrons(): Record<string, CronDef> {
+  return restrictToSandbox(
+    ["local", "preview", "pentest"].includes(config.env)
       ? {}
       : {
           ...(config.env === "recette" ? {} : importers),
@@ -499,7 +514,17 @@ export async function setupJobProcessor() {
             cron_string: "30 5 * * TUE",
             handler: async () => importReferentielRomeNaf(),
           },
-        },
+        }
+  )
+}
+
+export async function setupJobProcessor() {
+  logger.info("Setup job processor")
+  return initJobProcessor({
+    workerTags: getWorkerTags(),
+    db: getDatabase(),
+    logger: getLoggerWithContext("script"),
+    crons: buildCrons(),
     jobs: {
       "indexes:recreate": {
         handler: async (job) => {

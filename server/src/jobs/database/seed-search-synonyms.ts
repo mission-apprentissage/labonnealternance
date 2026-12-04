@@ -3,9 +3,13 @@ import { ObjectId } from "mongodb"
 import path from "path"
 
 import { logger } from "@/common/logger"
-import { getDbCollection } from "@/common/utils/mongodb-utils"
+import { getDbCollection, isSearchDisabled } from "@/common/utils/mongodb-utils"
 
 export const seedSearchSynonyms = async () => {
+  if (isSearchDisabled()) {
+    logger.info("seedSearchSynonyms : ignoré en sandbox")
+    return
+  }
   const configPath = path.resolve(process.cwd(), "../docs/mongodb/search-synonyms.json")
   const synonymGroups = JSON.parse(fs.readFileSync(configPath, "utf-8")) as Array<{ mappingType: "equivalent"; synonyms: string[] }>
 

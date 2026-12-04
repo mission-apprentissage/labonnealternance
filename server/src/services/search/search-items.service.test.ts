@@ -11,12 +11,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import { notifyToSlack } from "@/common/utils/slack-utils"
+import config from "@/config"
 
 import {
   controlSearchItemsDrift,
   dedupeRepeatedTitle,
   removeJobPartnersFromSearchItems,
   resetSearchItemBuildContextCache,
+  syncJobPartnersToSearchItemsInChunks,
   syncSearchItemsDelta,
   upsertJobPartnersToSearchItems,
 } from "./search-items.service"
@@ -437,5 +439,39 @@ describe("searchItems.service — une collection par mode (#5389)", () => {
 
     expect(result.drift).toBe(true)
     expect(vi.mocked(notifyToSlack).mock.calls[0][0].message).toContain("offres : 0 indexés vs 501 attendus")
+  })
+})
+
+describe("syncJobPartnersToSearchItemsInChunks en sandbox", () => {
+  useMongo()
+
+  const originalEnv = config.env
+
+  beforeEach(async () => {
+    resetSearchItemBuildContextCache()
+    await getDbCollection("jobs_partners").deleteMany({})
+    return () => {
+      config.env = originalEnv
+    }
+  })
+
+  it("indexe une offre ACTIVE hors sandbox", async () => {
+    const job = generateJobsPartnersOfferPrivate({})
+    await getDbCollection("jobs_partners").insertOne(job)
+
+    expect(await syncJobPartnersToSearchItemsInChunks([job._id])).toEqual({ upserted: 1, removed: 0 })
+    expect(await countIndexed(job._id)).toBe(1)
+  })
+
+  it("n'écrit rien dans les corpus de recherche en sandbox", async () => {
+    config.env = "sandbox"
+    const job = generateJobsPartnersOfferPrivate({})
+    const indexed = generateJobsPartnersOfferPrivate({ offer_status: JOB_STATUS_ENGLISH.ANNULEE })
+    await getDbCollection("jobs_partners").insertMany([job, indexed])
+    await getDbCollection("search_jobs").insertOne(generateSearchItemFixture({ _id: indexed._id }))
+
+    expect(await syncJobPartnersToSearchItemsInChunks([job._id, indexed._id])).toEqual({ upserted: 0, removed: 0 })
+    expect(await countIndexed(job._id)).toBe(0)
+    expect(await countIndexed(indexed._id)).toBe(1)
   })
 })

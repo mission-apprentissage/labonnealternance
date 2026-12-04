@@ -6,7 +6,7 @@ import { JOB_STATUS_ENGLISH } from "shared"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 
 import { logger } from "@/common/logger"
-import { getDbCollection } from "@/common/utils/mongodb-utils"
+import { getDbCollection, isSearchDisabled } from "@/common/utils/mongodb-utils"
 import { sentryCaptureException, withoutChildSpans } from "@/common/utils/sentry-utils"
 import { limitStream } from "@/common/utils/stream-utils"
 import type { IJobPartnerForSearchItem } from "@/services/search/search-items.service"
@@ -200,4 +200,10 @@ const reconcileSearchItems = async () => {
  *
  * Un updateOne par item sur tout le corpus, cf. withoutChildSpans.
  */
-export const fillSearchItemsCollection = () => withoutChildSpans(reconcileSearchItems)
+export const fillSearchItemsCollection = async () => {
+  if (isSearchDisabled()) {
+    logger.info("fillSearchItemsCollection : ignoré en sandbox")
+    return
+  }
+  await withoutChildSpans(reconcileSearchItems)
+}

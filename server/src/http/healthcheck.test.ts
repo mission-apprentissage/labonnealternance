@@ -21,4 +21,16 @@ describe("healthcheckRoutes", () => {
       mongo: true,
     })
   })
+
+  it("répond en sandbox, environnement compris dans le schéma de réponse", async () => {
+    const originalEnv = config.env
+    config.env = "sandbox"
+    try {
+      const response = await httpClient().inject({ method: "GET", path: "/api/healthcheck" })
+      expect.soft(response.statusCode).toEqual(200)
+      expect.soft(JSON.parse(response.body)).toMatchObject({ env: "sandbox" })
+    } finally {
+      config.env = originalEnv
+    }
+  })
 })

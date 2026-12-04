@@ -113,6 +113,8 @@ Les facettes (`$searchMeta`) comptent les documents (pas de score) → le boosti
 
 Déclenché par le job `recreateIndexes` (après `createIndexes` + `seedSearchSynonyms`).
 
+En sandbox (`LBA_ENV=sandbox`, cf. `isSearchDisabled`), la base n'a ni index de recherche, ni synonymes, ni corpus. `createSearchIndexes` et `seedSearchSynonyms` ne font rien, quel que soit le chemin (`recreateIndexes`, migrations). `syncJobPartnersToSearchItemsInChunks` (sync incrémentale, indexation de fin de `processJobPartnersForApi`) et `fillSearchItemsCollection` n'écrivent rien dans les corpus.
+
 ---
 
 ## 6. Autocomplétion (Phase 3 — branche `feat/lba-3249-search-autocomplete`)

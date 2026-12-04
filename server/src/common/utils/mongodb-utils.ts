@@ -203,7 +203,15 @@ export const createIndexes = async () => {
  * via le driver Node — fonctionne depuis le conteneur server (pas besoin de mongosh/docker).
  * mongod route les commandes searchIndex vers mongot (searchIndexManagementHostAndPort).
  */
+// Pas de recherche en sandbox (#6070) : ni index, ni synonymes, ni corpus. Le serveur sandbox (#6072)
+// n'expose pas les routes en $search.
+export const isSearchDisabled = () => config.env === "sandbox"
+
 export const createSearchIndexes = async () => {
+  if (isSearchDisabled()) {
+    logger.info("createSearchIndexes : ignoré en sandbox")
+    return
+  }
   for (const descriptor of modelDescriptors) {
     const searchIndexes = (descriptor as IModelDescriptor).searchIndexes
     if (!searchIndexes?.length) continue

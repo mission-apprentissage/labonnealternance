@@ -9,7 +9,7 @@ import type { ISearchItem } from "shared/models/search-corpus.model"
 import { isGeiqEntreprise } from "shared/services/is-geiq-entreprise"
 import { getJobCompanyDisplayName, getWorkplaceDisplayName } from "shared/utils/company-display-name"
 import { logger } from "@/common/logger"
-import { getDbCollection } from "@/common/utils/mongodb-utils"
+import { getDbCollection, isSearchDisabled } from "@/common/utils/mongodb-utils"
 import { sentryCaptureException } from "@/common/utils/sentry-utils"
 import { notifyToSlack } from "@/common/utils/slack-utils"
 import { sanitizeTextField, sanitizeToPlainText } from "@/common/utils/string-utils"
@@ -649,6 +649,9 @@ const DELTA_CHUNK_SIZE = 500
  * complète, garde le chargement frais.
  */
 export const syncJobPartnersToSearchItemsInChunks = async (ids: ObjectId[]): Promise<{ upserted: number; removed: number }> => {
+  // Corpus absent en sandbox (cf. isSearchDisabled), comme pour la reconstruction fillSearchItemsCollection.
+  if (isSearchDisabled()) return { upserted: 0, removed: 0 }
+
   const ctx = ids.length ? await getSearchItemBuildContext() : undefined
 
   let upserted = 0
