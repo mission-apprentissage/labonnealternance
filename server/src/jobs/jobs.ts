@@ -79,6 +79,7 @@ import { OPCO_REMINDER_JOB_NAME, opcoReminderJob } from "./recruiters/opco-remin
 import { recruiterOfferExpirationReminderJob } from "./recruiters/recruiter-offer-expiration-reminder-job"
 import { resetApiKey } from "./recruiters/reset-api-key"
 import { updateSiretInfosInError } from "./recruiters/update-siret-infos-in-error-job"
+import { copyReferentielsToSandbox } from "./sandbox/copy-referentiels-to-sandbox"
 import { analyzeSearchQueries, rollbackSearchSuggestions } from "./search/analyze-search-queries"
 import { fillSearchItemsCollection } from "./search/generate-search-items-collection"
 import { pingGoogleIndexing } from "./seo/ping-google-indexing"
@@ -315,6 +316,13 @@ export function buildCrons(): Record<string, CronDef> {
           "Synchronise les dates des etablissements eligible à la prise de rendez-vous": {
             cron_string: "0 5 * * *",
             handler: syncEtablissementDates,
+            tag: "main",
+          },
+          // Après la chaîne nocturne RDV (catalogue, ETFA, établissements). Production seule : la base sandbox (#6070)
+          // est sur le cluster de prod.
+          "Copie des référentiels vers la base sandbox": {
+            cron_string: "30 6 * * *",
+            handler: config.env === "production" ? async () => copyReferentielsToSandbox() : async () => Promise.resolve(0),
             tag: "main",
           },
           "Envoi des offres à France Travail": {
