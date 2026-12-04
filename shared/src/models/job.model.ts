@@ -242,10 +242,6 @@ export const ZJobClosure = z
   .nullable()
   .describe("Clôture de l'offre (pourvue ou annulée), point de départ de la consultation des candidatures")
 
-/** Offre accompagnée de sa clôture, pour les tableaux d'offres de l'espace pro (#6081). */
-export const ZJobWithClosure = ZJob.extend({ job_closure: ZJobClosure })
-export type IJobWithClosure = z.output<typeof ZJobWithClosure>
-
 export const ZJobWithRomeDetail = ZJob.extend({
   rome_detail: ZReferentielRomeForJob.nullish(),
 }).strict()

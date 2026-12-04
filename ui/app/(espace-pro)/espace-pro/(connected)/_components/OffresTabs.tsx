@@ -11,6 +11,7 @@ import type { IJobJson, IRecruiterJson, JOB_START_TYPE } from "shared"
 import { JOB_STATUS } from "shared"
 import { AUTHTYPE, RECRUITER_STATUS } from "shared/constants/index"
 import { getApplicationsConsultation, type IOfferClosure } from "shared/utils/applications-consultation"
+import { isOfferExpired } from "shared/utils/offer-expiration"
 import Badge from "@/app/(espace-pro)/_components/Badge"
 import Table from "@/app/(espace-pro)/_components/Table"
 import { OffreProlongationModal } from "@/app/(espace-pro)/espace-pro/(connected)/_components/OffreProlongationModal"
@@ -36,10 +37,10 @@ export const displayJobStatus = (job: Pick<LocalJob, "job_status" | "job_expirat
     )
   }
   if (status === JOB_STATUS.ANNULEE) {
-    // Le statut annulée couvre aussi l'expiration automatique : seule une clôture antérieure à l'expiration est manuelle (cf. getDiffusionEnd).
+    // Le statut annulée couvre aussi l'expiration automatique, cf. getDiffusionEnd.
     return (
       <Badge variant="inactive" textTransform="uppercase">
-        {getDiffusionEnd(job).mention === "Clôture manuelle" ? "Clôturée" : "EXPIREE"}
+        {getDiffusionEnd(job).kind === "manual" ? "Clôturée" : "EXPIREE"}
       </Badge>
     )
   }
@@ -88,24 +89,33 @@ type LocalJob = Omit<IJobJson, "_id"> & {
 const getJobTitle = ({ offer_title_custom, rome_appellation_label, rome_label }: Pick<LocalJob, "offer_title_custom" | "rome_appellation_label" | "rome_label">) =>
   offer_title_custom ?? rome_appellation_label ?? rome_label
 
-type DiffusionEnd = { date: Date | string | null | undefined; mention: "Expiration prévue" | "Clôture manuelle" | "Expiration automatique" }
+type DiffusionEnd = { kind: "planned" | "manual" | "expired"; date: Date | null }
 
-/** Fin de diffusion affichée et triée : la clôture ou l'expiration effective de l'offre, à défaut son expiration prévue (#6081). */
+const DIFFUSION_END_MENTIONS: Record<DiffusionEnd["kind"], string> = {
+  planned: "Expiration prévue",
+  manual: "Clôture manuelle",
+  expired: "Expiration automatique",
+}
+
+/**
+ * Fin de diffusion affichée et triée (#6081). Une clôture n'est manuelle que si elle précède la date d'expiration :
+ * le cron d'expiration annule lui aussi l'offre, sans attendre le délai de grâce d'isOfferExpired.
+ */
 export const getDiffusionEnd = (job: Pick<LocalJob, "job_expiration_date" | "job_closure">, now: Date = new Date()): DiffusionEnd => {
-  const consultation = getApplicationsConsultation({ expiration: job.job_expiration_date, closure: job.job_closure ?? null }, now)
-  if (consultation.status !== "offer_open") {
-    return { date: consultation.end.date, mention: consultation.end.reason === "expired" ? "Expiration automatique" : "Clôture manuelle" }
-  }
-  return { date: job.job_expiration_date, mention: "Expiration prévue" }
+  const expiration = job.job_expiration_date ? new Date(job.job_expiration_date) : null
+  const closure = job.job_closure ? new Date(job.job_closure.date) : null
+  if (closure && (!expiration || closure < expiration)) return { kind: "manual", date: closure }
+  if (closure || isOfferExpired(expiration, now)) return { kind: "expired", date: expiration }
+  return { kind: "planned", date: expiration }
 }
 
 export const DiffusionEndCell = ({ job }: { job: Pick<LocalJob, "job_expiration_date" | "job_closure"> }) => {
-  const { date, mention } = getDiffusionEnd(job)
+  const { date, kind } = getDiffusionEnd(job)
   return (
     <>
       {dayjs(date).format("DD/MM/YYYY")}
       <Box component="span" className={fr.cx("fr-text--xs")} sx={{ display: "block", mb: 0, color: fr.colors.decisions.text.mention.grey.default }}>
-        {mention}
+        {DIFFUSION_END_MENTIONS[kind]}
       </Box>
     </>
   )

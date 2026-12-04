@@ -4,7 +4,7 @@ import { ObjectId } from "mongodb"
 import { BusinessErrorCodes } from "shared/constants/error-codes"
 import { ENTREPRISE } from "shared/constants/index"
 import { CFA, OPCOS_LABEL } from "shared/constants/recruteur"
-import type { IJobWithClosure } from "shared/index"
+import type { IJob } from "shared/index"
 import { getUserStatus, parseEnum, parseEnumOrError, zRoutes } from "shared/index"
 import type { ICFA } from "shared/models/cfa.model"
 import type { ComputedUserAccess } from "shared/models/computed-user-access.model"
@@ -19,7 +19,7 @@ import { getDbCollection } from "@/common/utils/mongodb-utils"
 import type { Server } from "@/http/server"
 import { getUserFromRequest } from "@/security/authentication.service"
 import { buildEstablishmentId } from "@/services/etablissement.service"
-import { getJobsWithClosure } from "@/services/formulaire.service"
+import { getFormulaireWithRomeDetail } from "@/services/formulaire.service"
 import { updateEntrepriseHandiEngagement } from "@/services/organization.service"
 import { activateUserRole, deactivateUserRole, entrepriseIsNotMyOpco, getGrantedRoles, getOrganizationFromRole, roleToUserType } from "@/services/role-management.service"
 import { getSameSiretAccounts } from "@/services/same-siret-accounts.service"
@@ -271,7 +271,7 @@ export default (server: Server) => {
         }
       }
 
-      let jobs: IJobWithClosure[] = []
+      let jobs: IJob[] = []
 
       const opcoOrAdminRole = await getDbCollection("rolemanagements").findOne({
         user_id: requestUser._id,
@@ -291,7 +291,7 @@ export default (server: Server) => {
           filter.workplace_opco = opco
         }
         const establishment_id = buildEstablishmentId(user._id, organization.siret)
-        const recruiter = await getJobsWithClosure({ establishment_id })
+        const recruiter = await getFormulaireWithRomeDetail({ establishment_id })
         if (recruiter && (opco === null || recruiter.opco === opco)) {
           jobs = recruiter.jobs
         } else {

@@ -8,7 +8,6 @@ import type {
   IDelegation,
   IJob,
   IJobCreate,
-  IJobWithClosure,
   IJobWithRomeDetail,
   IRecruiter,
   IRecruiterWithRomeDetailAndApplicationCount,
@@ -525,9 +524,9 @@ export const getJobWithRomeDetail = async (id: string): Promise<IJobWithRomeDeta
   return jobOpt
 }
 
-const getFormulaireWithCleanRomeDetail = async ({ establishment_id, keepJobClosure }: { establishment_id: string; keepJobClosure: boolean }) => {
+export const getFormulaireWithRomeDetail = async ({ establishment_id }: { establishment_id: string }): Promise<IRecruiter | null> => {
   const { userId, siret } = establishmentIdToUserIdAndSiret(establishment_id)
-  const recruiter = await getRecruiterFromJobsPartnerFilter({ userId, siret, addApplicationCounts: false, keepJobClosure })
+  const recruiter = await getRecruiterFromJobsPartnerFilter({ userId, siret, addApplicationCounts: false })
   recruiter?.jobs.forEach((job) => {
     if (!job.rome_detail) return
     // @ts-expect-error
@@ -536,15 +535,6 @@ const getFormulaireWithCleanRomeDetail = async ({ establishment_id, keepJobClosu
     delete job.rome_detail._id
   })
   return recruiter
-}
-
-export const getFormulaireWithRomeDetail = async ({ establishment_id }: { establishment_id: string }): Promise<IRecruiter | null> =>
-  getFormulaireWithCleanRomeDetail({ establishment_id, keepJobClosure: false })
-
-/** Offres d'un établissement avec leur clôture, pour le tableau des offres des vues admin et OPCO (#6081). */
-export const getJobsWithClosure = async ({ establishment_id }: { establishment_id: string }): Promise<{ opco: IRecruiter["opco"]; jobs: IJobWithClosure[] } | null> => {
-  const recruiter = await getFormulaireWithCleanRomeDetail({ establishment_id, keepJobClosure: true })
-  return recruiter && { opco: recruiter.opco, jobs: recruiter.jobs }
 }
 
 export const getFormulaireWithRomeDetailAndApplicationCount = async ({
@@ -691,13 +681,11 @@ const getRecruiterFromJobsPartnerFilter = async ({
   siret,
   filter,
   addApplicationCounts = false,
-  keepJobClosure = addApplicationCounts,
 }: {
   userId: ObjectId
   siret: string
   filter?: Filter<IJobsPartnersOfferPrivate>
   addApplicationCounts?: boolean
-  keepJobClosure?: boolean
 }): Promise<IRecruiterWithRomeDetailAndApplicationCount | null> => {
   const jobsWithRomeDetail = (await getDbCollection("jobs_partners")
     .aggregate([
@@ -750,10 +738,6 @@ const getRecruiterFromJobsPartnerFilter = async ({
       delete job.candidatures
       // @ts-expect-error
       delete job.candidatures_en_attente
-    })
-  }
-  if (!keepJobClosure) {
-    recruiter.jobs.forEach((job) => {
       // @ts-expect-error
       delete job.job_closure
     })
