@@ -1,3 +1,4 @@
+import type { FastifyReply, FastifyRequest } from "fastify"
 import type { ZodTypeProvider } from "fastify-type-provider-zod"
 
 import config from "@/config"
@@ -14,7 +15,31 @@ export function assertSandboxEnv(env: string = config.env) {
   }
 }
 
-// Controllers de l'API Apprentissage, entiers : ils embarquent aussi des routes du front (/v2/_private/application, stats v3).
+// Routes du front LBA (candidature, compteurs) ou sans données en sandbox (export S3), embarquées par les controllers exposés.
+const SANDBOX_EXCLUDED_ROUTES = new Set(["POST /v2/_private/application", "POST /v3/jobs/:id/stats/:eventType", "POST /v3/jobs/stats/search_view", "GET /v3/jobs/export"])
+
+const ROUTE_SHORTHANDS = new Set(["get", "post", "put", "patch", "delete"])
+
+// Remplace le handler des routes exclues par le gestionnaire 404, sans modifier les controllers. La route est déclarée
+// plutôt qu'omise : GET /v3/jobs/export tomberait sinon sur GET /v3/jobs/:id et répondrait 400.
+function withoutExcludedRoutes(server: Server): Server {
+  return new Proxy(server, {
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, receiver)
+      if (typeof value !== "function") {
+        return value
+      }
+      if (typeof prop === "string" && ROUTE_SHORTHANDS.has(prop)) {
+        return (path: string, ...rest: unknown[]) =>
+          SANDBOX_EXCLUDED_ROUTES.has(`${prop.toUpperCase()} ${path}`)
+            ? value.call(target, path, async (_req: FastifyRequest, reply: FastifyReply) => reply.callNotFound())
+            : value.call(target, path, ...rest)
+      }
+      return value.bind(target)
+    },
+  })
+}
+
 // Pas d'index de recherche en sandbox, donc ni /v1/search ni /v3/search (#6071).
 export async function bindSandbox(app: Server) {
   await registerCommonPlugins(app)
@@ -22,10 +47,11 @@ export async function bindSandbox(app: Server) {
   app.register(
     (subApp, _, done) => {
       const typedSubApp = subApp.withTypeProvider<ZodTypeProvider>()
+      const apiApprentissageApp = withoutExcludedRoutes(typedSubApp)
       coreRoutes(typedSubApp)
-      jobsApiV3Routes(typedSubApp)
-      applicationRouteV2(typedSubApp)
-      appointmentRequestRouteV2(typedSubApp)
+      jobsApiV3Routes(apiApprentissageApp)
+      applicationRouteV2(apiApprentissageApp)
+      appointmentRequestRouteV2(apiApprentissageApp)
 
       // Pages d'aperçu : #6073, #6075
 

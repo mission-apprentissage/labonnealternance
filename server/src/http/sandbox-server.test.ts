@@ -52,12 +52,13 @@ describe("routes enregistrées", () => {
         "POST /api/v4/jobs/multi-partner/bulk",
         "GET /api/v3/jobs/:id",
         "GET /api/v3/jobs/:id/publishing-informations",
+        "POST /api/v2/application",
+        "POST /api/v2/appointment",
+        // Exclues, déclarées avec le gestionnaire 404 (cf. SANDBOX_EXCLUDED_ROUTES)
+        "POST /api/v2/_private/application",
         "POST /api/v3/jobs/:id/stats/:eventType",
         "POST /api/v3/jobs/stats/search_view",
         "GET /api/v3/jobs/export",
-        "POST /api/v2/application",
-        "POST /api/v2/_private/application",
-        "POST /api/v2/appointment",
         "GET /api/v2/appointment/links",
       ].toSorted()
     )
@@ -100,6 +101,21 @@ describe("requêtes", () => {
     const unknownRoute = await mainServer().inject({ method, path: "/api/route-inexistante" })
     expect.soft(response.statusCode).toBe(404)
     expect.soft(response.json()).toEqual(unknownRoute.json())
+  })
+
+  it.each<{ method: Method; path: string }>([
+    { method: "POST", path: "/api/v2/_private/application" },
+    { method: "POST", path: "/api/v3/jobs/507f1f77bcf86cd799439011/stats/detail_view" },
+    { method: "POST", path: "/api/v3/jobs/stats/search_view" },
+    { method: "GET", path: "/api/v3/jobs/export" },
+  ])("$method $path, exclue des controllers exposés, répond 404", async ({ method, path }) => {
+    const unknownRoute = await mainServer().inject({ method, path: "/api/route-inexistante" })
+
+    for (const headers of [{}, { authorization: `Bearer ${validToken}` }]) {
+      const response = await sandbox.inject({ method, path, headers, body: {} })
+      expect.soft(response.statusCode).toBe(404)
+      expect.soft(response.json()).toEqual(unknownRoute.json())
+    }
   })
 
   // Un 400 avec un token valide montre que l'authentification est passée avant la validation du contenu.
