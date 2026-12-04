@@ -42,9 +42,9 @@ describe("authenticationMiddleware api-apprentissage : claim env du token", () =
     config.env = originalEnv
   })
 
-  describe("instance production", () => {
+  describe.each(["production", "recette", "preview", "pentest", "local"] as const)("instance %s", (instanceEnv) => {
     beforeEach(() => {
-      config.env = "production"
+      config.env = instanceEnv
     })
 
     it("rejette en 401 un token sandbox", async () => {
@@ -52,16 +52,6 @@ describe("authenticationMiddleware api-apprentissage : claim env du token", () =
     })
 
     it.each(["absent", "production"] as const)("accepte un token dont le claim env est %s", async (tokenEnv) => {
-      await expect(authenticate(tokenEnv)).resolves.toMatchObject({ type: "IApiApprentissage", value: { email: consumer.email } })
-    })
-  })
-
-  describe.each(["recette", "preview", "pentest", "local"] as const)("instance %s", (instanceEnv) => {
-    beforeEach(() => {
-      config.env = instanceEnv
-    })
-
-    it.each(["absent", "production", "sandbox"] as const)("accepte un token dont le claim env est %s", async (tokenEnv) => {
       await expect(authenticate(tokenEnv)).resolves.toMatchObject({ type: "IApiApprentissage", value: { email: consumer.email } })
     })
   })
@@ -80,7 +70,7 @@ describe("authenticationMiddleware api-apprentissage : claim env du token", () =
     })
   })
 
-  // L'enum du SDK rejette la valeur avant isTokenEnvAccepted : c'est lui qui rend sûr le `tokenEnv !== "sandbox"` de production.
+  // L'enum du SDK rejette la valeur avant isTokenEnvAccepted : c'est lui qui rend sûr le `tokenEnv !== "sandbox"` hors sandbox.
   it("instance production : le SDK rejette en 401 un claim env hors enum, même proche de sandbox", async () => {
     config.env = "production"
     await expect(authenticate("Sandbox" as IApiAlternanceTokenData["env"])).rejects.toMatchObject({

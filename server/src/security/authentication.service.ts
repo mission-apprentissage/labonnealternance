@@ -100,22 +100,9 @@ async function authApiKey(req: FastifyRequest): Promise<AccessUserCredential | n
 }
 
 // Défense en profondeur (#6076) : l'isolation prod/sandbox repose d'abord sur la clé publique propre à chaque instance.
-// Les autres instances acceptent les deux : api-apprentissage recette et local envoient leurs clés sandbox au même LBA,
-// et api-apprentissage prod envoie les siennes à LBA recette jusqu'à #6080. Un token sans claim `env` précède le SDK 2.17.
+// Un token sandbox n'est valide que sur l'instance sandbox. Ailleurs, un token sans claim `env` (antérieur au SDK 2.17) reste accepté.
 function isTokenEnvAccepted(tokenEnv: IApiAlternanceTokenData["env"]): boolean {
-  switch (config.env) {
-    case "sandbox":
-      return tokenEnv === "sandbox"
-    case "production":
-      return tokenEnv !== "sandbox"
-    case "recette":
-    case "preview":
-    case "pentest":
-    case "local":
-      return true
-    default:
-      return assertUnreachable(config.env)
-  }
+  return config.env === "sandbox" ? tokenEnv === "sandbox" : tokenEnv !== "sandbox"
 }
 
 async function authApiApprentissage(req: FastifyRequest): Promise<AccessApiApprentissage | null> {
