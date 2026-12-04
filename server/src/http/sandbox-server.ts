@@ -3,6 +3,8 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod"
 
 import config from "@/config"
 import { coreRoutes } from "./controllers/core.controller"
+import { appointmentPreviewRoutes } from "./controllers/sandbox/appointment-preview.controller"
+import { searchPreviewRoutes } from "./controllers/sandbox/search-preview.controller"
 import applicationRouteV2 from "./controllers/v2/application.controller.v2"
 import appointmentRequestRouteV2 from "./controllers/v2/appointment.controller.v2"
 import { jobsApiV3Routes } from "./controllers/v3/jobs/jobs.controller.v3"
@@ -53,12 +55,14 @@ export async function bindSandbox(app: Server) {
       applicationRouteV2(apiApprentissageApp)
       appointmentRequestRouteV2(apiApprentissageApp)
 
-      // Pages d'aperçu : #6073, #6075
-
       done()
     },
     { prefix: "/api" }
   )
+
+  // Pages d'aperçu, à la racine comme les URL renvoyées par l'API (cf. buildRdvaUrl, buildEmploiUrl)
+  appointmentPreviewRoutes(app)
+  searchPreviewRoutes(app)
 
   registerNotFoundAndErrorHandlers(app)
   return app
