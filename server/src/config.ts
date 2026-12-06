@@ -14,6 +14,8 @@ const config = {
   port: env.get("LBA_SERVER_PORT").required().asPortNumber(),
   env: lbaEnv,
   publicUrl: env.get("LBA_PUBLIC_URL").required().asString(),
+  // Cible des liens « voir sur La bonne alternance » des pages d'aperçu sandbox, qui n'ont pas d'UI (#6075).
+  prodPublicUrl: env.get("LBA_PROD_PUBLIC_URL").default("https://labonnealternance.apprentissage.beta.gouv.fr").asUrlString(),
   outputDir: env.get("LBA_OUTPUT_DIR").required().asString(),
   formationsEndPoint: "/api/v1/entity/formations",
   publicEmail: "contact@labonnealternance.apprentissage.beta.gouv.fr",
