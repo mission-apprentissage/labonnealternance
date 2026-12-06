@@ -59,6 +59,8 @@ describe("routes enregistrées", () => {
         "GET /api/v2/appointment/links",
         "GET /emploi/:type/:id",
         "GET /emploi/:type/:id/*",
+        "GET /rdva",
+        "GET /recherche",
         // Exclues, déclarées avec le gestionnaire 404 (cf. SANDBOX_EXCLUDED_ROUTES)
         "POST /api/v2/_private/application",
         "POST /api/v3/jobs/:id/stats/:eventType",
