@@ -1,0 +1,104 @@
+---
+# Instance sandbox (#6070) : services sandbox_* de la stack lba sur la VM de production (cf. docker-compose.sandbox.yml),
+# activés par sandbox_enabled dans l'inventaire.
+- name: Activation de la sandbox
+  ansible.builtin.set_fact:
+    sandbox_deploy: "{{ env_type == 'production' and (sandbox_enabled | default(false) | bool) }}"
+
+# sandbox_dns_name et sandbox_api_allowed_ips sont exigés plus tôt, par le rendu du vhost dans files_copy.yml.
+- name: Prérequis de la sandbox
+  ansible.builtin.assert:
+    that:
+      - (inventory_dir ~ '/../env.sandbox.yml') is file
+    fail_msg: "sandbox_enabled demande le vault .infra/env.sandbox.yml"
+    quiet: true
+  when: sandbox_deploy
+
+- name: Chargement des variables chiffrées de la sandbox
+  community.sops.load_vars:
+    file: "{{ inventory_dir }}/../env.sandbox.yml"
+    name: sandbox_vault
+    expressions: ignore
+  when: sandbox_deploy
+
+# Avant tout fichier ou service sandbox, hormis le vhost déjà rendu par files_copy.yml : une valeur de prod réutilisée
+# ferait écrire la sandbox dans la base, les buckets ou les sessions de la prod.
+- name: Contrôle des variables de la sandbox
+  ansible.builtin.assert:
+    that:
+      - (sandbox_vault[item] | default('') | string | trim) != ''
+      - (sandbox_vault[item] | string) != (lookup('ansible.builtin.vars', item, default='') | string)
+    fail_msg: "env.sandbox.yml : {{ item }} absent, vide ou identique à la valeur de production"
+    quiet: true
+  loop:
+    - LBA_MONGODB_URI
+    - LBA_AUTH_USER_JWT_SECRET
+    - LBA_API_APPRENTISSAGE_PUBLIC_KEY
+    - LBA_S3_BUCKET
+    - LBA_S3_APPLICATIONS_BUCKET
+  when: sandbox_deploy
+
+- name: Arborescence /opt/sandbox
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /opt/sandbox
+    - /opt/sandbox/data/server
+    - /opt/sandbox/data/smtp
+  when: sandbox_deploy
+
+# Même gabarit que la prod : une variable absente du vault sandbox prend la valeur de production.
+# Les valeurs calculées ici l'emportent sur le vault.
+- name: Fichier d'environnement du serveur sandbox
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.template', inventory_dir ~ '/../.env_server', template_vars=sandbox_vault | combine(sandbox_computed)) }}"
+    dest: /opt/sandbox/.env_server
+  vars:
+    sandbox_computed:
+      env_type: sandbox
+      LBA_PUBLIC_URL: "https://{{ sandbox_dns_name }}"
+      LBA_SMTP_HOST: sandbox_smtp
+      LBA_SMTP_PORT: 1025
+      # Requis par la config mais inutilisés : pas d'authentification SMTP hors production et pentest (cf. mailer.service).
+      LBA_SMTP_AUTH_USER: sandbox
+      LBA_SMTP_AUTH_PASS: sandbox
+      LBA_DAYTIME_REFRESH_PARTNERS: ""
+  when: sandbox_deploy
+
+- name: Fichier docker compose de la sandbox
+  ansible.builtin.template:
+    src: "{{ inventory_dir }}/../docker-compose.sandbox.yml"
+    dest: /opt/app/docker-compose.sandbox.yml
+  when: sandbox_deploy
+
+# update-stack.sh lance `docker stack deploy` sans `--prune` : retirer le fichier ne suffit pas à arrêter les services.
+- name: Retrait de la sandbox désactivée
+  shell:
+    cmd: |
+      rm -f /opt/app/docker-compose.sandbox.yml
+      names=$(sudo docker service ls --format '{% raw %}{{.Name}}{% endraw %}') || exit 1
+      for service in lba_sandbox_server lba_sandbox_jobs_processor lba_sandbox_smtp; do
+        if echo "$names" | grep -qx "$service"; then
+          sudo docker service rm "$service"
+        fi
+      done
+  when:
+    - env_type == 'production'
+    - not sandbox_deploy
+
+# Avant le premier `docker compose run` : docker-compose.sandbox.yml le déclare externe.
+- name: Réseau overlay de la sandbox
+  shell:
+    cmd: |
+      network=lba_sandbox_network
+      if ! sudo docker network inspect "$network" >/dev/null 2>&1; then
+        sudo docker network create --driver overlay --attachable "$network"
+      fi
+      actual=$(sudo docker network inspect -f '{% raw %}{{.Driver}} {{.Attachable}}{% endraw %}' "$network")
+      if [ "$actual" != "overlay true" ]; then
+        echo "Réseau $network inattendu : driver et attachable = $actual, attendu overlay true" >&2
+        exit 1
+      fi
+  when: sandbox_deploy

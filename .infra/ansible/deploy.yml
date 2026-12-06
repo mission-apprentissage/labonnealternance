@@ -15,6 +15,8 @@
 
     - include_tasks: ./tasks/files_copy.yml
 
+    - include_tasks: ./tasks/sandbox_prepare.yml
+
     - name: Récupération des images docker
       shell:
         chdir: /opt/app
@@ -25,6 +27,10 @@
         chdir: /opt/app
         cmd: docker stack ls --format json
       register: stack_status
+
+    # Avant les migrations de la prod : un échec côté sandbox arrête le déploiement avant la maintenance.
+    - include_tasks: ./tasks/sandbox_migrations.yml
+      when: sandbox_deploy
 
     - name: Récupération du status des migrations
       shell:

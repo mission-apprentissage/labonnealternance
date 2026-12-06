@@ -58,6 +58,7 @@ paths = [
   '''\.infra/env.production\.yml''',
   '''\.infra/env.recette\.yml''',
   '''\.infra/env.preview\.yml''',
+  '''\.infra/env.sandbox\.yml''',
   '''\.infra/env.local\.yml''',
   '''gitleaks-fingerprints-baseline.txt''',
   # Uniquement le doc contenant des exemples de credentials factices — pas tout docs/
