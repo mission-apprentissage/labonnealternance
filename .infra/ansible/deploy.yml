@@ -28,10 +28,6 @@
         cmd: docker stack ls --format json
       register: stack_status
 
-    # Avant les migrations de la prod : un échec côté sandbox arrête le déploiement avant la maintenance.
-    - include_tasks: ./tasks/sandbox_migrations.yml
-      when: sandbox_deploy
-
     - name: Récupération du status des migrations
       shell:
         chdir: /opt/app
@@ -192,3 +188,7 @@
       shell:
         chdir: /opt/app
         cmd: "sudo docker system prune --all --force"
+
+    # En dernier, prod servie et hors maintenance : un échec de la sandbox fait échouer le job sans couper la prod.
+    - include_tasks: ./tasks/sandbox_deploy.yml
+      when: sandbox_deploy

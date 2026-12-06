@@ -58,7 +58,7 @@ Lorsqu'il n'y a pas de migrations, le déploiement s'effectue sans interruption 
 
 Le déploiement se base sur la commande [docker stack deploy](https://docs.docker.com/engine/reference/commandline/stack_deploy/).
 
-Dans le fichier [docker-compose.production.yml](../../.infra/docker-compose.production.yml) qui décrit la stack déployée par Docker Swarm (un fichier par environnement : production, recette, preview ; en production, [docker-compose.sandbox.yml](../../.infra/docker-compose.sandbox.yml) s'y ajoute quand la sandbox est activée), on trouve les configurations suivantes:
+Dans le fichier [docker-compose.production.yml](../../.infra/docker-compose.production.yml) qui décrit la stack déployée par Docker Swarm (un fichier par environnement : production, recette, preview ; en production, [docker-compose.sandbox-network.yml](../../.infra/docker-compose.sandbox-network.yml) s'y ajoute quand la sandbox est activée), on trouve les configurations suivantes:
 
 - `deploy.update_config.parallelism=1`: lors de l'application d'une mise à jour du service, Docker Swarm exécute la mise à jour conteneur par conteneur.
 - `deploy.replicas=2`: certains services sont répliqués sur plusieurs conteneurs. Ainsi, lors de l'application de la mise à jour (qui nécessite l'arrêt du conteneur), il existe toujours au moins un conteneur assurant le service.
@@ -188,18 +188,34 @@ Il est important de ne pas interrompre les requêtes en cours. Pour cela, il est
 
 Instance de test de l'API Apprentissage (#6070), hébergée sur la VM de production et livrée désactivée (`sandbox_enabled=false` dans `[production:vars]` de [env.ini](../../.infra/inventories/env.ini)).
 
-- Services `sandbox_server`, `sandbox_jobs_processor` et `sandbox_smtp` (mailpit, non exposé) dans la stack `lba` : les scripts de déploiement fusionnent tous les `/opt/app/docker-compose.*.yml`. Le préfixe évite toute fusion avec les services de la prod.
-- Réseau overlay `lba_sandbox_network`, partagé avec `reverse_proxy` et `clamav` de la prod. Base MongoDB, buckets S3 et secret JWT propres, lus dans le vault `.infra/env.sandbox.yml` ; toute clé absente du vault reprend la valeur de production, sauf celles calculées par [sandbox_prepare.yml](../../.infra/ansible/tasks/sandbox_prepare.yml).
-- Vhost `sandbox_dns_name` ([sandbox.conf.template](../../.infra/files/configs/reverse_proxy/extra-conf.d/sandbox.conf.template)) : `/api` réservé aux IP de `sandbox_api_allowed_ips`, `/emploi`, `/rdva` et `/recherche` publics, `/robots.txt` en `Disallow: /`, le reste en 404 ; IP de la denylist en 403 partout. Test : `.infra/tests/reverse_proxy/sandbox.sh`.
+- Stack Swarm `lba_sandbox` ([docker-compose.sandbox.yml](../../.infra/docker-compose.sandbox.yml), posé dans `/opt/sandbox`) : `sandbox_server`, `sandbox_jobs_processor` et `sandbox_smtp` (mailpit, non exposé). Hors de la stack `lba` : `update-stack.sh` et `wait-deployment.sh` ne la voient pas.
+- Réseau overlay `lba_sandbox_network`, sur lequel le fragment [docker-compose.sandbox-network.yml](../../.infra/docker-compose.sandbox-network.yml) branche `reverse_proxy` et `clamav` de la prod.
+- Vault `.infra/env.sandbox.yml`. Toute clé absente reprend la valeur de production, sauf celles calculées par [sandbox_prepare.yml](../../.infra/ansible/tasks/sandbox_prepare.yml) (`LBA_ENV`, `LBA_PUBLIC_URL`, SMTP vers mailpit). [sandbox_checks.yml](../../.infra/ansible/tasks/sandbox_checks.yml) arrête le déploiement, avant la stack `lba`, si l'une de ces conditions manque :
+  - `LBA_MONGODB_URI` vise la base `sandbox_mongodb_database` avec l'utilisateur `sandbox_mongodb_user` ;
+  - les deux buckets contiennent « sandbox » et diffèrent de ceux de la prod (sans casse ni espaces) ;
+  - `LBA_AUTH_USER_JWT_SECRET`, `LBA_API_APPRENTISSAGE_PUBLIC_KEY`, `LBA_SECRET`, `LBA_S3_ACCESSKEYID` et `LBA_S3_SECRETACCESSKEY` sont présents et différents de la prod.
+
+  Test : `.infra/tests/ansible/sandbox_checks.sh`.
+- Valeurs de prod reprises : webhooks Slack (messages préfixés `[SANDBOX — LBA …]` par `notifyToSlack`), clés Mistral (cron de classification actif en sandbox), API Entreprise, Brevo (crons Brevo inactifs en sandbox), DSN Sentry (environnement `sandbox`, traces échantillonnées à 100 % hors production).
+- Vhost `sandbox_dns_name` ([sandbox.conf.template](../../.infra/files/configs/reverse_proxy/extra-conf.d/sandbox.conf.template)) :
+  - `/api` réservé aux IP de `sandbox_api_allowed_ips` ;
+  - `/emploi`, `/rdva` et `/recherche` publics, limités comme les fiches de la prod ;
+  - `/robots.txt` en `Disallow: /`, le reste en 404 ;
+  - IP de la denylist en 403 partout ;
+  - indépendant de la maintenance de la prod.
+
+  Test : `.infra/tests/reverse_proxy/sandbox.sh`.
 - Logs : label Loki `env="production"`, distingués par `service=~"sandbox_.*"`. Sentry : environnement `sandbox`.
+
+Au déploiement de la prod, la stack `lba_sandbox` passe en dernier, après la sortie de maintenance : migrations et index de la base sandbox, puis `docker stack deploy`. Un échec fait échouer le job sans toucher au service de la prod. Au premier déploiement, toutes les migrations tournent sur la base sandbox.
 
 Activation :
 
-1. Créer le vault avec les destinataires de `env.production.yml` (le repo n'a pas de `.sops.yaml`, `yarn vault:edit` ne crée pas de fichier) : `sops --pgp "$(yq '.sops.pgp[].fp' .infra/env.production.yml | paste -sd, -)" .infra/env.sandbox.yml`, puis `yarn vault:edit sandbox`. Clés contrôlées au déploiement (présentes, non vides, différentes de la prod) : `LBA_MONGODB_URI`, `LBA_AUTH_USER_JWT_SECRET`, `LBA_API_APPRENTISSAGE_PUBLIC_KEY`, `LBA_S3_BUCKET`, `LBA_S3_APPLICATIONS_BUCKET`.
+1. Créer le vault avec les destinataires de `env.production.yml` (le repo n'a pas de `.sops.yaml`, `yarn vault:edit` ne crée pas de fichier) : `sops --pgp "$(yq '.sops.pgp[].fp' .infra/env.production.yml | paste -sd, -)" .infra/env.sandbox.yml`, puis `yarn vault:edit sandbox` avec les clés contrôlées ci-dessus.
 2. DNS et certificat pki pour `sandbox_dns_name`.
-3. Passer `sandbox_enabled=true` et déployer hors pic : l'ajout du réseau redémarre `reverse_proxy` et `clamav`.
+3. Passer `sandbox_enabled=true` et déployer hors pic.
 
-Au déploiement, les migrations de la sandbox passent avant celles de la prod : un échec arrête le déploiement avant la maintenance, y compris au premier déploiement, où toutes les migrations tournent sur la base sandbox. Avec `sandbox_enabled=false`, le déploiement retire le fichier compose et les services `lba_sandbox_*`.
+L'activation comme la désactivation (`sandbox_enabled=false` après une activation) changent les réseaux de `reverse_proxy` et `clamav` : Swarm les redémarre. La désactivation supprime la stack `lba_sandbox` et le fragment, et garde les données de `/opt/sandbox`.
 
 ## Monitoring
 

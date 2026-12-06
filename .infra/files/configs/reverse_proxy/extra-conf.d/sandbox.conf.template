@@ -12,6 +12,13 @@ map $host $privkeySandbox {
   default /etc/nginx/ssl/live/{{ sandbox_dns_name }}/privkey.pem;
 }
 
+# nginx choisit la location sur l'URI normalisée (%2F décodé, `..` résolu) mais transmet l'URI brute : Fastify route
+# /api/v3/jobs/..%2F..%2Femploi dans /api. Les pages publiques exigent donc aussi leur préfixe dans l'URI brute.
+map $request_uri $lba_sandbox_preview_uri {
+  default 0;
+  "~*^/(emploi|rdva|recherche)(/|[?]|$)" 1;
+}
+
 server {
   server_name {{ sandbox_dns_name }};
 
@@ -19,7 +26,8 @@ server {
   ssl_certificate $fullchainSandbox;
   ssl_certificate_key $privkeySandbox;
 
-  include includes/location_maintenance.conf;
+  # Sans include includes/location_maintenance.conf : la maintenance de la prod ne coupe pas la sandbox, et /system/
+  # (pages de maintenance de la prod) n'est pas servi ici.
 
   if ($lba_denied) {
     return 403;
@@ -53,6 +61,12 @@ server {
 
   # Pages d'aperçu publiques (#6073, #6075), servies à la racine du serveur sandbox.
   location ~* ^/(emploi|rdva|recherche)(/|$) {
+    if ($lba_sandbox_preview_uri = 0) {
+      return 404;
+    }
+    # Même débit que les fiches de la prod (cf. rate-limit.conf.template), au lieu de `flood`.
+    limit_req zone=lba_fiche_recherche burst=120 nodelay;
+
     set $upstream http://sandbox_server:5000;
     include includes/proxy.conf;
   }

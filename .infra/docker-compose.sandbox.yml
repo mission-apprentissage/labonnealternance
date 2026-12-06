@@ -1,8 +1,8 @@
-# Instance sandbox (#6070), sur la VM de production seulement (cf. ansible/tasks/sandbox_prepare.yml).
-# Ses services font partie de la stack `lba` : update-stack.sh et docker-compose.sh (repo infra) fusionnent tous
-# les /opt/app/docker-compose.*.yml. D'où les noms préfixés sandbox_ : un service nommé `server` ou `smtp`
-# fusionnerait avec celui de la prod, et son alias DNS rendrait ambigus http://server:5000 et http://smtp:8025
-# pour le reverse proxy, branché sur les deux réseaux.
+# Instance sandbox (#6070), sur la VM de production seulement : stack `lba_sandbox`, déployée après la release de la
+# prod (cf. ansible/tasks/sandbox_deploy.yml). Fichier posé dans /opt/sandbox, hors du glob /opt/app/docker-compose.*.yml
+# de update-stack.sh : la stack `lba` et son attente de déploiement ne contiennent aucun service sandbox.
+# Noms préfixés sandbox_ : le reverse proxy est branché sur les deux réseaux, un alias `server` ou `smtp` y serait
+# ambigu.
 
 x-deploy-default: &deploy-default
   update_config:
@@ -104,18 +104,8 @@ services:
         tag: docker.json.lba.sandbox.sandbox_smtp
         fluentd-async: "true"
 
-  # Services de la prod, branchés en plus sur le réseau sandbox (la fusion des fichiers additionne les `networks`) :
-  # le clamav de prod sert l'antivirus des candidatures (décision #6070), le reverse proxy sert le vhost sandbox
-  # (cf. reverse_proxy/extra-conf.d/sandbox.conf.template).
-  clamav:
-    networks:
-      - lba_sandbox_network
-
-  reverse_proxy:
-    networks:
-      - lba_sandbox_network
-
-# Créé par ansible/tasks/sandbox_prepare.yml avant tout `docker compose run` : attachable pour ces conteneurs ponctuels.
+# Créé par ansible/tasks/sandbox_prepare.yml, avant la stack `lba` qui y branche le reverse proxy et clamav
+# (cf. docker-compose.sandbox-network.yml). Attachable pour les `docker compose run` des migrations.
 networks:
   lba_sandbox_network:
     name: lba_sandbox_network

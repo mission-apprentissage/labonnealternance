@@ -13,6 +13,9 @@
 #   - retirer `deny all;` → passe refusée servie en 200
 #   - remplacer `~*` par `~` dans la location /api → cas /API en 404
 #   - retirer le bloc `if ($lba_denied)` → passe denylist servie en 200
+#   - retirer le bloc `if ($lba_sandbox_preview_uri = 0)` → cas /api/v3/jobs/..%2F...%2Femploi servis en 200
+#   - remettre `include includes/location_maintenance.conf;` → /system/page.html servi en 200
+#   - retirer `limit_req zone=lba_fiche_recherche` → aucune 429 sur la rafale
 #
 # Volontairement écrit pour bash 3.2 (bash système de macOS).
 #
@@ -36,6 +39,10 @@ readonly REFUSED_CASES=(
   # URI brute hors /api, normalisée dedans par nginx.
   "403|/emploi/%2E%2E/api/v3/jobs"
   "403|/emploi/../api/v3/jobs"
+  # URI brute dans /api, normalisée hors de /api par nginx : Fastify la route quand même dans /api.
+  "404|/api/v3/jobs/..%2F..%2F..%2Femploi"
+  "404|/API/v3/jobs/..%2F..%2F..%2Frecherche"
+  "404|/%61pi/v3/jobs/..%2F..%2F..%2Femploi"
   "404|/"
   "404|/apix"
   "404|/v3/jobs"
@@ -45,6 +52,7 @@ readonly REFUSED_CASES=(
   "404|/bff/v1/search"
   "404|/metabase/"
   "404|/smtp/"
+  "404|/system/page.html"
   "200:sandbox|/emploi/x/y"
   "200:sandbox|/emploi/offres_emploi_lba/123/titre-de-l-offre"
   "200:sandbox|/EMPLOI/x"
@@ -52,6 +60,8 @@ readonly REFUSED_CASES=(
   "200:sandbox|/rdva?cleMinistereEducatif=x"
   "200:sandbox|/recherche"
   "200:sandbox|/recherche/"
+  "200:sandbox|/recherche?q=bac%2B2%2Fbac%2B3"
+  "200:sandbox|/emploi/x/titre%2Fslash"
   "200|/robots.txt"
 )
 
@@ -78,6 +88,12 @@ HOST=$(sed -n 's/^sandbox_dns_name=//p' "$ENV_INI" | sed "s/{{ domain_name }}/$d
 case $HOST in *"{"*|"") fail "sandbox_dns_name introuvable ou non rendu dans $ENV_INI" ;; esac
 readonly HOST
 
+# Liste d'IP du vhost et allowlist du rate limit du serveur sandbox (apiApprentissage.serverIps.sandbox) : même source.
+ips_inventaire=$(sed -n 's/^sandbox_api_allowed_ips=//p' "$ENV_INI" | tr -d ' ' | tr ',' '\n' | sort | paste -sd, -)
+ips_serveur=$(sed -nE 's/^[[:space:]]*sandbox: \[(.*)\],?$/\1/p' ../../../server/src/config.ts | tr -d ' "' | tr ',' '\n' | sort | paste -sd, -)
+[ -n "$ips_inventaire" ] && [ "$ips_inventaire" = "$ips_serveur" ] \
+  || fail "sandbox_api_allowed_ips ($ips_inventaire) différent de serverIps.sandbox de server/src/config.ts ($ips_serveur)"
+
 BENCH_DIR=$(mktemp -d) || fail "mktemp"
 export BENCH_DIR
 cleanup() { docker compose down --remove-orphans >/dev/null 2>&1; rm -rf "$BENCH_DIR"; }
@@ -98,7 +114,9 @@ mkdir -p "$BENCH_DIR/locations" "$BENCH_DIR/extra-conf.d" "$BENCH_DIR/extra-incl
 # Vhost de prod monté à côté : un Host autre que $HOST doit continuer d'y arriver.
 sed -E '/\{[%{]/d' "$RP/extra-conf.d/denylist.conf.template" > "$BENCH_DIR/extra-conf.d/denylist.conf.template"
 sed -E '/\{[%{]/d' "$RP/extra-conf.d/api-site.conf.template" > "$BENCH_DIR/extra-conf.d/api-site.conf.template"
-sed -E '/\{[%{]/d' "$RP/extra-conf.d/rate-limit.conf.template" > "$BENCH_DIR/extra-conf.d/rate-limit.conf.template"
+# Plages privées retirées comme dans run.sh : le client du test arrive par le réseau docker.
+sed -E -e '/\{[%{]/d' -e '/^[[:space:]]+(127|10|172|192)\.[0-9]/d' "$RP/extra-conf.d/rate-limit.conf.template" \
+  > "$BENCH_DIR/extra-conf.d/rate-limit.conf.template"
 cp "$RP/extra-conf.d/server_name.conf.template" "$BENCH_DIR/extra-conf.d/"
 cp "$RP/locations/00_denylist.conf.template" "$RP/locations/10_api.conf.template" "$BENCH_DIR/locations/"
 
@@ -119,6 +137,9 @@ chmod -R a+rX "$BENCH_DIR" && chmod a+w "$BENCH_DIR/log"
 
 docker compose down --remove-orphans >/dev/null 2>&1
 sortie=$(docker compose up -d 2>&1) || { echo "$sortie" >&2; fail "la stack de test n'a pas démarré (port 18082 déjà pris ?)"; }
+# Pages de maintenance de la prod (montées sur la VM) : ne doivent pas être servies sur le vhost sandbox.
+docker compose exec -T reverse_proxy sh -c 'mkdir -p /etc/nginx/system && echo system > /etc/nginx/system/page.html' \
+  || fail "création de /etc/nginx/system/page.html"
 
 restart() {
   docker compose restart reverse_proxy >/dev/null 2>&1
@@ -159,6 +180,22 @@ check localhost "200:api|/api/v3/jobs"
 render_sandbox 0.0.0.0/0
 restart
 for c in "${ALLOWED_CASES[@]}"; do check "$HOST" "$c"; done
+
+# Rafale sur une page d'aperçu : limitée par la zone des fiches de la prod (burst 120). Rejet en 503 ici : le
+# `limit_req_status 429` de la prod vient du fichier `flood` du repo infra, non monté par ce test.
+restart
+: > "$BENCH_DIR/log/error.log"
+args=()
+for _ in $(seq 300); do args+=(-o /dev/null "$BASE/emploi/x/y"); done
+codes=$(curl -s -Z --parallel-max 300 -H "Host: $HOST" -w '%{http_code}\n' "${args[@]}")
+sleep 0.5
+rejets=$(grep -c '^503$' <<< "$codes")
+if [ "$rejets" -gt 0 ] && grep -q 'limiting requests.*zone "lba_fiche_recherche"' "$BENCH_DIR/log/error.log"; then
+  echo "Rafale /emploi/x/y × 300 : $rejets rejets, zone lba_fiche_recherche OK"
+else
+  echo "Rafale /emploi/x/y × 300 : $rejets rejets, zone lba_fiche_recherche absente du journal ECHEC"; ko=1
+  sort <<< "$codes" | uniq -c >&2
+fi
 
 # Passe denylist, en dernier, avec la liste d'IP autorisées la plus large : le refus vient de la denylist seule.
 printf 'geo $lba_denied {\n    default 1;\n}\n' > "$BENCH_DIR/extra-conf.d/denylist.conf.template"

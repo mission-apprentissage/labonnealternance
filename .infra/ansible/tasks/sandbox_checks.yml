@@ -1,0 +1,58 @@
+---
+# Contrôles du vault sandbox (sandbox_vault) contre les variables de production, avant tout fichier ou service sandbox.
+# Une valeur de prod réutilisée ferait écrire la sandbox dans la base, les buckets ou les sessions de la prod, ou
+# rendrait ses jetons valables en prod. Test : .infra/tests/ansible/sandbox_checks.sh.
+- name: Contrôle des variables distinctes de la production
+  ansible.builtin.assert:
+    that:
+      - (sandbox_vault[item] | default('') | string | trim) != ''
+      - (sandbox_vault[item] | string | trim) != (lookup('ansible.builtin.vars', item, default='') | string | trim)
+    fail_msg: "env.sandbox.yml : {{ item }} absent, vide ou identique à la valeur de production"
+    quiet: true
+  loop:
+    - LBA_MONGODB_URI
+    - LBA_AUTH_USER_JWT_SECRET
+    - LBA_API_APPRENTISSAGE_PUBLIC_KEY
+    - LBA_SECRET
+    - LBA_S3_ACCESSKEYID
+    - LBA_S3_SECRETACCESSKEY
+    - LBA_S3_BUCKET
+    - LBA_S3_APPLICATIONS_BUCKET
+
+# Le serveur écrit dans la base du chemin de l'URI (MongoClient.db() sans argument) : une URI de la base prod avec un
+# autre utilisateur ou une autre option diffère de celle de la prod sans protéger quoi que ce soit.
+- name: Contrôle de la base et de l'utilisateur MongoDB de la sandbox
+  ansible.builtin.assert:
+    that:
+      - sandbox_mongodb_uri_parts is not none
+      - (sandbox_mongodb_uri_parts[0] | default('', true) | urldecode) == sandbox_mongodb_user
+      - (sandbox_mongodb_uri_parts[1] | urldecode) == sandbox_mongodb_database
+    fail_msg: >-
+      env.sandbox.yml : LBA_MONGODB_URI doit viser la base {{ sandbox_mongodb_database }} avec l'utilisateur
+      {{ sandbox_mongodb_user }}
+    quiet: true
+  vars:
+    sandbox_mongodb_uri: "{{ sandbox_vault.LBA_MONGODB_URI | string | trim }}"
+    sandbox_mongodb_uri_pattern: '^mongodb(?:[+]srv)?://(?:([^:@/?#]+)(?::[^@/?#]*)?@)?[^/?#@]+/([^/?#]+)'
+    # regex_search avec groupes lève une erreur sur une URI qui ne correspond pas, d'où le test préalable.
+    sandbox_mongodb_uri_parts: >-
+      {{ (sandbox_mongodb_uri | regex_search(sandbox_mongodb_uri_pattern, '\1', '\2'))
+         if (sandbox_mongodb_uri | regex_search(sandbox_mongodb_uri_pattern)) else none }}
+
+# Noms de bucket comparés sans casse ni espaces, et contre les deux buckets de la prod : une inversion des deux
+# variables passerait une comparaison clé à clé.
+- name: Contrôle des buckets S3 de la sandbox
+  ansible.builtin.assert:
+    that:
+      - sandbox_buckets | select('search', 'sandbox') | list | length == 2
+      - sandbox_buckets | intersect(prod_buckets) | length == 0
+    fail_msg: >-
+      env.sandbox.yml : LBA_S3_BUCKET et LBA_S3_APPLICATIONS_BUCKET doivent contenir « sandbox » et différer des
+      buckets de production
+    quiet: true
+  vars:
+    sandbox_buckets: >-
+      {{ [sandbox_vault.LBA_S3_BUCKET, sandbox_vault.LBA_S3_APPLICATIONS_BUCKET] | map('string') | map('trim')
+         | map('lower') | list }}
+    prod_buckets: >-
+      {{ [LBA_S3_BUCKET, LBA_S3_APPLICATIONS_BUCKET] | map('string') | map('trim') | map('lower') | list }}
