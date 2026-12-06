@@ -7,6 +7,7 @@ body { margin: 0; font-family: Marianne, Arial, sans-serif; color: #161616; line
 main { max-width: 48rem; margin: 0 auto; padding: 1rem; }
 dt { font-weight: bold; margin-top: .75rem; }
 dd { margin: 0; }
+.description { white-space: pre-line; }
 `
 
 export const escapeHtml = (value: string) => he.escape(value)
