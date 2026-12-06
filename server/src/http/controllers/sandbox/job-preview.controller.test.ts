@@ -111,6 +111,8 @@ describe("GET /emploi/:type/:id/*", () => {
       partner_label: "Un partenaire API",
       offer_title: "Technicien R&amp;D",
       workplace_brand: "Dupont &amp; Fils",
+      workplace_address_label: "1 rue A &amp; B 75001 Paris",
+      offer_target_diploma: { european: "3", label: "CAP &amp; BEP" },
       offer_description: "<p>Missions : vente &amp; conseil, description assez longue</p>",
     })
     await getDbCollection("jobs_partners").insertOne(job)
@@ -121,6 +123,8 @@ describe("GET /emploi/:type/:id/*", () => {
     expect.soft(response.body).not.toContain("&amp;amp;")
     expect.soft(response.body).toContain("Technicien R&amp;D")
     expect.soft(response.body).toContain("Dupont &amp; Fils")
+    expect.soft(response.body).toContain("1 rue A &amp; B 75001 Paris")
+    expect.soft(response.body).toContain("CAP &amp; BEP")
     expect.soft(response.body).toContain("<p>Missions : vente &amp; conseil, description assez longue</p>")
   })
 
@@ -245,5 +249,12 @@ describe("GET /emploi/:type/:id/*", () => {
       expect.soft(response.body).not.toContain("<script>")
       expect.soft(response.body).toContain("&lt;script&gt;")
     }
+  })
+
+  it("affiche le type et l'id tels que reçus, sans décoder leurs entités", async () => {
+    const response = await get(`/emploi/${LBA_ITEM_TYPE.OFFRES_EMPLOI_PARTENAIRES}/%26lt%3Bb%26gt%3B/offre`)
+
+    expect.soft(response.statusCode).toBe(404)
+    expect.soft(response.body).toContain("l&#x27;identifiant &amp;lt;b&amp;gt;.")
   })
 })
