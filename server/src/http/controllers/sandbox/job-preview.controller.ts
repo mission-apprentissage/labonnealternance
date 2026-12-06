@@ -55,8 +55,8 @@ function renderPublishing({ publishing }: JobPublishing, id: string): string {
       `<h1>Offre non publiée</h1>
 <p>L'offre ${escapeHtml(id)} ne sera pas publiée.</p>
 ${renderPreviewFields([
-  ["Code", publishing.error?.code],
-  ["Motif", publishing.error?.label],
+  ["Code", decoded(publishing.error?.code)],
+  ["Motif", decoded(publishing.error?.label)],
 ])}`
     )
   }
