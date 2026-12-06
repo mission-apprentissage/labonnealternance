@@ -32,13 +32,17 @@ const pagePath = (url: string) => {
 describe("GET /recherche", () => {
   useMongo()
   let sandbox: Server
+  let originalEnv: typeof config.env
 
   beforeAll(async () => {
+    originalEnv = config.env
+    config.env = "sandbox"
     sandbox = await bindSandboxServer()
   })
 
   afterAll(async () => {
     await sandbox?.close()
+    config.env = originalEnv
   })
 
   const get = (path: string) => sandbox.inject({ method: "GET", path })
@@ -162,6 +166,7 @@ describe("GET /recherche", () => {
       email: "test@test.fr",
       organisation: "affelnet",
       habilitations: { "applications:write": false, "appointments:write": true, "jobs:write": false },
+      env: "sandbox",
     })
 
     const links = await sandbox.inject({ method: "GET", path: "/api/v2/appointment/links", headers: { authorization: `Bearer ${token}` } })
