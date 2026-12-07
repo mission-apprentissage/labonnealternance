@@ -12,7 +12,9 @@ describe("migration seo-secteurs-lot2", () => {
 
   it("crée les 9 pages secteur avec des codes ROME dédupliqués", async () => {
     await up()
-    const secteurs = await getDbCollection("seo_secteurs").find({ slug: { $in: secteursData.map((s) => s.slug) } }).toArray()
+    const secteurs = await getDbCollection("seo_secteurs")
+      .find({ slug: { $in: secteursData.map((s) => s.slug) } })
+      .toArray()
     expect(secteurs).toHaveLength(9)
     for (const secteur of secteurs) {
       expect(new Set(secteur.romes).size, secteur.slug).toBe(secteur.romes.length)

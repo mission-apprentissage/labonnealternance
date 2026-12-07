@@ -17,8 +17,7 @@ export const secteursData: ISecteurData[] = [
     secteur_complement: "du commerce",
     titre: "Alternance commerce",
     accroche: "Vente, relation client, négociation, e-commerce, management de rayon : trouvez votre contrat d'apprentissage ou de professionnalisation dans le commerce.",
-    meta_description:
-      "Alternance dans le commerce : vendeur conseil, commercial, conseiller clientèle, chef de rayon. Offres, entreprises qui recrutent, salaires et formations.",
+    meta_description: "Alternance dans le commerce : vendeur conseil, commercial, conseiller clientèle, chef de rayon. Offres, entreprises qui recrutent, salaires et formations.",
     q_recherche: "commercial",
     description: {
       intro:
@@ -239,8 +238,7 @@ export const secteursData: ISecteurData[] = [
     secteur_complement: "de la santé",
     titre: "Alternance santé",
     accroche: "Secrétaire médicale, assistant dentaire, aide-soignant, préparateur en pharmacie : trouvez votre contrat en alternance dans la santé.",
-    meta_description:
-      "Trouvez votre alternance dans la santé : secrétaire médicale, assistant dentaire, aide-soignant, préparateur en pharmacie. Offres, salaires et formations.",
+    meta_description: "Trouvez votre alternance dans la santé : secrétaire médicale, assistant dentaire, aide-soignant, préparateur en pharmacie. Offres, salaires et formations.",
     q_recherche: "médical",
     description: {
       intro:
@@ -400,8 +398,7 @@ export const secteursData: ISecteurData[] = [
     secteur_complement: "de la comptabilité",
     titre: "Alternance comptabilité",
     accroche: "Comptabilité, paie, contrôle de gestion, audit : trouvez votre contrat d'apprentissage ou de professionnalisation dans la comptabilité et la gestion.",
-    meta_description:
-      "Alternance comptabilité : comptable, gestionnaire de paie, contrôleur de gestion, auditeur. Offres, entreprises, salaires et formations du BTS CG au DSCG.",
+    meta_description: "Alternance comptabilité : comptable, gestionnaire de paie, contrôleur de gestion, auditeur. Offres, entreprises, salaires et formations du BTS CG au DSCG.",
     q_recherche: "comptable",
     description: {
       intro:
@@ -534,12 +531,14 @@ export const secteursData: ISecteurData[] = [
       },
       {
         niveau: SEO_METIER_FORMATION_NIVEAUX["6 (Licence, BUT...)"],
-        diplomes: "DCG (diplôme de comptabilité et de gestion), BUT GEA (parcours gestion comptable, fiscale et financière, ou contrôle de gestion et pilotage de la performance), licences professionnelles (par exemple comptabilité et paie)",
+        diplomes:
+          "DCG (diplôme de comptabilité et de gestion), BUT GEA (parcours gestion comptable, fiscale et financière, ou contrôle de gestion et pilotage de la performance), licences professionnelles (par exemple comptabilité et paie)",
         diplome_slug: null,
       },
       {
         niveau: SEO_METIER_FORMATION_NIVEAUX["7 (Master, titre ingénieur...)"],
-        diplomes: "DSCG (diplôme supérieur de comptabilité et de gestion), masters CCA (comptabilité, contrôle, audit), finance ou contrôle de gestion, diplômes d'écoles de commerce",
+        diplomes:
+          "DSCG (diplôme supérieur de comptabilité et de gestion), masters CCA (comptabilité, contrôle, audit), finance ou contrôle de gestion, diplômes d'écoles de commerce",
         diplome_slug: null,
       },
     ],
@@ -690,7 +689,8 @@ export const secteursData: ISecteurData[] = [
       faits: [
         {
           valeur: "6,2 %",
-          texte: "de recrutements saisonniers pour les assistants maternels, auxiliaires de puériculture, assistants familiaux et gardes à domicile, contre 32,2 % tous métiers confondus",
+          texte:
+            "de recrutements saisonniers pour les assistants maternels, auxiliaires de puériculture, assistants familiaux et gardes à domicile, contre 32,2 % tous métiers confondus",
           source_libelle: "France Travail, enquête BMO 2026",
           source_url: "https://statistiques.francetravail.org/bmo/bmo?le=0&pp=2026",
           annee: 2026,
@@ -782,8 +782,7 @@ export const secteursData: ISecteurData[] = [
     secteur_complement: "des ressources humaines",
     titre: "Alternance RH",
     accroche: "Recrutement, paie, formation, relations sociales, SIRH : trouvez votre contrat d'apprentissage ou de professionnalisation dans les ressources humaines.",
-    meta_description:
-      "Alternance RH : assistant RH, chargé de recrutement, gestionnaire de paie, chargé de formation. Offres, entreprises qui recrutent et formations.",
+    meta_description: "Alternance RH : assistant RH, chargé de recrutement, gestionnaire de paie, chargé de formation. Offres, entreprises qui recrutent et formations.",
     q_recherche: "ressources humaines",
     description: {
       intro:
@@ -953,8 +952,7 @@ export const secteursData: ISecteurData[] = [
     secteur_complement: "de l'hôtellerie-restauration",
     titre: "Alternance hôtellerie-restauration",
     accroche: "Cuisinier, serveur, réceptionniste, pâtissier, responsable de restaurant : trouvez votre contrat en alternance dans l'hôtellerie-restauration.",
-    meta_description:
-      "Alternance en hôtellerie-restauration : cuisinier, serveur, réceptionniste, pâtissier. Offres, entreprises, salaires et formations du CAP au bac+5.",
+    meta_description: "Alternance en hôtellerie-restauration : cuisinier, serveur, réceptionniste, pâtissier. Offres, entreprises, salaires et formations du CAP au bac+5.",
     q_recherche: "hôtellerie restauration",
     description: {
       intro:
@@ -1090,17 +1088,20 @@ export const secteursData: ISecteurData[] = [
       },
       {
         niveau: SEO_METIER_FORMATION_NIVEAUX["4 (BAC...)"],
-        diplomes: "Bac pro Métiers de la restauration (option A service et relation client, option B cuisine), brevets professionnels (arts de la cuisine, arts du service et commercialisation en restauration, sommelier)",
+        diplomes:
+          "Bac pro Métiers de la restauration (option A service et relation client, option B cuisine), brevets professionnels (arts de la cuisine, arts du service et commercialisation en restauration, sommelier)",
         diplome_slug: null,
       },
       {
         niveau: SEO_METIER_FORMATION_NIVEAUX["5 (BTS, DEUST...)"],
-        diplomes: "BTS Management en hôtellerie-restauration (MHR) : option A management d'unité de restauration, option B management d'unité de production culinaire, option C management d'unité d'hébergement",
+        diplomes:
+          "BTS Management en hôtellerie-restauration (MHR) : option A management d'unité de restauration, option B management d'unité de production culinaire, option C management d'unité d'hébergement",
         diplome_slug: null,
       },
       {
         niveau: SEO_METIER_FORMATION_NIVEAUX["6 (Licence, BUT...)"],
-        diplomes: "Licences professionnelles (Organisation et gestion des établissements hôteliers et de restauration, Métiers des arts culinaires et des arts de la table), bachelors en management hôtelier",
+        diplomes:
+          "Licences professionnelles (Organisation et gestion des établissements hôteliers et de restauration, Métiers des arts culinaires et des arts de la table), bachelors en management hôtelier",
         diplome_slug: null,
       },
       {
@@ -1158,8 +1159,7 @@ export const secteursData: ISecteurData[] = [
     secteur_complement: "de l'immobilier",
     titre: "Alternance immobilier",
     accroche: "Transaction, gestion locative, syndic, promotion : trouvez votre contrat d'apprentissage ou de professionnalisation dans l'immobilier.",
-    meta_description:
-      "Alternance immobilier : négociateur, gestionnaire locatif, gestionnaire de copropriété, syndic. Offres, entreprises qui recrutent, salaires et formations.",
+    meta_description: "Alternance immobilier : négociateur, gestionnaire locatif, gestionnaire de copropriété, syndic. Offres, entreprises qui recrutent, salaires et formations.",
     q_recherche: "immobilier",
     description: {
       intro:
@@ -1279,7 +1279,8 @@ export const secteursData: ISecteurData[] = [
       },
       {
         niveau: SEO_METIER_FORMATION_NIVEAUX["6 (Licence, BUT...)"],
-        diplomes: "Licences professionnelles de la mention métiers de l'immobilier (gestion et administration de biens, transaction et commercialisation de biens immobiliers, gestion et développement de patrimoine immobilier), licence professionnelle métiers du droit de l'immobilier, bachelors",
+        diplomes:
+          "Licences professionnelles de la mention métiers de l'immobilier (gestion et administration de biens, transaction et commercialisation de biens immobiliers, gestion et développement de patrimoine immobilier), licence professionnelle métiers du droit de l'immobilier, bachelors",
         diplome_slug: null,
       },
       {
@@ -1337,8 +1338,7 @@ export const secteursData: ISecteurData[] = [
     secteur_complement: "de l'esthétique",
     titre: "Alternance esthétique",
     accroche: "Esthéticien, coiffeur, barbier, prothésiste ongulaire, praticien spa : trouvez votre contrat en alternance dans l'esthétique et la coiffure.",
-    meta_description:
-      "Trouvez votre alternance en esthétique et coiffure : esthéticien, coiffeur, barbier, prothésiste ongulaire. Offres, salaires et formations du CAP au BTS.",
+    meta_description: "Trouvez votre alternance en esthétique et coiffure : esthéticien, coiffeur, barbier, prothésiste ongulaire. Offres, salaires et formations du CAP au BTS.",
     q_recherche: "esthétique",
     description: {
       intro:
@@ -1527,9 +1527,9 @@ export const secteursData: ISecteurData[] = [
     secteur: "sport",
     secteur_complement: "du sport",
     titre: "Alternance sport",
-    accroche: "Éducateur sportif, coach en salle de sport, maître-nageur, vendeur en magasin de sport : trouvez votre contrat d'apprentissage ou de professionnalisation dans le sport.",
-    meta_description:
-      "Alternance dans le sport : éducateur sportif, coach, maître-nageur, vendeur en magasin de sport. Offres, salaires et formations du BPJEPS au master.",
+    accroche:
+      "Éducateur sportif, coach en salle de sport, maître-nageur, vendeur en magasin de sport : trouvez votre contrat d'apprentissage ou de professionnalisation dans le sport.",
+    meta_description: "Alternance dans le sport : éducateur sportif, coach, maître-nageur, vendeur en magasin de sport. Offres, salaires et formations du BPJEPS au master.",
     q_recherche: "sportif",
     description: {
       intro:
