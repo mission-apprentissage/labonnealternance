@@ -180,6 +180,7 @@ describe("redactReferer", () => {
     [`${LBA}/espace-pro?id=x&token=${FAKE_JWT}&utm_medium=email`, `${LBA}/espace-pro?id=x&token=[Filtered]&utm_medium=email`],
     [`${LBA}/espace-pro?id=x&token=${FAKE_JWT}#ancre`, `${LBA}/espace-pro?id=x&token=[Filtered]#ancre`],
     [`${LBA}/espace-pro?authToken=${FAKE_JWT}`, `${LBA}/espace-pro?authToken=[Filtered]`],
+    [`${LBA}/page#fragment?token=${FAKE_JWT}`, `${LBA}/page#fragment?token=[Filtered]`],
     [`https://labonnealternance-recette.apprentissage.beta.gouv.fr/x?token=${FAKE_JWT}`, "https://labonnealternance-recette.apprentissage.beta.gouv.fr/x?token=[Filtered]"],
   ])("masque le jeton d'un lien LBA : %s", (referer, expected) => {
     expect(redactReferer(referer)).toBe(expected)

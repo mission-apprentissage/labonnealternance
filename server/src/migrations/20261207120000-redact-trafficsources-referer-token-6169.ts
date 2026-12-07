@@ -1,9 +1,10 @@
 import { logger } from "@/common/logger"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
-import { REDACTED } from "@/common/utils/redact-url"
 
 // Même règle que redactReferer : sur un hôte LBA, valeur de tout paramètre de query dont le nom contient « token ».
-const LBA_REFERER_WITH_TOKEN = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*labonnealternance[^?#]*\?(?:[^#]*&)?[^=&#]*token[^=&#]*=(?!\[Filtered\](?:[&#]|$))/i
+// Marqueur figé en littéral : la migration ne doit pas suivre une évolution de REDACTED.
+const FILTERED = "[Filtered]"
+const LBA_REFERER_WITH_TOKEN = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*labonnealternance[^?]*\?(?:[^#]*&)?[^=&#]*token[^=&#]*=(?!\[Filtered\](?:[&#]|$))/i
 const TOKEN_PARAM = "([?&][^=&#]*token[^=&#]*=)[^&#]*"
 
 export const up = async () => {
@@ -22,7 +23,7 @@ export const up = async () => {
                 $replaceOne: {
                   input: "$$value",
                   find: "$$this.match",
-                  replacement: { $concat: [{ $arrayElemAt: ["$$this.captures", 0] }, REDACTED] },
+                  replacement: { $concat: [{ $arrayElemAt: ["$$this.captures", 0] }, FILTERED] },
                 },
               },
             },

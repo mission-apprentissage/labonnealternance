@@ -2,7 +2,8 @@ export const REDACTED = "[Filtered]"
 
 /**
  * Masque la valeur des paramètres de query retenus par `isSensitiveKey`, sans parser l'URL : chemin, ordre et
- * encodage restent intacts. Le fragment n'est pas examiné.
+ * encodage restent intacts. La query court du premier `?` au `#` suivant, même quand un `#` précède ce `?` (URL
+ * malformée) : on masque plutôt que de laisser passer un jeton.
  */
 export const redactUrlQueryParams = (url: string, isSensitiveKey: (key: string) => boolean): string => {
   const queryStart = url.indexOf("?")

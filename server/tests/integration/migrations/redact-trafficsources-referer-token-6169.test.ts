@@ -33,6 +33,7 @@ describe("migration redact-trafficsources-referer-token-6169", () => {
     `${LBA}/espace-pro?id=x&token=[Filtered]&other_token=${FAKE_JWT}`,
     `https://labonnealternance-recette.apprentissage.beta.gouv.fr/x?token=${FAKE_JWT}`,
     `${LBA}/recherche?q=d%C3%A9veloppeur#resultats`,
+    `${LBA}/page#fragment?token=${FAKE_JWT}`,
     "https://www.google.com/?token=abc",
     "https://exemple.fr/labonnealternance?token=abc",
     null,
@@ -49,7 +50,7 @@ describe("migration redact-trafficsources-referer-token-6169", () => {
       .toArray()
     const refererById = new Map(migrated.map(({ _id, referer }) => [_id.toString(), referer]))
     expect(docs.map(({ _id }) => refererById.get(_id.toString()))).toEqual(referers.map(redactReferer))
-    expect(migrated.some(({ referer }) => referer?.includes(FAKE_JWT) && referer.startsWith(LBA))).toBe(false)
+    expect(migrated.some(({ referer }) => referer?.startsWith(LBA) && referer.includes(FAKE_JWT))).toBe(false)
   })
 
   it("est idempotente", async () => {
