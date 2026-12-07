@@ -208,17 +208,15 @@ export const ResultatSimulation = () => {
             </Grid>
           )
         ) : (
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Image width={200} height={130} src="/images/calculatrice_simulateur.svg" alt="" aria-hidden="true" />
-            </Grid>
-            <Grid size={{ xs: 12, md: 8 }} my={"auto"}>
-              <Typography color={fr.colors.decisions.text.default.grey.default}>
-                Complétez les informations demandées pour avoir l’estimation de votre rémunération. Ces critères entrent dans l’équation pour déterminer votre salaire en
-                alternance.
-              </Typography>
-            </Grid>
-          </Grid>
+          // Flex qui passe à la ligne plutôt que grille : l'illustration (200 px) déborde d'une colonne md:4 sur tablette (#6135).
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
+            <Box sx={{ flex: "0 1 200px", maxWidth: "100%" }}>
+              <Image width={200} height={130} src="/images/calculatrice_simulateur.svg" alt="" aria-hidden="true" style={{ display: "block", maxWidth: "100%", height: "auto" }} />
+            </Box>
+            <Typography color={fr.colors.decisions.text.default.grey.default} sx={{ flex: "1 1 240px", minWidth: 0 }}>
+              Complétez les informations demandées pour avoir l’estimation de votre rémunération. Ces critères entrent dans l’équation pour déterminer votre salaire en alternance.
+            </Typography>
+          </Box>
         )}
       </Box>
     </Box>
