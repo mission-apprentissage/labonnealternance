@@ -8,10 +8,10 @@ export function PsstBlock({ children }: { children: ReactNode }) {
     <Stack spacing={2} direction="row" sx={{ alignItems: "center", my: fr.spacing("6v"), mx: { xs: 2, sm: 2, md: "auto" } }}>
       <Image src="/images/whisper.svg" alt="" aria-hidden={true} width={34} height={39} style={{ marginTop: "2px" }} />
       <Box>
-        <Typography component="p" sx={{ fontWeight: 700, fontSize: "20px", lineHeight: "28px", color: "#3a3a3a", m: 0 }}>
+        <Typography component="p" sx={{ fontWeight: 700, fontSize: "20px", lineHeight: "28px", color: fr.colors.decisions.text.title.grey.default, m: 0 }}>
           Psst !
         </Typography>
-        <Typography sx={{ color: "grey.700" }}>{children}</Typography>
+        <Typography sx={{ color: fr.colors.decisions.text.default.grey.default }}>{children}</Typography>
       </Box>
     </Stack>
   )
