@@ -5,10 +5,19 @@ import type { ITrackingCookies } from "shared/models/index"
 import { TrafficType } from "shared/models/index"
 
 import { getDbCollection } from "@/common/utils/mongodb-utils"
+import { redactUrlQueryParams } from "@/common/utils/redact-url"
 
 export function hashEmail(email) {
   return crypto.createHash("sha256").update(email).digest("hex")
 }
+
+const isLbaUrl = (url: string): boolean => URL.parse(url)?.hostname.includes("labonnealternance") ?? false
+
+const isTokenParam = (key: string): boolean => key.toLowerCase().includes("token")
+
+// Un lien LBA envoyé par email porte le jeton de connexion du destinataire, qui devient le referer de la page
+// suivante (#6169).
+export const redactReferer = (referer: string | null): string | null => (referer && isLbaUrl(referer) ? redactUrlQueryParams(referer, isTokenParam) : referer)
 
 export const saveApplicationTrafficSourceIfAny = async ({
   application_id,
@@ -50,7 +59,7 @@ const saveTrafficSourceIfAny = async ({
       applicant_email_hash: applicant_email ? hashEmail(applicant_email) : null,
       traffic_type,
       utm_campaign: source.utm_campaign,
-      referer: source.referer,
+      referer: redactReferer(source.referer),
       utm_medium: source.utm_medium,
       utm_source: source.utm_source,
       created_at: new Date(),
