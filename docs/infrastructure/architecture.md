@@ -198,7 +198,7 @@ Instance de test de l'API Apprentissage (#6070), hébergée sur la VM de product
   Test : `.infra/tests/ansible/sandbox_checks.sh`.
 - Valeurs de prod reprises : webhooks Slack (messages préfixés `[SANDBOX — LBA …]` par `notifyToSlack`), clés Mistral (cron de classification actif en sandbox), API Entreprise, Brevo (crons Brevo inactifs en sandbox), DSN Sentry (environnement `sandbox`, traces échantillonnées à 100 % hors production).
 - Vhost `sandbox_dns_name` ([sandbox.conf.template](../../.infra/files/configs/reverse_proxy/extra-conf.d/sandbox.conf.template)) :
-  - `/api` réservé aux IP de `sandbox_api_allowed_ips` ;
+  - `/api` réservé aux IP de `sandbox_api_allowed_ips` (IPv4 ou CIDR IPv4, contrôlées au déploiement) ;
   - `/emploi`, `/rdva` et `/recherche` publics, limités comme les fiches de la prod ;
   - `/robots.txt` en `Disallow: /`, le reste en 404 ;
   - IP de la denylist en 403 partout ;
@@ -207,15 +207,20 @@ Instance de test de l'API Apprentissage (#6070), hébergée sur la VM de product
   Test : `.infra/tests/reverse_proxy/sandbox.sh`.
 - Logs : label Loki `env="production"`, distingués par `service=~"sandbox_.*"`. Sentry : environnement `sandbox`.
 
-Au déploiement de la prod, la stack `lba_sandbox` passe en dernier, après la sortie de maintenance : migrations et index de la base sandbox, puis `docker stack deploy`. Un échec fait échouer le job sans toucher au service de la prod. Au premier déploiement, toutes les migrations tournent sur la base sandbox.
+Au déploiement de la prod, la stack `lba_sandbox` passe en dernier, après la sortie de maintenance : migrations et index de la base sandbox, puis `docker stack deploy`. Au premier déploiement, toutes les migrations tournent sur la base sandbox.
+
+Choix assumés :
+
+- Un échec de la sandbox laisse la prod à jour mais rend le job de déploiement rouge : alerte Slack d'échec, et `sentry:deploy`, le changelog et le passage des issues « en production » sont sautés. Corriger la sandbox puis relancer le déploiement de la même version.
+- Un vault sandbox qui ne passe pas les contrôles arrête toute mise en production, correctif urgent compris, avant la stack `lba`. Sortie possible sans corriger le vault : `sandbox_enabled=false`, qui supprime la stack sandbox.
 
 Activation :
 
 1. Créer le vault avec les destinataires de `env.production.yml` (le repo n'a pas de `.sops.yaml`, `yarn vault:edit` ne crée pas de fichier) : `sops --pgp "$(yq '.sops.pgp[].fp' .infra/env.production.yml | paste -sd, -)" .infra/env.sandbox.yml`, puis `yarn vault:edit sandbox` avec les clés contrôlées ci-dessus.
 2. DNS et certificat pki pour `sandbox_dns_name`.
-3. Passer `sandbox_enabled=true` et déployer hors pic.
+3. Passer `sandbox_enabled=true` et déployer hors pic, sur une release sans migration `require-shutdown` (cf. ci-dessous).
 
-L'activation comme la désactivation (`sandbox_enabled=false` après une activation) changent les réseaux de `reverse_proxy` et `clamav` : Swarm les redémarre. La désactivation supprime la stack `lba_sandbox` et le fragment, et garde les données de `/opt/sandbox`.
+L'activation comme la désactivation (`sandbox_enabled=false` après une activation) changent les réseaux de `reverse_proxy` et `clamav` : Swarm les redémarre. Si une migration `require-shutdown` tombe dans le même déploiement, le `maintenance.on` du conteneur du reverse proxy, hors volume, disparaît au redémarrage : les clients reçoivent des 502 au lieu de la page de maintenance. La désactivation supprime la stack `lba_sandbox` et le fragment, et garde les données de `/opt/sandbox`.
 
 ## Monitoring
 

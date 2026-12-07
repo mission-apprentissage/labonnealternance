@@ -189,6 +189,7 @@
         chdir: /opt/app
         cmd: "sudo docker system prune --all --force"
 
-    # En dernier, prod servie et hors maintenance : un échec de la sandbox fait échouer le job sans couper la prod.
+    # En dernier, prod servie et hors maintenance : un échec de la sandbox laisse la prod à jour mais fait échouer le job
+    # (alerte Slack d'échec ; sentry:deploy, changelog et passage des issues en production sautés, cf. _deploy.yml).
     - include_tasks: ./tasks/sandbox_deploy.yml
       when: sandbox_deploy

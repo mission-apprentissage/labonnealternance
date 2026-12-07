@@ -94,12 +94,14 @@
     - not sandbox_deploy
 
 # Fragment retiré avant update-stack.sh : le reverse proxy et clamav quittent le réseau sandbox (redémarrage par Swarm,
-# cf. docker-compose.sandbox-network.yml). Données et .env de /opt/sandbox conservés.
+# cf. docker-compose.sandbox-network.yml). Données et .env de /opt/sandbox conservés. Le marqueur n'est retiré qu'après
+# la stack : sur un échec, le déploiement suivant retente. Test : .infra/tests/ansible/sandbox_removal.sh.
 - name: Retrait de la sandbox désactivée
   shell:
     cmd: |
+      set -eu
       rm -f /opt/app/docker-compose.sandbox-network.yml
-      stacks=$(sudo docker stack ls --format '{% raw %}{{.Name}}{% endraw %}') || exit 1
+      stacks=$(sudo docker stack ls --format '{% raw %}{{.Name}}{% endraw %}')
       if echo "$stacks" | grep -qx lba_sandbox; then
         sudo docker stack rm lba_sandbox
       fi

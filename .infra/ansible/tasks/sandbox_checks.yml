@@ -32,12 +32,42 @@
       {{ sandbox_mongodb_user }}
     quiet: true
   vars:
-    sandbox_mongodb_uri: "{{ sandbox_vault.LBA_MONGODB_URI | string | trim }}"
-    sandbox_mongodb_uri_pattern: '^mongodb(?:[+]srv)?://(?:([^:@/?#]+)(?::[^@/?#]*)?@)?[^/?#@]+/([^/?#]+)'
+    sandbox_mongodb_uri: "{{ sandbox_vault.LBA_MONGODB_URI | string }}"
+    # URI entière, sans blanc : le driver lit la base dans tout le chemin (/base_sandbox/../base_prod), et une ligne de
+    # plus se retrouverait dans .env_server.
+    sandbox_mongodb_uri_pattern: '\Amongodb(?:[+]srv)?://(?:([^:@/?#\s]+)(?::[^@/?#\s]*)?@)?[^/?#@\s]+/([^/?#\s]+)(?:[?][^#\s]*)?\Z'
     # regex_search avec groupes lève une erreur sur une URI qui ne correspond pas, d'où le test préalable.
     sandbox_mongodb_uri_parts: >-
       {{ (sandbox_mongodb_uri | regex_search(sandbox_mongodb_uri_pattern, '\1', '\2'))
          if (sandbox_mongodb_uri | regex_search(sandbox_mongodb_uri_pattern)) else none }}
+
+# .env_server écrit chaque valeur sur une ligne, sauf la clé publique (to_json) : un retour à la ligne y ajouterait
+# une variable.
+- name: Contrôle des valeurs sur une ligne
+  ansible.builtin.assert:
+    that:
+      - sandbox_multiline_keys | length == 0
+    fail_msg: "env.sandbox.yml : valeur sur plusieurs lignes pour {{ sandbox_multiline_keys | join(', ') }}"
+    quiet: true
+  vars:
+    sandbox_newline_pattern: '[\r\n]'
+    sandbox_multiline_keys: >-
+      {{ sandbox_vault | dict2items | rejectattr('key', 'equalto', 'LBA_API_APPRENTISSAGE_PUBLIC_KEY')
+         | selectattr('value', 'string') | selectattr('value', 'search', sandbox_newline_pattern)
+         | map(attribute='key') | list }}
+
+# Rendue en `allow` dans le vhost sandbox : une entrée invalide ferait échouer nginx au redémarrage du reverse proxy
+# que provoque l'activation, sans le `nginx -t` de reload.sh.
+- name: Contrôle des IP autorisées sur l'API sandbox
+  ansible.builtin.assert:
+    that:
+      - sandbox_allowed_ips | length > 0
+      - sandbox_allowed_ips | reject('match', sandbox_ipv4_pattern) | list | length == 0
+    fail_msg: "sandbox_api_allowed_ips : IPv4 ou CIDR IPv4 séparés par des virgules attendus, reçu « {{ sandbox_api_allowed_ips }} »"
+    quiet: true
+  vars:
+    sandbox_allowed_ips: "{{ (sandbox_api_allowed_ips | default('') | string).split(',') | map('trim') | reject('equalto', '') | list }}"
+    sandbox_ipv4_pattern: '\A(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(?:/(?:3[0-2]|[12]?[0-9]))?\Z'
 
 # Noms de bucket comparés sans casse ni espaces, et contre les deux buckets de la prod : une inversion des deux
 # variables passerait une comparaison clé à clé.
