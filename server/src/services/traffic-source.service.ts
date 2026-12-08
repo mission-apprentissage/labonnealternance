@@ -11,7 +11,13 @@ export function hashEmail(email) {
   return crypto.createHash("sha256").update(email).digest("hex")
 }
 
-const isLbaUrl = (url: string): boolean => URL.parse(url)?.hostname.includes("labonnealternance") ?? false
+const isLbaUrl = (url: string): boolean => {
+  try {
+    return new URL(url).hostname.includes("labonnealternance")
+  } catch {
+    return false
+  }
+}
 
 const isTokenParam = (key: string): boolean => key.toLowerCase().includes("token")
 
