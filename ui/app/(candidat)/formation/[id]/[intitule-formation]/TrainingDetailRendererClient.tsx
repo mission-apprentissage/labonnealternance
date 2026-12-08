@@ -2,7 +2,7 @@
 
 import { fr } from "@codegouvfr/react-dsfr"
 import Button from "@codegouvfr/react-dsfr/Button"
-import { Box, Container, Typography, useMediaQuery, useTheme } from "@mui/material"
+import { Box, Container, Stack, Typography, useMediaQuery, useTheme } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import Image from "next/image"
 import { useParams, useRouter } from "next/navigation"
@@ -24,6 +24,7 @@ import ItemLocalisation from "@/components/ItemDetail/ItemDetailServices/ItemLoc
 import JobItemCardHeader from "@/components/ItemDetail/ItemDetailServices/JobItemCardHeader"
 import { LbaItemTags } from "@/components/ItemDetail/ItemDetailServices/LbaItemTags"
 import { NavigationButtons } from "@/components/ItemDetail/ItemDetailServices/NavigationButtons"
+import { PsstBlock } from "@/components/ItemDetail/PsstBlock"
 import ShareLink from "@/components/ItemDetail/ShareLink"
 import StatsInserJeunes from "@/components/ItemDetail/StatsInserJeunes"
 import { DemandeDeContact } from "@/components/RDV/DemandeDeContact"
@@ -303,22 +304,25 @@ function TrainingDetail({ training }: { training: ILbaItemFormation2Json }) {
     <>
       <Box sx={{ pb: "0px", mt: fr.spacing("6v"), position: "relative", background: "white", padding: "16px 24px", mx: { xs: 0, md: "auto" } }}>
         <TrainingDescriptionDetails training={training.training} />
-        <Box sx={{ backgroundColor: "#f6f6f6", mt: fr.spacing("6v"), p: 2 }}>
-          {training.training.onisepUrl && (
-            <Typography>
-              Descriptif du {training.training.title} sur&nbsp;
-              <DsfrLink href={training.training.onisepUrl}>le site Onisep&nbsp;</DsfrLink>
+        {training.training.onisepUrl && (
+          <Box sx={{ backgroundColor: fr.colors.decisions.background.alt.grey.default, mt: fr.spacing("6v"), p: fr.spacing("4v") }}>
+            <Typography sx={{ mb: 0 }}>
+              <strong>Pour aller plus loin</strong> : Descriptif du diplôme {training.training.title} sur <DsfrLink href={training.training.onisepUrl}>le site Onisep</DsfrLink>
             </Typography>
-          )}
-          <Typography sx={{ my: fr.spacing("4v") }}>
-            Vous vous posez des questions sur votre orientation ou votre recherche d&apos;emploi ?&nbsp;
-            <DsfrLink href="https://dinum.didask.com/courses/demonstration/60abc18c075edf000065c987">Préparez votre premier contact avec un CFA&nbsp;</DsfrLink>
-          </Typography>
-        </Box>
+          </Box>
+        )}
+        <Typography sx={{ mt: fr.spacing("4v"), mb: 0, color: fr.colors.decisions.text.mention.grey.default }}>
+          Vous êtes le CFA qui propose cette formation ? Pour modifier vos informations,{" "}
+          <DsfrLink href={`${PAGES.static.faq.getPath()}#cfa`}>consultez la FAQ des organismes de formation</DsfrLink>
+        </Typography>
       </Box>
+      <PsstBlock>
+        Vous vous posez des questions sur votre orientation ou votre recherche d&apos;emploi ?{" "}
+        <DsfrLink href={DIDASK_PREMIER_CONTACT_CFA_URL}>Préparez votre premier contact avec un CFA</DsfrLink>
+      </PsstBlock>
       {IJStats.isFetched && IJStats.data ? <StatsInserJeunes stats={IJStats.data} /> : null}
       <Box sx={{ pb: "0px", mt: fr.spacing("6v"), position: "relative", background: "white", padding: "16px 24px", mx: { xs: 0, md: "auto" } }}>
-        <Typography variant="h4" component="h2" sx={{ mb: fr.spacing("4v"), color: fr.colors.decisions.text.actionHigh.blueFrance.default }}>
+        <Typography variant="h4" component="h2" sx={sectionTitleSx}>
           Quelques informations sur l'établissement
         </Typography>
 
@@ -365,7 +369,7 @@ function TrainingDetail({ training }: { training: ILbaItemFormation2Json }) {
       </Box>
       {isCfaDEntreprise && (
         <Box sx={{ pb: "0px", mt: fr.spacing("6v"), position: "relative", background: "white", padding: "16px 24px", mx: { xs: 0, md: "auto" } }}>
-          <Typography variant="h4" component="h2" sx={{ mb: fr.spacing("4v"), color: fr.colors.decisions.text.actionHigh.blueFrance.default }}>
+          <Typography variant="h4" component="h2" sx={sectionTitleSx}>
             Cet établissement est un CFA d&apos;entreprise
           </Typography>
 
@@ -384,81 +388,55 @@ function TrainingDetail({ training }: { training: ILbaItemFormation2Json }) {
           </Box>
 
           <Typography>Prenez contact avec cet établissement ou consultez son site web pour en savoir + !</Typography>
-
-          <Typography
-            sx={{
-              my: fr.spacing("4v"),
-            }}
-          >
-            Vous vous posez des questions sur votre orientation ou votre recherche d&apos;emploi ?&nbsp;
-            <DsfrLink href="https://dinum.didask.com/courses/demonstration/60abc18c075edf000065c987">Préparez votre premier contact avec un CFA&nbsp;</DsfrLink>
-          </Typography>
         </Box>
       )}
     </>
   )
 }
 
-// Rubriques au style du texte courant : `inherit` neutralise la couleur que le DSFR donne aux h2.
-const sectionTitleSx = { fontWeight: 700, color: "inherit" }
+// Titres de rubrique en gris (#4776, #5272) : un titre bleu France laisse supposer une interaction.
+const sectionTitleSx = { mb: fr.spacing("4v"), color: fr.colors.decisions.text.title.grey.default }
+
+const DIDASK_PREMIER_CONTACT_CFA_URL = "https://dinum.didask.com/courses/demonstration/60abc18c075edf000065c987"
 
 const TrainingDescriptionDetails = ({ training }: { training: ILbaItemTraining2 }) => {
   const isPermanentEntry = training.sessions?.some((session: any) => session.isPermanentEntry)
   return (
-    <>
+    <Stack spacing={fr.spacing("6v")}>
       {training.description && training.description.length > 30 && (
-        <Box sx={{ display: "flex", alignItems: "flex-start" }}>
-          <Image width={24} height={24} src="/images/icons/traning-clipboard-list.svg" alt="" />
-          <Box
-            sx={{
-              pl: fr.spacing("8v"),
-              whiteSpace: "pre-wrap",
-            }}
-          >
-            <Typography component="h2" sx={sectionTitleSx}>
-              Description de la formation
-            </Typography>
-            <Typography sx={dontBreakOutCssParameters}>{training.description}</Typography>
-          </Box>
+        <Box>
+          <Typography variant="h4" component="h2" sx={sectionTitleSx}>
+            Description de la formation
+          </Typography>
+          <Typography sx={{ ...dontBreakOutCssParameters, whiteSpace: "pre-wrap", mb: 0 }}>{training.description}</Typography>
         </Box>
       )}
       {training.objectif && training.objectif.length > 20 && (
-        <Box sx={{ display: "flex", alignItems: "flex-start", mt: fr.spacing("4v") }}>
-          <Image width={24} height={24} src="/images/icons/training-target.svg" alt="" />
-          <Box
-            sx={{
-              pl: fr.spacing("8v"),
-              whiteSpace: "pre-wrap",
-            }}
-          >
-            <Typography component="h2" sx={sectionTitleSx}>
-              Objectifs
-            </Typography>
-            <Typography sx={dontBreakOutCssParameters}>{training.objectif}</Typography>
-          </Box>
+        <Box>
+          <Typography variant="h4" component="h2" sx={sectionTitleSx}>
+            Objectifs
+          </Typography>
+          <Typography sx={{ ...dontBreakOutCssParameters, whiteSpace: "pre-wrap", mb: 0 }}>{training.objectif}</Typography>
         </Box>
       )}
       {training.sessions.length ? (
-        <Box sx={{ display: "flex", alignItems: "flex-start", mt: fr.spacing("4v") }}>
-          <Image width={24} height={24} src="/images/icons/training-academic-cap.svg" alt="" />
-          <Box sx={{ pl: fr.spacing("8v"), whiteSpace: "pre-wrap" }}>
-            <Typography component="h2" sx={sectionTitleSx}>
-              Sessions de formation
-            </Typography>
-            {isPermanentEntry ? (
-              <Typography>Il est possible de s’inscrire à cette formation tout au long de l’année.</Typography>
-            ) : (
-              <Box component="ul" className="fr-raw-list">
-                {training.sessions.map((session: any, i: number) => (
-                  <Typography component="li" key={i}>
-                    du {formatDate(session.startDate)} au {formatDate(session.endDate)}
-                  </Typography>
-                ))}
-              </Box>
-            )}
-          </Box>
+        <Box>
+          <Typography variant="h4" component="h2" sx={sectionTitleSx}>
+            Sessions de formation
+          </Typography>
+          {isPermanentEntry ? (
+            <Typography sx={{ mb: 0 }}>Il est possible de s’inscrire à cette formation tout au long de l’année.</Typography>
+          ) : (
+            <Box component="ul" className="fr-raw-list">
+              {training.sessions.map((session: any, i: number) => (
+                <Typography component="li" key={i}>
+                  du {formatDate(session.startDate)} au {formatDate(session.endDate)}
+                </Typography>
+              ))}
+            </Box>
+          )}
         </Box>
       ) : null}
-    </>
+    </Stack>
   )
 }
