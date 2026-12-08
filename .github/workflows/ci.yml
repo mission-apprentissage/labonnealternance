@@ -68,3 +68,40 @@ jobs:
 
       - name: test
         run: yarn test:ci
+
+  # Ansible, jq, yq et Docker viennent de l'image du runner (Ansible comme au déploiement) : un outil absent fait
+  # échouer l'étape « outillage » et le script qui l'appelle, jamais un skip. Sans dépendance npm, donc sans `needs`.
+  infra-tests:
+    timeout-minutes: 20
+    name: "Tests infra"
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: outillage
+        run: |
+          set -euo pipefail
+          ansible-playbook --version
+          jq --version
+          yq --version
+          docker compose version
+          curl --version | head -n 1
+          tar --version | head -n 1
+
+      - name: contrôles du vault sandbox
+        if: ${{ !cancelled() }}
+        run: .infra/tests/ansible/sandbox_checks.sh
+
+      - name: retrait de la sandbox
+        if: ${{ !cancelled() }}
+        run: .infra/tests/ansible/sandbox_removal.sh
+
+      - name: vhost sandbox du reverse proxy
+        if: ${{ !cancelled() }}
+        run: .infra/tests/reverse_proxy/sandbox.sh

@@ -1,0 +1,112 @@
+# Instance sandbox (#6070), sur la VM de production seulement : stack `lba_sandbox`, déployée après la release de la
+# prod (cf. ansible/tasks/sandbox_deploy.yml). Fichier posé dans /opt/sandbox, hors du glob /opt/app/docker-compose.*.yml
+# de update-stack.sh : la stack `lba` et son attente de déploiement ne contiennent aucun service sandbox.
+# Noms préfixés sandbox_ : le reverse proxy est branché sur les deux réseaux, un alias `server` ou `smtp` y serait
+# ambigu.
+
+x-deploy-default: &deploy-default
+  update_config:
+    failure_action: rollback
+    parallelism: 1
+    delay: 10s
+  rollback_config:
+    parallelism: 1
+    delay: 10s
+  restart_policy:
+    window: 360s
+    delay: 30s
+    # Max 24hours
+    max_attempts: 240
+
+x-default: &default
+  networks:
+    - lba_sandbox_network
+
+services:
+  sandbox_server:
+    <<: *default
+    image: ghcr.io/mission-apprentissage/mna_lba_server:{{app_version}}
+    deploy:
+      <<: *deploy-default
+      resources:
+        limits:
+          memory: 1g
+      replicas: 1
+    stop_grace_period: 2m
+    command: ["yarn", "cli", "sandbox:start"]
+    environment:
+      NODE_OPTIONS: "--max_old_space_size=768"
+    volumes:
+      - /opt/sandbox/data/server:/data
+      - /opt/sandbox/.env_server:/app/server/.env
+    # Le label `env` de Loki vient du fluentd de la VM (production) : seuls `tag` et `service` distinguent la sandbox.
+    logging:
+      driver: "fluentd"
+      options:
+        fluentd-address: localhost:24224
+        tag: docker.json.lba.sandbox.sandbox_server
+        fluentd-async: "true"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:5000/api/livez"]
+      interval: 10s
+      timeout: 30s
+      retries: 11
+      start_period: 10s
+
+  sandbox_jobs_processor:
+    <<: *default
+    image: ghcr.io/mission-apprentissage/mna_lba_server:{{app_version}}
+    deploy:
+      <<: *deploy-default
+      resources:
+        limits:
+          memory: 1g
+      replicas: 1
+    command: ["yarn", "cli", "job_processor:start"]
+    environment:
+      INSTANCE_ID: "sandbox-runner-1"
+      NODE_OPTIONS: "--max_old_space_size=768"
+    stop_grace_period: 5m
+    volumes:
+      - /opt/sandbox/data/server:/data
+      - /opt/sandbox/.env_server:/app/server/.env
+    logging:
+      driver: "fluentd"
+      options:
+        fluentd-address: localhost:24224
+        tag: docker.json.lba.sandbox.sandbox_jobs_processor
+        fluentd-async: "true"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:5000/api/healthcheck"]
+      interval: 60s
+      timeout: 30s
+      retries: 11
+      start_period: 10s
+
+  # Destination SMTP de la sandbox (LBA_SMTP_HOST), sans exposition publique : interface sur le port 8025 du réseau.
+  sandbox_smtp:
+    <<: *default
+    image: axllent/mailpit:v1.31.4
+    deploy:
+      <<: *deploy-default
+      resources:
+        limits:
+          memory: 128m
+      replicas: 1
+    volumes:
+      - /opt/sandbox/data/smtp:/data
+    environment:
+      - MP_DATABASE=/data/mailpit.db
+    logging:
+      driver: "fluentd"
+      options:
+        fluentd-address: localhost:24224
+        tag: docker.json.lba.sandbox.sandbox_smtp
+        fluentd-async: "true"
+
+# Créé par ansible/tasks/sandbox_prepare.yml, avant la stack `lba` qui y branche le reverse proxy et clamav
+# (cf. docker-compose.sandbox-network.yml). Attachable pour les `docker compose run` des migrations.
+networks:
+  lba_sandbox_network:
+    name: lba_sandbox_network
+    external: true
