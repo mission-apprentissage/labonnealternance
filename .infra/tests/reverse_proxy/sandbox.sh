@@ -105,10 +105,11 @@ export REVERSE_PROXY_IMAGE="lba-reverse-proxy-test:$version"
 
 echo "Construction du reverse proxy $version depuis le repo infra..."
 mkdir -p "$BENCH_DIR/src"
+# Archive extraite en entier : un motif de membre exige --wildcards avec GNU tar, option que bsdtar (macOS) refuse.
 curl -sfL "https://codeload.github.com/mission-apprentissage/infra/tar.gz/refs/tags/reverse_proxy%40$version" \
-  | tar -xz -C "$BENCH_DIR/src" --strip-components=3 '*/docker/reverse_proxy' \
+  | tar -xz -C "$BENCH_DIR/src" --strip-components=1 \
   || fail "téléchargement du tag reverse_proxy@$version"
-docker build -q -t "$REVERSE_PROXY_IMAGE" "$BENCH_DIR/src" >/dev/null || fail "build de l'image"
+docker build -q -t "$REVERSE_PROXY_IMAGE" "$BENCH_DIR/src/docker/reverse_proxy" >/dev/null || fail "build de l'image"
 
 mkdir -p "$BENCH_DIR/locations" "$BENCH_DIR/extra-conf.d" "$BENCH_DIR/extra-includes" "$BENCH_DIR/log"
 # Vhost de prod monté à côté : un Host autre que $HOST doit continuer d'y arriver.

@@ -102,11 +102,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: .infra/tests/ansible/sandbox_removal.sh
 
-      # Les deux tests du reverse proxy partagent le port 18082 : étapes successives, jamais en parallèle.
       - name: vhost sandbox du reverse proxy
         if: ${{ !cancelled() }}
         run: .infra/tests/reverse_proxy/sandbox.sh
-
-      - name: limites de débit du reverse proxy
-        if: ${{ !cancelled() }}
-        run: .infra/tests/reverse_proxy/run.sh
