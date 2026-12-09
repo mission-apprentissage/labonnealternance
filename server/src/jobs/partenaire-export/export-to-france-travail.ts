@@ -60,6 +60,22 @@ const withSalaireMention = (body: string, maxLength: number): string => {
   return `${body.slice(0, availableForBody)}${suffix}`.trim()
 }
 
+const FT_DESCRIPTION_MAX_LENGTH = 4000
+// Borne de l'intitulé repris dans Description : longueur max du libellé d'appellation accepté par FT (Libelle_metier_OGR).
+// Un intitulé saisi par le recruteur est limité à 150 caractères (offer_title_custom).
+const FT_DESCRIPTION_TITLE_MAX_LENGTH = 293
+
+// Description est le seul champ libre de la clé de dédoublonnage FT (AOM_DOUBLON_INTRA_FIC_REF_02), qui ignore intitulé et ROME :
+// l'intitulé en tête distingue les offres d'un même établissement qui partagent une description (définition ROME par défaut, #6139).
+// En cas de dépassement, seule la description est tronquée : l'intitulé et la mention salaire sont conservés entiers.
+const buildFtDescription = (offre: Pick<DBJob, "offer_title" | "offer_rome_appellation" | "offer_description">): string => {
+  const title = removeLineBreaks(sanitizeTextField(offre.offer_title || offre.offer_rome_appellation))
+    .slice(0, FT_DESCRIPTION_TITLE_MAX_LENGTH)
+    .trim()
+  const description = removeLineBreaks(sanitizeTextField(`Offre collectée par La bonne alternance : ${offre.offer_description ?? ""}`))
+  return withSalaireMention(title ? `${title} - ${description}` : description, FT_DESCRIPTION_MAX_LENGTH)
+}
+
 export const offerToFTOffer = (offre: DBJob, override?: Partial<FTOffre>, options?: { capPublicationDateToJ30?: boolean }) => {
   const { referentielRome, workplace_address_zipcode, cfa } = offre
   const addressPart = jobToFTOfferAddress(offre)
@@ -92,7 +108,7 @@ export const offerToFTOffer = (offre: DBJob, override?: Partial<FTOffre>, option
     Code_rome: romeCode,
     Code_OGR: parseInt(appellation.code_ogr, 10),
     Libelle_metier_OGR: appellation.libelle,
-    Description: withSalaireMention(removeLineBreaks(sanitizeTextField(`Offre collectée par La bonne alternance : ${offre.offer_description}`)), 4000),
+    Description: buildFtDescription(offre),
     Off_experience_duree_min: null,
     Off_experience_duree_max: null,
     Exp_cle: "D",
