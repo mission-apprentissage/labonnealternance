@@ -17,9 +17,9 @@ import { logger } from "@/common/logger"
 import { getDepartmentInfos } from "@/common/territoires"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import { notifyToSlack } from "@/common/utils/slack-utils"
-import { removeLineBreaks, sanitizeTextField } from "@/common/utils/string-utils"
+import { removeLineBreaks, sanitizeTextField, sanitizeToPlainText } from "@/common/utils/string-utils"
 import config from "@/config"
-import type { FTOffre } from "@/jobs/partenaire-export/ft-export.types"
+import { FT_LIBELLE_METIER_OGR_MAX_LENGTH, type FTOffre } from "@/jobs/partenaire-export/ft-export.types"
 import { buildLbaUrl } from "@/services/jobs/job-opportunity/job-opportunity.service"
 
 const pipelineAsync = promisify(pipeline)
@@ -61,16 +61,15 @@ const withSalaireMention = (body: string, maxLength: number): string => {
 }
 
 const FT_DESCRIPTION_MAX_LENGTH = 4000
-// Borne de l'intitulé repris dans Description : longueur max du libellé d'appellation accepté par FT (Libelle_metier_OGR).
-// Un intitulé saisi par le recruteur est limité à 150 caractères (offer_title_custom).
-const FT_DESCRIPTION_TITLE_MAX_LENGTH = 293
 
-// Description est le seul champ libre de la clé de dédoublonnage FT (AOM_DOUBLON_INTRA_FIC_REF_02), qui ignore intitulé et ROME :
+// Description fait partie de la clé de dédoublonnage FT (AOM_DOUBLON_INTRA_FIC_REF_02), qui ignore intitulé et ROME :
 // l'intitulé en tête distingue les offres d'un même établissement qui partagent une description (définition ROME par défaut, #6139).
-// En cas de dépassement, seule la description est tronquée : l'intitulé et la mention salaire sont conservés entiers.
+// L'intitulé est borné à la longueur d'un libellé d'appellation FT (un intitulé saisi par le recruteur fait 150 caractères au plus).
+// Au-delà de la longueur max du champ, seule la description est tronquée.
 const buildFtDescription = (offre: Pick<DBJob, "offer_title" | "offer_rome_appellation" | "offer_description">): string => {
-  const title = removeLineBreaks(sanitizeTextField(offre.offer_title || offre.offer_rome_appellation))
-    .slice(0, FT_DESCRIPTION_TITLE_MAX_LENGTH)
+  // sanitizeToPlainText : sanitizeTextField laisserait des entités HTML dans l'intitulé (« R&amp;D »)
+  const title = removeLineBreaks(sanitizeToPlainText(offre.offer_title || offre.offer_rome_appellation))
+    .slice(0, FT_LIBELLE_METIER_OGR_MAX_LENGTH)
     .trim()
   const description = removeLineBreaks(sanitizeTextField(`Offre collectée par La bonne alternance : ${offre.offer_description ?? ""}`))
   return withSalaireMention(title ? `${title} - ${description}` : description, FT_DESCRIPTION_MAX_LENGTH)

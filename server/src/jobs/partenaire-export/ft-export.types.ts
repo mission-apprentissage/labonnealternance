@@ -6,6 +6,8 @@ import { z } from "zod"
  * Dates are formatted as DD/MM/YYYY strings (output of dayjs(...).format("DD/MM/YYYY")).
  * Repeated XSD elements (Formation×2, Langue×2, Permis×2) are flattened with _1/_2 suffixes.
  */
+export const FT_LIBELLE_METIER_OGR_MAX_LENGTH = 293
+
 export const zFTOffre = z.object({
   // ── Partenaire ──────────────────────────────────────────────────────────────
   Par_ref_offre: z.string().min(1).max(50).describe("Référence partenaire de l'offre"),
@@ -16,7 +18,7 @@ export const zFTOffre = z.object({
   // ── ROME ────────────────────────────────────────────────────────────────────
   Code_rome: z.string().nullable().optional().describe("Code ROME (ex: A1234)"),
   Code_OGR: z.number().int().nonnegative().nullable().optional().describe("Code appellation ROME"),
-  Libelle_metier_OGR: z.string().min(1).max(293).describe("Libellé métier OGR (appellation ROME)"),
+  Libelle_metier_OGR: z.string().min(1).max(FT_LIBELLE_METIER_OGR_MAX_LENGTH).describe("Libellé métier OGR (appellation ROME)"),
 
   // ── Description ─────────────────────────────────────────────────────────────
   Description: z.string().min(1).max(4000).describe("Description"),

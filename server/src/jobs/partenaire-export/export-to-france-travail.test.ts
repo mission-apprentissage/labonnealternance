@@ -163,6 +163,15 @@ describe("offerToFTOffer", () => {
     it("retire les sauts de ligne et le HTML de l'intitulé", () => {
       expect(toFTOffer({ offer_title: "Assistant\n<b>RH</b>" })?.Description).toMatch(/^Assistant RH - Offre collectée/)
     })
+
+    it("garde l'esperluette de l'intitulé sans entité HTML", () => {
+      expect(toFTOffer({ offer_title: "Technicien R&D" })?.Description).toMatch(/^Technicien R&D - Offre collectée/)
+    })
+
+    it("ne coupe pas une entité HTML quand l'intitulé est borné", () => {
+      const offer_title = `${"a".repeat(290)}&bc et la suite, au-delà de la borne`
+      expect(toFTOffer({ offer_title })?.Description?.startsWith(`${"a".repeat(290)}&bc - Offre collectée`)).toBe(true)
+    })
   })
 })
 
