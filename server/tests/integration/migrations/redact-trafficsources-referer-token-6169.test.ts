@@ -50,7 +50,7 @@ describe("migration redact-trafficsources-referer-token-6169", () => {
       .toArray()
     const refererById = new Map(migrated.map(({ _id, referer }) => [_id.toString(), referer]))
     expect(docs.map(({ _id }) => refererById.get(_id.toString()))).toEqual(referers.map(redactReferer))
-    expect(migrated.some(({ referer }) => referer?.startsWith(LBA) && referer.includes(FAKE_JWT))).toBe(false)
+    expect(migrated.some(({ referer }) => referer?.includes(FAKE_JWT))).toBe(false)
   })
 
   it("est idempotente", async () => {
