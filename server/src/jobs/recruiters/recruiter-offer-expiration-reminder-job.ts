@@ -69,14 +69,92 @@ const buildOfferLinks = (contactUser: IUserWithAccount, job: IJobsPartnersOfferP
   }
 }
 
+const getContactUser = async (job: IJobsPartnersOfferPrivate) => {
+  const { managed_by } = job
+  if (!managed_by) {
+    throw new Error(`managed_by vide pour l'offre avec id=${job._id}`)
+  }
+  const contactUser = await getDbCollection("userswithaccounts").findOne({ _id: new ObjectId(managed_by) })
+  if (!contactUser) {
+    throw internal(`inattendu : impossible de trouver l'utilisateur gérant l'offre avec id=${job._id}`)
+  }
+  return contactUser
+}
+
+const sendOfferExpirationReminderEmail = async ({
+  job,
+  contactUser,
+  reminderType,
+  applicationsCount,
+  sentAt,
+}: {
+  job: IJobsPartnersOfferPrivate
+  contactUser: IUserWithAccount
+  reminderType: OFFER_EXPIRATION_REMINDER_TYPE
+  applicationsCount: number
+  sentAt: Date
+}) => {
+  const isRelance = reminderType === OFFER_EXPIRATION_REMINDER_TYPE.J1
+  const publishedSince = job.offer_creation ?? job.created_at
+  await mailer.sendEmail({
+    to: contactUser.email,
+    subject: isRelance ? "Relance : avez-vous trouvé votre alternant ?" : "Avez-vous trouvé votre alternant ?",
+    template: getStaticFilePath("./templates/mail-expiration-offres.mjml.ejs"),
+    data: {
+      images: getEmailLogos(),
+      first_name: sanitizeTextField(contactUser.first_name),
+      establishment_raison_sociale: getReminderCompanyName(job),
+      is_relance: isRelance,
+      offre: {
+        job_title: job.offer_title,
+        rome_appellation_label: job.offer_rome_appellation,
+        job_type: job.contract_type.join(", "),
+        published_since: dayjs(publishedSince).tz().format("D MMMM YYYY"),
+        published_months: Math.max(1, Math.round(dayjs(sentAt).diff(publishedSince, "month", true))),
+        applications_count: applicationsCount,
+        expiration_date: dayjs(job.offer_expiration).tz().format("D MMMM YYYY"),
+        links: buildOfferLinks(contactUser, job, reminderType),
+      },
+      publicEmail: config.publicEmail,
+    },
+  })
+}
+
+const getApplicationsCountByJobId = async (jobs: IJobsPartnersOfferPrivate[]) => {
+  const applicationCounts = await getApplicationByJobCount(jobs.map((job) => job._id))
+  return new Map(applicationCounts.map(({ _id, count }) => [_id, count]))
+}
+
+const REMINDER_DATE_FIELD = {
+  [OFFER_EXPIRATION_REMINDER_TYPE.J7]: "relance_mail_expiration_J7",
+  [OFFER_EXPIRATION_REMINDER_TYPE.J1]: "relance_mail_expiration_J1",
+} as const satisfies Record<OFFER_EXPIRATION_REMINDER_TYPE, keyof IJobsPartnersOfferPrivate>
+
+const recordReminderSent = async (job: IJobsPartnersOfferPrivate, reminderType: OFFER_EXPIRATION_REMINDER_TYPE, sentAt: Date) => {
+  if (!job.offer_expiration) return
+  await getDbCollection("jobs_partners").updateOne(
+    { _id: job._id, partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA },
+    {
+      $set: { [REMINDER_DATE_FIELD[reminderType]]: sentAt },
+      $push: { offer_expiration_reminders: { type: reminderType, sent_at: sentAt, offer_expiration: job.offer_expiration } },
+    }
+  )
+}
+
+const logReminderError = (job: IJobsPartnersOfferPrivate, err: unknown) => {
+  const errorMessage = (err && typeof err === "object" && "message" in err && err.message) || err
+  logger.error(err)
+  logger.error(`Script de relance formulaire: offre id=${job._id}, erreur: ${errorMessage}`)
+  sentryCaptureException(err)
+}
+
 /**
  * Un email par offre, qui demande au recruteur l'issue de son recrutement (#5861). Le J-1 n'est envoyé que si le
  * recruteur n'a pas répondu au J-7 : une offre clôturée ou prolongée ne remplit plus le critère de date.
  */
 export const recruiterOfferExpirationReminderJob = async (numberOfDaysToExpirationDate: number /* number of days to expiration for the reminder email to be sent */) => {
   const reminderType = getReminderType(numberOfDaysToExpirationDate)
-  const dateRelanceFieldName =
-    reminderType === OFFER_EXPIRATION_REMINDER_TYPE.J1 ? "relance_mail_expiration_J1" : reminderType === OFFER_EXPIRATION_REMINDER_TYPE.J7 ? "relance_mail_expiration_J7" : null
+  const dateRelanceFieldName = reminderType ? REMINDER_DATE_FIELD[reminderType] : null
   const additionalFilter: Filter<IJobsPartnersOfferPrivate> = {}
   if (dateRelanceFieldName) {
     additionalFilter[dateRelanceFieldName] = null
@@ -111,61 +189,62 @@ export const recruiterOfferExpirationReminderJob = async (numberOfDaysToExpirati
     message: `*${nbOffres} offres* (${nbUsers} users) ont été relancés.`,
   })
 
-  const applicationCounts = await getApplicationByJobCount(jobs.map((job) => job._id))
-  const countByJobId = new Map(applicationCounts.map(({ _id, count }) => [_id, count]))
+  const countByJobId = await getApplicationsCountByJobId(jobs)
   // Le gabarit J-7 sert aussi aux seuils passés à la main en ligne de commande.
   const templateType = reminderType ?? OFFER_EXPIRATION_REMINDER_TYPE.J7
-  const isRelance = templateType === OFFER_EXPIRATION_REMINDER_TYPE.J1
 
   await asyncForEach(jobs, async (job) => {
     try {
-      const { managed_by } = job
-      if (!managed_by) {
-        throw new Error(`managed_by vide pour l'offre avec id=${job._id}`)
-      }
-      const contactUser = await getDbCollection("userswithaccounts").findOne({ _id: new ObjectId(managed_by) })
-      if (!contactUser) {
-        throw internal(`inattendu : impossible de trouver l'utilisateur gérant l'offre avec id=${job._id}`)
-      }
-      const publishedSince = job.offer_creation ?? job.created_at
+      const contactUser = await getContactUser(job)
       const sentAt = new Date()
-
-      await mailer.sendEmail({
-        to: contactUser.email,
-        subject: isRelance ? "Relance : avez-vous trouvé votre alternant ?" : "Avez-vous trouvé votre alternant ?",
-        template: getStaticFilePath("./templates/mail-expiration-offres.mjml.ejs"),
-        data: {
-          images: getEmailLogos(),
-          first_name: sanitizeTextField(contactUser.first_name),
-          establishment_raison_sociale: getReminderCompanyName(job),
-          is_relance: isRelance,
-          offre: {
-            job_title: job.offer_title,
-            rome_appellation_label: job.offer_rome_appellation,
-            job_type: job.contract_type.join(", "),
-            published_since: dayjs(publishedSince).tz().format("D MMMM YYYY"),
-            published_months: Math.max(1, Math.round(dayjs(sentAt).diff(publishedSince, "month", true))),
-            applications_count: countByJobId.get(job._id.toString()) ?? 0,
-            expiration_date: dayjs(job.offer_expiration).tz().format("D MMMM YYYY"),
-            links: buildOfferLinks(contactUser, job, templateType),
-          },
-          publicEmail: config.publicEmail,
-        },
-      })
-      if (dateRelanceFieldName && reminderType && job.offer_expiration) {
-        await getDbCollection("jobs_partners").updateOne(
-          { _id: job._id, partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA },
-          {
-            $set: { [dateRelanceFieldName]: now },
-            $push: { offer_expiration_reminders: { type: reminderType, sent_at: sentAt, offer_expiration: job.offer_expiration } },
-          }
-        )
+      await sendOfferExpirationReminderEmail({ job, contactUser, reminderType: templateType, applicationsCount: countByJobId.get(job._id.toString()) ?? 0, sentAt })
+      if (reminderType) {
+        await recordReminderSent(job, reminderType, sentAt)
       }
     } catch (err) {
-      const errorMessage = (err && typeof err === "object" && "message" in err && err.message) || err
-      logger.error(err)
-      logger.error(`Script de relance formulaire: offre id=${job._id}, erreur: ${errorMessage}`)
-      sentryCaptureException(err)
+      logReminderError(job, err)
     }
   })
+}
+
+const WITHOUT_DELAYS_ENVS: (typeof config.env)[] = ["local", "recette", "preview"]
+const WITHOUT_DELAYS_OFFERS_LIMIT = 3
+
+/**
+ * Recette des emails J-7 et J-1 sans attendre l'échéance : les deux formats partent pour les 3 offres LBA actives les
+ * plus récentes, et sont historisés comme par le cron pour recetter le suivi #5861 de bout en bout.
+ * Gardé ici et pas seulement côté UI : la route d'admin et la CLI l'appellent aussi.
+ */
+export const recruiterOfferExpirationReminderWithoutDelaysJob = async () => {
+  if (!WITHOUT_DELAYS_ENVS.includes(config.env)) {
+    throw new Error("recruiterOfferExpirationReminderWithoutDelaysJob: réservé aux environnements local, recette et preview")
+  }
+  const jobs = await getDbCollection("jobs_partners")
+    .find({ partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA, offer_status: JOB_STATUS_ENGLISH.ACTIVE })
+    .sort({ created_at: -1 })
+    .limit(WITHOUT_DELAYS_OFFERS_LIMIT)
+    .toArray()
+  const countByJobId = await getApplicationsCountByJobId(jobs)
+
+  let sent = 0
+  let errors = 0
+  await asyncForEach(jobs, async (job) => {
+    for (const reminderType of [OFFER_EXPIRATION_REMINDER_TYPE.J7, OFFER_EXPIRATION_REMINDER_TYPE.J1]) {
+      try {
+        const contactUser = await getContactUser(job)
+        const sentAt = new Date()
+        await sendOfferExpirationReminderEmail({ job, contactUser, reminderType, applicationsCount: countByJobId.get(job._id.toString()) ?? 0, sentAt })
+        await recordReminderSent(job, reminderType, sentAt)
+        sent++
+      } catch (err) {
+        errors++
+        logReminderError(job, err)
+      }
+    }
+  })
+
+  const message = `*${sent} email(s)* J-7 et J-1 envoyés pour ${jobs.length} offre(s), ${errors} erreur(s).`
+  logger.info(`Relance avant expiration (sans délais) : ${message}`)
+  await notifyToSlack({ subject: "RELANCE EXPIRATION (sans délais)", message, error: errors > 0 })
+  return { sent, errors, offers: jobs.length }
 }

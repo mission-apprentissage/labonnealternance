@@ -108,6 +108,7 @@ import { resetInvitationDates } from "./rdv/reset-invitation-dates"
 import { syncEtablissementDates } from "./rdv/sync-etablissement-dates"
 import { syncEtablissementsAndFormations } from "./rdv/sync-etablissements-and-formations"
 import { opcoReminderJob } from "./recruiters/opco-reminder-job"
+import { recruiterOfferExpirationReminderWithoutDelaysJob } from "./recruiters/recruiter-offer-expiration-reminder-job"
 import { recruiterPendingApplicationsReminderJob, recruiterPendingApplicationsReminderWithoutDelaysJob } from "./recruiters/recruiter-pending-applications-reminder-job"
 import { updateSiretInfosInError } from "./recruiters/update-siret-infos-in-error-job"
 import { importReferentielRome } from "./referentiel-rome/referentiel-rome"
@@ -226,6 +227,10 @@ export const simpleJobDefinitions: SimpleJobDefinition[] = [
   {
     fct: recruiterPendingApplicationsReminderWithoutDelaysJob,
     description: "Relance des candidatures en attente sans les critères de délai (test manuel, local, recette et preview)",
+  },
+  {
+    fct: recruiterOfferExpirationReminderWithoutDelaysJob,
+    description: "Envoie les emails J-7 et J-1 avant expiration pour les 3 offres LBA actives les plus récentes (test manuel, local, recette et preview)",
   },
   {
     fct: opcoReminderJob,

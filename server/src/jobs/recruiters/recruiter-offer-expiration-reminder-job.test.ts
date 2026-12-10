@@ -9,8 +9,9 @@ import type { IJobsPartnersOfferPrivate } from "shared/models/jobs-partners.mode
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
+import config from "@/config"
 import mailer from "@/services/mailer.service"
-import { recruiterOfferExpirationReminderJob } from "./recruiter-offer-expiration-reminder-job"
+import { recruiterOfferExpirationReminderJob, recruiterOfferExpirationReminderWithoutDelaysJob } from "./recruiter-offer-expiration-reminder-job"
 
 vi.mock("@/services/mailer.service", () => {
   return {
@@ -32,8 +33,10 @@ useMongo()
 describe("recruiter-offer-expiration-reminder-job", () => {
   beforeEach(async () => {
     vi.clearAllMocks()
+    const { env } = config
 
     return async () => {
+      config.env = env
       await getDbCollection("jobs_partners").deleteMany({})
       await getDbCollection("userswithaccounts").deleteMany({})
       await getDbCollection("applications").deleteMany({})
@@ -179,5 +182,45 @@ describe("recruiter-offer-expiration-reminder-job", () => {
     await recruiterOfferExpirationReminderJob(7)
 
     expect.soft(sentEmails()).toHaveLength(1)
+  })
+
+  it("sans délais, envoie et historise le J-7 et le J-1 des 3 offres LBA actives les plus récentes, hors production seulement", async () => {
+    const user = await saveUserWithAccount({ email: "recruteur@email.fr", first_name: "Jean", last_name: "Dupont" })
+    const createOffer = (daysAgo: number, overrides: Partial<IJobsPartnersOfferPrivate> = {}) =>
+      createJobPartner({
+        managed_by: user._id,
+        partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA,
+        offer_status: JOB_STATUS_ENGLISH.ACTIVE,
+        offer_expiration: dayjs().add(30, "day").toDate(),
+        created_at: dayjs().subtract(daysAgo, "day").toDate(),
+        offer_title: `Offre J-${daysAgo}`,
+        ...overrides,
+      })
+    await createOffer(0, { partner_label: JOBPARTNERS_LABEL.HELLOWORK })
+    await createOffer(0, { offer_status: JOB_STATUS_ENGLISH.ANNULEE })
+    const recentOffers = await Promise.all([createOffer(1), createOffer(2), createOffer(3)])
+    await createOffer(4)
+
+    await expect(recruiterOfferExpirationReminderWithoutDelaysJob()).resolves.toEqual({ sent: 6, errors: 0, offers: 3 })
+
+    expect
+      .soft(sentEmails().map(({ subject }) => subject))
+      .toEqual(Array.from({ length: 3 }, () => ["Avez-vous trouvé votre alternant ?", "Relance : avez-vous trouvé votre alternant ?"]).flat())
+    expect.soft(sentEmails().map(({ data }) => data.offre.job_title)).toEqual(["Offre J-1", "Offre J-1", "Offre J-2", "Offre J-2", "Offre J-3", "Offre J-3"])
+    const storedOffers = await getDbCollection("jobs_partners")
+      .find({ _id: { $in: recentOffers.map(({ _id }) => _id) } })
+      .toArray()
+    for (const offer of storedOffers) {
+      const reminders = offer.offer_expiration_reminders ?? []
+      expect.soft(reminders.map(({ type, offer_expiration }) => ({ type, offer_expiration }))).toEqual([
+        { type: "J7", offer_expiration: offer.offer_expiration },
+        { type: "J1", offer_expiration: offer.offer_expiration },
+      ])
+      expect.soft(offer.relance_mail_expiration_J7).toEqual(reminders[0]?.sent_at)
+      expect.soft(offer.relance_mail_expiration_J1).toEqual(reminders[1]?.sent_at)
+    }
+
+    config.env = "production"
+    await expect(recruiterOfferExpirationReminderWithoutDelaysJob()).rejects.toThrow("réservé aux environnements")
   })
 })
