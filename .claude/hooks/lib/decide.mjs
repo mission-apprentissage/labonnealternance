@@ -2,7 +2,7 @@ import { basename, dirname, extname } from "node:path"
 
 export const PREFIX = "[lba-hooks]"
 
-// Arguments de `run.sh` reçus du câblage.
+// Arguments de `run.sh` reçus du câblage, cf. contracts.test.mjs.
 export const HOOK_COMMANDS = ["explain", "post-edit", "session-start", "stop"]
 
 // Posé par l'isolation des bases de test par worktree : sans lui, deux worktrees partagent les bases lba-test-*
