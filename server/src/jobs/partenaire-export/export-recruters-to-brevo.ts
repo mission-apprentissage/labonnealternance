@@ -3,6 +3,7 @@ import { LBA_ITEM_TYPE } from "shared/constants/lbaitem"
 import { logger } from "@/common/logger"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import config from "@/config"
+import { OBFUSCATED_COMPANY_EMAIL } from "@/services/application.service"
 import { uploadContactListToBrevo } from "@/services/brevo.service"
 
 export const exportRecruteursToBrevo = async () => {
@@ -20,6 +21,7 @@ export const exportRecruteursToBrevo = async () => {
           job_origin: LBA_ITEM_TYPE.RECRUTEURS_LBA,
           company_recruitment_intention: { $ne: null },
           company_feedback_date: { $ne: null },
+          company_email: { $ne: OBFUSCATED_COMPANY_EMAIL },
         },
       },
       {
