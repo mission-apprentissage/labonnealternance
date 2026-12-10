@@ -994,8 +994,9 @@ export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job
   const { job_start_date_flexible, job_start_type } = jobFields
   const contractStart = resolveContractStartFromJob(jobFields, now)
   const isAsapStart = job_start_type === JOB_START_TYPE.DES_QUE_POSSIBLE
+  const newExpiration = addExpirationPeriod(dayjs()).toDate()
   const jobPartnersFields: Partial<IJobsPartnersOfferPrivate> = {
-    offer_expiration: addExpirationPeriod(dayjs()).toDate(),
+    offer_expiration: newExpiration,
     job_last_prolongation_date: now,
     relance_mail_expiration_J7: null,
     relance_mail_expiration_J1: null,
@@ -1013,6 +1014,13 @@ export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job
       {
         $set: {
           job_prolongation_count: { $add: [{ $ifNull: ["$job_prolongation_count", 0] }, 1] },
+          // "$offer_expiration" se lit avant le $set de l'étape : c'est la date d'expiration du cycle prolongé (cf. ZOfferExpirationReminder).
+          offer_prolongation_history: {
+            $concatArrays: [
+              { $ifNull: ["$offer_prolongation_history", []] },
+              [{ date: now, previous_expiration: { $ifNull: ["$offer_expiration", null] }, new_expiration: newExpiration }],
+            ],
+          },
           ...jobPartnersFields,
         },
       },

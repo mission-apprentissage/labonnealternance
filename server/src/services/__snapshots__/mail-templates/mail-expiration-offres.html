@@ -111,6 +111,8 @@
   </head>
   <body style="word-spacing:normal;background-color:#f5f5fe;">
     
+    <div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">Répondez en 1 clic depuis cet email.</div>
+  
     
       <div aria-roledescription="email" style="background-color:#f5f5fe;" role="article" lang="und" dir="auto">
         
@@ -303,27 +305,46 @@
               <tr>
                 <td align="left" class="text" style="font-size:0px;padding:0px 0px 16px 0px;word-break:break-word;">
                   
-      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:400;line-height:24px;text-align:left;color:#161616;">Bonjour {data.first_name} {data.last_name},
-              <br>
-              <br>
-              L’offre d’alternance que vous avez publiée pour <span style="font-weight: 700;">{data.establishment_raison_sociale}</span>, SIRET <span style="font-weight: 700;">{data.offres[0].workplace_siret}</span> expire dans 3 jours.
-              <br>
-              <br>
-              Connectez-vous à votre espace afin de gérer vos offres :
-              <br></div>
+      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:400;line-height:24px;text-align:left;color:#161616;">Bonjour {data.first_name},</div>
     
                 </td>
               </tr>
             
               <tr>
-                <td align="center" class="button" style="font-size:0px;padding:0px;word-break:break-word;">
+                <td align="left" class="text" style="font-size:0px;padding:0px 0px 16px 0px;word-break:break-word;">
                   
-      <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;width:180px;line-height:100%;">
+      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:400;line-height:24px;text-align:left;color:#161616;">Votre offre <span style="font-weight: 700;">{data.offre.job_title}</span> pour <span style="font-weight: 700;">{data.establishment_raison_sociale}</span> est en ligne depuis le {data.offre.published_since}.
+              
+              Elle a reçu <span style="font-weight: 700;">{data.offre.applications_count} candidature</span> en {data.offre.published_months} mois.</div>
+    
+                </td>
+              </tr>
+            
+              <tr>
+                <td align="left" class="text" style="font-size:0px;padding:0px 0px 16px 0px;word-break:break-word;">
+                  
+      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:400;line-height:24px;text-align:left;color:#161616;">Nous vous avons écrit il y a quelques jours au sujet de cette offre. Votre réponse ne prend que quelques secondes.</div>
+    
+                </td>
+              </tr>
+            
+              <tr>
+                <td align="left" class="text" style="font-size:0px;padding:8px 0px 24px 0px;word-break:break-word;">
+                  
+      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:20px;font-weight:700;line-height:22px;text-align:left;color:#000091;"><h1 style="margin: 0; font-size: 20px; line-height: 28px;">Une dernière question : avez-vous trouvé votre alternant ou alternante ?</h1></div>
+    
+                </td>
+              </tr>
+            
+              <tr>
+                <td align="left" class="button" style="font-size:0px;padding:0px 0px 16px 0px;word-break:break-word;">
+                  
+      <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;width:100%;line-height:100%;">
         <tbody>
           <tr>
-            <td align="center" bgcolor="#000091" role="presentation" style="border:1px solid #000091;border-radius:0px;cursor:auto;mso-padding-alt:4px 0px 4px 0px;background:#000091;" valign="middle">
-              <a href="{data.offres[0].supprimer}" style="display:inline-block;width:178px;background:#000091;color:#ffffff;font-family:Arial, Helvetica, Verdana, sans-serif;font-size:14px;font-weight:700;line-height:24px;margin:0;text-decoration:none;text-transform:none;padding:4px 0px 4px 0px;mso-padding-alt:0px;border-radius:0px;" target="_blank">
-                Dépublier mon offre
+            <td align="center" bgcolor="#000091" role="presentation" style="border:1px solid #000091;border-radius:0px;cursor:auto;mso-padding-alt:8px 16px 8px 16px;background:#000091;" valign="middle">
+              <a href="{data.offre.links.pourvueAvecLba}" style="display:inline-block;background:#000091;color:#ffffff;font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:500;line-height:24px;margin:0;text-decoration:none;text-transform:none;padding:8px 16px 8px 16px;mso-padding-alt:0px;border-radius:0px;" target="_blank">
+                Oui, j'ai recruté grâce à La bonne alternance
               </a>
             </td>
           </tr>
@@ -334,27 +355,63 @@
               </tr>
             
               <tr>
-                <td style="font-size:0px;padding:0;word-break:break-word;">
+                <td align="left" class="button" style="font-size:0px;padding:0px 0px 16px 0px;word-break:break-word;">
                   
-      <div style="height:20px;line-height:20px;">&#8202;</div>
-    
-                </td>
-              </tr>
-            
-              <tr>
-                <td align="center" class="button" style="font-size:0px;padding:0px;word-break:break-word;">
-                  
-      <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;width:180px;line-height:100%;">
+      <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;width:100%;line-height:100%;">
         <tbody>
           <tr>
-            <td align="center" bgcolor="#000091" role="presentation" style="border:1px solid #000091;border-radius:0px;cursor:auto;mso-padding-alt:4px 0px 4px 0px;background:#000091;" valign="middle">
-              <a href="{data.offres[0].prolonger}" style="display:inline-block;width:178px;background:#000091;color:#ffffff;font-family:Arial, Helvetica, Verdana, sans-serif;font-size:14px;font-weight:700;line-height:24px;margin:0;text-decoration:none;text-transform:none;padding:4px 0px 4px 0px;mso-padding-alt:0px;border-radius:0px;" target="_blank">
-                Prolonger mon offre
+            <td align="center" bgcolor="#000091" role="presentation" style="border:1px solid #000091;border-radius:0px;cursor:auto;mso-padding-alt:8px 16px 8px 16px;background:#000091;" valign="middle">
+              <a href="{data.offre.links.pourvueAutreMoyen}" style="display:inline-block;background:#000091;color:#ffffff;font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:500;line-height:24px;margin:0;text-decoration:none;text-transform:none;padding:8px 16px 8px 16px;mso-padding-alt:0px;border-radius:0px;" target="_blank">
+                Oui, j'ai recruté par un autre moyen
               </a>
             </td>
           </tr>
         </tbody>
       </table>
+    
+                </td>
+              </tr>
+            
+              <tr>
+                <td align="left" class="button" style="font-size:0px;padding:0px 0px 16px 0px;word-break:break-word;">
+                  
+      <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;width:100%;line-height:100%;">
+        <tbody>
+          <tr>
+            <td align="center" bgcolor="#ffffff" role="presentation" style="border:1px solid #000091;border-radius:0px;cursor:auto;mso-padding-alt:8px 16px 8px 16px;background:#ffffff;" valign="middle">
+              <a href="{data.offre.links.prolonger}" style="display:inline-block;background:#ffffff;color:#000091;font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:500;line-height:24px;margin:0;text-decoration:none;text-transform:none;padding:8px 16px 8px 16px;mso-padding-alt:0px;border-radius:0px;" target="_blank">
+                Pas encore, je prolonge mon offre 1 mois de plus
+              </a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    
+                </td>
+              </tr>
+            
+              <tr>
+                <td align="left" class="button" style="font-size:0px;padding:0px 0px 0px 0px;word-break:break-word;">
+                  
+      <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:separate;width:100%;line-height:100%;">
+        <tbody>
+          <tr>
+            <td align="center" bgcolor="#ffffff" role="presentation" style="border:1px solid #000091;border-radius:0px;cursor:auto;mso-padding-alt:8px 16px 8px 16px;background:#ffffff;" valign="middle">
+              <a href="{data.offre.links.depublier}" style="display:inline-block;background:#ffffff;color:#000091;font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:500;line-height:24px;margin:0;text-decoration:none;text-transform:none;padding:8px 16px 8px 16px;mso-padding-alt:0px;border-radius:0px;" target="_blank">
+                Non, je souhaite dépublier mon offre
+              </a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    
+                </td>
+              </tr>
+            
+              <tr>
+                <td align="left" class="text" style="font-size:0px;padding:24px 0px 0px 0px;word-break:break-word;">
+                  
+      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:14px;font-weight:400;line-height:24px;text-align:left;color:#666666;">Votre réponse prend quelques secondes. Elle nous permet de mesurer l'utilité de ce service public et de l'améliorer.</div>
     
                 </td>
               </tr>
@@ -426,8 +483,7 @@
               <tr>
                 <td align="left" class="text" style="font-size:0px;padding:10px 0px 10px 0px;word-break:break-word;">
                   
-      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:20px;font-weight:700;line-height:22px;text-align:left;color:#000091;">Rappel de l’offre
-              <br></div>
+      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:20px;font-weight:700;line-height:22px;text-align:left;color:#000091;">Rappel de l’offre</div>
     
                 </td>
               </tr>
@@ -435,21 +491,22 @@
               <tr>
                 <td align="left" class="text" style="font-size:0px;padding:10px 0px 0px 0px;word-break:break-word;">
                   
-      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:400;line-height:24px;text-align:left;color:#161616;">Titre :
+      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:16px;font-weight:400;line-height:24px;text-align:left;color:#161616;">Titre : <span style="font-weight: 700;">{data.offre.job_title}</span>
               <br>
-              <span style="font-weight: 700;">{data.offres[0].job_title}</span>
-              <br><br>
               
-
-              Métier :
+              
+              Métier : <span style="font-weight: 700;">{data.offre.rome_appellation_label}</span>
               <br>
-              <span style="font-weight: 700;">{data.offres[0].rome_appellation_label}</span>
-              <br><br>
-
-              Type :
-              <br>
-              <span style="font-weight: 700;">{data.offres[0].job_type}</span>
-              <br><br></div>
+              
+              Type de contrat : <span style="font-weight: 700;">{data.offre.job_type}</span></div>
+    
+                </td>
+              </tr>
+            
+              <tr>
+                <td align="left" class="text" style="font-size:0px;padding:24px 0px 10px 0px;word-break:break-word;">
+                  
+      <div style="font-family:Arial, Helvetica, Verdana, sans-serif;font-size:14px;font-weight:400;line-height:24px;text-align:left;color:#666666;">Offre publiée jusqu'au {data.offre.expiration_date}.</div>
     
                 </td>
               </tr>

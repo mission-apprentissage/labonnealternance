@@ -114,6 +114,30 @@ export const ZJobsPartnersOfferHistoryEvent = z.object({
 })
 export type IJobsPartnersOfferHistoryEvent = z.output<typeof ZJobsPartnersOfferHistoryEvent>
 
+export const OFFER_EXPIRATION_REMINDER_TYPE = {
+  J7: "J7",
+  J1: "J1",
+} as const
+export type OFFER_EXPIRATION_REMINDER_TYPE = (typeof OFFER_EXPIRATION_REMINDER_TYPE)[keyof typeof OFFER_EXPIRATION_REMINDER_TYPE]
+
+/**
+ * Envoi d'un email avant expiration. `offer_expiration` identifie le cycle de publication auquel l'email se rapporte :
+ * l'issue du cycle se lit dans offer_prolongation_history (prolongée) ou offer_status_history (désactivée, expirée) (#5861).
+ */
+export const ZOfferExpirationReminder = z.object({
+  type: extensions.buildEnum(OFFER_EXPIRATION_REMINDER_TYPE).describe("Email envoyé : J-7 ou J-1 avant l'expiration"),
+  sent_at: z.date().describe("Date d'envoi de l'email"),
+  offer_expiration: z.date().describe("Date d'expiration de l'offre au moment de l'envoi"),
+})
+export type IOfferExpirationReminder = z.output<typeof ZOfferExpirationReminder>
+
+export const ZOfferProlongationEvent = z.object({
+  date: z.date().describe("Date de la prolongation"),
+  previous_expiration: z.date().nullable().describe("Date d'expiration de l'offre avant la prolongation"),
+  new_expiration: z.date().describe("Date d'expiration de l'offre après la prolongation"),
+})
+export type IOfferProlongationEvent = z.output<typeof ZOfferProlongationEvent>
+
 export const ZJobsPartnersOfferApi = ZJobsPartnersRecruiterApi.omit({
   _id: true,
 }).extend({
@@ -186,9 +210,14 @@ const ZJobsPartnersRecruiterPrivateFields = z.object({
   managed_by: zObjectId.nullish().describe("Id du userwithaccount si l'offre est une offre géré par LBA"),
   relance_mail_expiration_J7: z.date().nullish().describe("Date de l'envoi du mail de relance avant expiration à J-7"),
   relance_mail_expiration_J1: z.date().nullish().describe("Date de l'envoi du mail de relance avant expiration à J-1"),
+  offer_expiration_reminders: z
+    .array(ZOfferExpirationReminder)
+    .nullish()
+    .describe("Historique des emails envoyés avant expiration. Contrairement à relance_mail_expiration_J7 / J1, jamais remis à zéro par une prolongation"),
   relance_mail_nurturing: z.date().nullish().describe("Date de l'envoi du mail de nurturing à l'anniversaire du dépôt de l'offre"),
   job_last_prolongation_date: z.date().nullish().describe("Date de dernière prolongation de l'offre"),
   job_prolongation_count: z.number().int().nullish().describe("Nombre de fois où l'offre a été prolongée"),
+  offer_prolongation_history: z.array(ZOfferProlongationEvent).nullish().describe("Historique des prolongations de l'offre"),
   offer_rome_appellation: z.string().nullish().describe("Pour les offres LBA uniquement, libellé de l'appellation ROME"),
   mer_sent: z.date().nullish().describe("Pour les offres LBA uniquement, date de l'envoi du mail de promotion de la mise en relation, si il a été envoyé."),
   offer_description_mode: extensions

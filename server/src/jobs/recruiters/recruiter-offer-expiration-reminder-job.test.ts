@@ -1,8 +1,11 @@
 import { createJobPartner } from "@tests/utils/jobsPartners.test.utils"
 import { useMongo } from "@tests/utils/mongo.test.utils"
 import { saveUserWithAccount } from "@tests/utils/user.test.utils"
+import { ObjectId } from "mongodb"
+import { generateApplicationFixture } from "shared/fixtures/application.fixture"
 import dayjs from "shared/helpers/dayjs"
 import { JOB_STATUS_ENGLISH } from "shared/models/index"
+import type { IJobsPartnersOfferPrivate } from "shared/models/jobs-partners.model"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
@@ -33,6 +36,7 @@ describe("recruiter-offer-expiration-reminder-job", () => {
     return async () => {
       await getDbCollection("jobs_partners").deleteMany({})
       await getDbCollection("userswithaccounts").deleteMany({})
+      await getDbCollection("applications").deleteMany({})
     }
   })
 
@@ -68,5 +72,112 @@ describe("recruiter-offer-expiration-reminder-job", () => {
 
     const updatedOffer = await getDbCollection("jobs_partners").findOne({ _id: offer._id })
     expect.soft(updatedOffer?.relance_mail_expiration_J7).toBeDefined()
+  })
+
+  type ReminderEmail = {
+    to: string
+    subject: string
+    data: {
+      is_relance: boolean
+      offre: { job_title: string; applications_count: number; links: Record<"pourvueAvecLba" | "pourvueAutreMoyen" | "prolonger" | "depublier", string> }
+    }
+  }
+  const sentEmails = () => vi.mocked(mailer.sendEmail).mock.calls.map(([payload]) => payload as unknown as ReminderEmail)
+  const redirectOf = (link: string) => new URL(new URL(link).searchParams.get("redirect") ?? "", "https://lba.test")
+
+  const createExpiringOffer = async (managed_by: ObjectId, data: Partial<IJobsPartnersOfferPrivate> = {}) =>
+    createJobPartner({
+      managed_by,
+      partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA,
+      offer_status: JOB_STATUS_ENGLISH.ACTIVE,
+      offer_expiration: dayjs().add(7, "day").add(1, "hour").toDate(),
+      workplace_siret: "11000001500013",
+      relance_mail_expiration_J7: null,
+      relance_mail_expiration_J1: null,
+      ...data,
+    })
+
+  it("envoie un email par offre, même pour plusieurs offres d'un même recruteur (#5861)", async () => {
+    const user = await saveUserWithAccount({ email: "recruteur@email.fr" })
+    await createExpiringOffer(user._id, { offer_title: "Offre A" })
+    await createExpiringOffer(user._id, { offer_title: "Offre B" })
+
+    await recruiterOfferExpirationReminderJob(7)
+
+    expect
+      .soft(
+        sentEmails()
+          .map(({ data }) => data.offre.job_title)
+          .sort()
+      )
+      .toEqual(["Offre A", "Offre B"])
+    expect.soft(sentEmails().every(({ subject, data }) => subject === "Avez-vous trouvé votre alternant ?" && !data.is_relance)).toBe(true)
+  })
+
+  it("propose quatre liens avec motif présélectionné et UTM (#5861)", async () => {
+    const user = await saveUserWithAccount({ email: "recruteur@email.fr" })
+    const offer = await createExpiringOffer(user._id)
+
+    await recruiterOfferExpirationReminderJob(7)
+
+    const { links } = sentEmails()[0].data.offre
+    const expected = [
+      ["pourvueAvecLba", "cloturer", "pourvue-avec-lba", "lba_expiration-offre-j7_pourvue-avec-lba"],
+      ["pourvueAutreMoyen", "cloturer", "pourvue-autre-moyen", "lba_expiration-offre-j7_pourvue-autre-moyen"],
+      ["prolonger", "prolonger", null, "lba_expiration-offre-j7_prolonger"],
+      ["depublier", "cloturer", null, "lba_expiration-offre-j7_arret-autre-raison"],
+    ] as const
+    for (const [key, action, motif, campaign] of expected) {
+      const redirect = redirectOf(links[key])
+      expect.soft(redirect.pathname, key).toBe("/espace-pro/entreprise")
+      expect.soft(redirect.searchParams.get("action"), key).toBe(action)
+      expect.soft(redirect.searchParams.get("jobId"), key).toBe(offer._id.toString())
+      expect.soft(redirect.searchParams.get("motif"), key).toBe(motif)
+      expect.soft(redirect.searchParams.get("utm_source"), key).toBe("lba")
+      expect.soft(redirect.searchParams.get("utm_medium"), key).toBe("email")
+      expect.soft(redirect.searchParams.get("utm_campaign"), key).toBe(campaign)
+    }
+  })
+
+  it("compte les candidatures de l'offre", async () => {
+    const user = await saveUserWithAccount({ email: "recruteur@email.fr" })
+    const offer = await createExpiringOffer(user._id)
+    await getDbCollection("applications").insertMany(
+      [generateApplicationFixture({ job_id: offer._id }), generateApplicationFixture({ job_id: offer._id }), generateApplicationFixture({ job_id: new ObjectId() })],
+      { bypassDocumentValidation: true }
+    )
+
+    await recruiterOfferExpirationReminderJob(7)
+
+    expect.soft(sentEmails()[0].data.offre.applications_count).toBe(2)
+  })
+
+  it("historise chaque envoi, J-7 puis J-1, avec la date d'expiration du cycle (#5861)", async () => {
+    const user = await saveUserWithAccount({ email: "recruteur@email.fr" })
+    const offer = await createExpiringOffer(user._id)
+
+    await recruiterOfferExpirationReminderJob(7)
+    const expiration = dayjs().add(1, "day").add(1, "hour").toDate()
+    await getDbCollection("jobs_partners").updateOne({ _id: offer._id }, { $set: { offer_expiration: expiration } })
+    await recruiterOfferExpirationReminderJob(1)
+
+    const updated = await getDbCollection("jobs_partners").findOne({ _id: offer._id })
+    expect.soft(updated?.offer_expiration_reminders?.map(({ type, offer_expiration }) => ({ type, offer_expiration }))).toEqual([
+      { type: "J7", offer_expiration: offer.offer_expiration },
+      { type: "J1", offer_expiration: expiration },
+    ])
+    expect.soft(sentEmails().at(-1)?.subject).toBe("Relance : avez-vous trouvé votre alternant ?")
+    expect.soft(sentEmails().at(-1)?.data.is_relance).toBe(true)
+    expect.soft(redirectOf(sentEmails().at(-1)?.data.offre.links.prolonger ?? "").searchParams.get("utm_campaign")).toBe("lba_expiration-offre-j1_prolonger")
+  })
+
+  it("n'envoie pas deux fois le même email pour un même cycle", async () => {
+    const user = await saveUserWithAccount({ email: "recruteur@email.fr" })
+    await createExpiringOffer(user._id)
+
+    await recruiterOfferExpirationReminderJob(7)
+    await recruiterOfferExpirationReminderJob(7)
+
+    expect.soft(sentEmails()).toHaveLength(1)
   })
 })

@@ -565,6 +565,34 @@ describe("formulaire.controller", () => {
       })
       expect.soft(response.statusCode).toBe(404)
     })
+    it("historise la prolongation sans effacer l'historique des emails d'expiration (#5861)", async () => {
+      // given
+      const { cookies: entrepriseCookies, formulaire } = await entrepriseSdkInstance.createAndGetConnectedUser()
+      const createOfferResponse = await entrepriseSdkInstance.createOffer({
+        establishment_id: formulaire!.establishment_id,
+        cookies: entrepriseCookies,
+        job: buildCreateJobDataFromReferentiel(referentielRome),
+      })
+      const jobId = new ObjectId((createOfferResponse.json() as OfferCreationResponse)._id.toString())
+      const previousExpiration = dayjs().add(7, "day").startOf("second").toDate()
+      const reminder = { type: "J7" as const, sent_at: new Date(), offer_expiration: previousExpiration }
+      await getDbCollection("jobs_partners").updateOne(
+        { _id: jobId },
+        { $set: { offer_expiration: previousExpiration, relance_mail_expiration_J7: reminder.sent_at, offer_expiration_reminders: [reminder] } }
+      )
+
+      // when
+      const response = await entrepriseSdkInstance.extendOffer({ jobId: jobId.toString(), cookies: entrepriseCookies })
+
+      // then
+      expect.soft(response.statusCode).toBe(200)
+      const extended = await getDbCollection("jobs_partners").findOne({ _id: jobId })
+      expect.soft(extended?.relance_mail_expiration_J7).toBeNull()
+      expect.soft(extended?.offer_expiration_reminders).toEqual([reminder])
+      expect
+        .soft(extended?.offer_prolongation_history)
+        .toEqual([{ date: extended?.job_last_prolongation_date, previous_expiration: previousExpiration, new_expiration: extended?.offer_expiration }])
+    })
   })
 
   describe("POST /formulaire/:establishment_id/informations", () => {

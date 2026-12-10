@@ -6,7 +6,7 @@ import { Box, Typography } from "@mui/material"
 import { captureException } from "@sentry/nextjs"
 import { FormikProvider, useFormik } from "formik"
 import { useRef, useState } from "react"
-import { JOB_STATUS } from "shared"
+import { CLOSURE_MOTIF_PRESELECTION, JOB_STATUS } from "shared"
 import { z } from "zod"
 import { toFormikValidationSchema } from "zod-formik-adapter"
 
@@ -25,6 +25,15 @@ export const autreMotifs = [
 ]
 
 export const motifs = [...motifsPourvus, ...autreMotifs]
+
+const motifByPreselection: Record<CLOSURE_MOTIF_PRESELECTION, string> = {
+  [CLOSURE_MOTIF_PRESELECTION.POURVUE_AVEC_LBA]: motifsPourvus[0],
+  [CLOSURE_MOTIF_PRESELECTION.POURVUE_AUTRE_MOYEN]: motifSansAideLba,
+}
+
+/** Motif à présélectionner depuis le paramètre `motif` d'un lien d'email, ignoré s'il est inconnu. */
+export const getPreselectedMotif = (preselection: string | null | undefined): string | undefined =>
+  preselection && Object.hasOwn(motifByPreselection, preselection) ? motifByPreselection[preselection as CLOSURE_MOTIF_PRESELECTION] : undefined
 
 const canalAutre = "Autre"
 export const canaux = [
@@ -57,12 +66,14 @@ export interface ClotureRecrutementFormProps {
   titleId?: string
   titleAs?: "h1" | "h2"
   offreId: string
+  /** Motif présélectionné, repris d'un lien d'email (cf. getPreselectedMotif). */
+  initialMotif?: string
   onSuccess: (result?: { alreadyClosed?: boolean }) => void
   onCancel: () => void
   submit: (offreId: string, payload: IClotureRecrutementPayload) => Promise<{ alreadyClosed?: boolean } | unknown>
 }
 
-export default function ClotureRecrutementForm({ titleId, titleAs = "h2", offreId, onSuccess, onCancel, submit }: ClotureRecrutementFormProps) {
+export default function ClotureRecrutementForm({ titleId, titleAs = "h2", offreId, initialMotif, onSuccess, onCancel, submit }: ClotureRecrutementFormProps) {
   const [submitError, setSubmitError] = useState(false)
 
   const onSubmit = async (values: IClotureRecrutementFormValues) => {
@@ -93,7 +104,7 @@ export default function ClotureRecrutementForm({ titleId, titleAs = "h2", offreI
 
   const formik = useFormik({
     initialValues: {
-      motif: "",
+      motif: initialMotif ?? "",
       motifPrecision: "",
       canal: "",
       canalPrecision: "",
@@ -105,6 +116,7 @@ export default function ClotureRecrutementForm({ titleId, titleAs = "h2", offreI
 
   const { motif, canal } = formik.values
   const motifError = formik.touched.motif && formik.errors.motif
+  const isMotifFromEmail = Boolean(initialMotif) && motif === initialMotif
   const formRef = useRef<HTMLFormElement>(null)
 
   return (
@@ -131,9 +143,10 @@ export default function ClotureRecrutementForm({ titleId, titleAs = "h2", offreI
 
         <Select
           label="Motif (obligatoire)"
-          state={motifError ? "error" : "default"}
-          stateRelatedMessage={motifError}
+          state={motifError ? "error" : isMotifFromEmail ? "info" : "default"}
+          stateRelatedMessage={motifError || (isMotifFromEmail ? "Réponse reprise de l'email. Vous pouvez la modifier." : undefined)}
           nativeSelectProps={{
+            value: motif,
             onChange: async (event) => formik.setFieldValue("motif", event.target.value, true),
             onBlur: formik.handleBlur,
             name: "motif",
@@ -142,7 +155,7 @@ export default function ClotureRecrutementForm({ titleId, titleAs = "h2", offreI
             "aria-invalid": Boolean(motifError),
           }}
         >
-          <option disabled hidden selected value="">
+          <option disabled hidden value="">
             Sélectionner un motif
           </option>
           {motifs.map((reason) => (
