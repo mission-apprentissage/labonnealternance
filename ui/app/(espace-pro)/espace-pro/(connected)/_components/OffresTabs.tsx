@@ -40,7 +40,7 @@ export const displayJobStatus = (job: Pick<LocalJob, "job_status" | "job_expirat
     // Le statut annulée couvre aussi l'expiration automatique, cf. getDiffusionEnd.
     return (
       <Badge variant="inactive" textTransform="uppercase">
-        {getDiffusionEnd(job).kind === "manual" ? "Clôturée" : "EXPIREE"}
+        {getDiffusionEnd(job).kind === "manual" ? "Clôturée" : "Expirée"}
       </Badge>
     )
   }
@@ -54,7 +54,7 @@ export const displayJobStatus = (job: Pick<LocalJob, "job_status" | "job_expirat
   if (recruiter.status === RECRUITER_STATUS.ARCHIVE) {
     return (
       <Badge variant="inactive" textTransform="uppercase">
-        EXPIREE
+        Expirée
       </Badge>
     )
   }

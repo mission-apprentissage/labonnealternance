@@ -98,21 +98,21 @@ describe("displayJobStatus", () => {
     const html = render({ job_status: JOB_STATUS.ANNULEE, job_expiration_date: "2999-01-15T00:00:00.000Z", job_closure: closure })
 
     expect(html).toContain("Clôturée")
-    expect(html).not.toContain("EXPIREE")
+    expect(html).not.toContain("Expirée")
   })
 
-  it("garde « EXPIREE » pour une offre annulée après son expiration", () => {
+  it("garde « Expirée » pour une offre annulée après son expiration", () => {
     const html = render({ job_status: JOB_STATUS.ANNULEE, job_expiration_date: "2026-11-20T00:00:00.000Z", job_closure: closure })
 
-    expect(html).toContain("EXPIREE")
+    expect(html).toContain("Expirée")
   })
 
-  it("garde « EXPIREE » dans les heures qui suivent l'expiration, quand le cron vient d'annuler l'offre", () => {
+  it("garde « Expirée » dans les heures qui suivent l'expiration, quand le cron vient d'annuler l'offre", () => {
     const expiration = new Date(Date.now() - 2 * 3600 * 1000)
     const cronClosure = { reason: "cancelled" as const, date: new Date(expiration.getTime() + 30 * 60 * 1000).toISOString() }
     const html = render({ job_status: JOB_STATUS.ANNULEE, job_expiration_date: expiration.toISOString(), job_closure: cronClosure })
 
-    expect(html).toContain("EXPIREE")
+    expect(html).toContain("Expirée")
     expect(html).not.toContain("Clôturée")
   })
 
