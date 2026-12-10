@@ -48,6 +48,7 @@ const SANDBOX_EXCLUDED_CRONS = [
   "Incitation aux candidatures spontanées (J+7 sans candidature spontanée)",
   "Suggestions d'offres sur d'autres secteurs aux nouveaux candidats de la veille",
   "Synchronise les dates des etablissements eligible à la prise de rendez-vous",
+  "Copie des référentiels vers la base sandbox",
   "Envoi des offres à France Travail",
   "Sync delta search_items (jobs_partners modifiés)",
   "Réconciliation nightly search_items",
