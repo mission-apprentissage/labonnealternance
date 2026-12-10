@@ -11,6 +11,7 @@ import type { IJobJson, IRecruiterJson, JOB_START_TYPE } from "shared"
 import { JOB_STATUS } from "shared"
 import { AUTHTYPE, RECRUITER_STATUS } from "shared/constants/index"
 import { getApplicationsConsultation, type IOfferClosure } from "shared/utils/applications-consultation"
+import { isOfferExpired } from "shared/utils/offer-expiration"
 import Badge from "@/app/(espace-pro)/_components/Badge"
 import Table from "@/app/(espace-pro)/_components/Table"
 import { OffreProlongationModal } from "@/app/(espace-pro)/espace-pro/(connected)/_components/OffreProlongationModal"
@@ -26,7 +27,8 @@ import { ConformityWithAgentNote } from "./moderation/AgentNote"
 import { awaitsModerationDecision } from "./moderation/moderation.types"
 import { OffresTabsMenu } from "./OffresTabsMenu"
 
-const displayJobStatus = (status: JOB_STATUS, recruiter: IRecruiterJson) => {
+export const displayJobStatus = (job: Pick<LocalJob, "job_status" | "job_expiration_date" | "job_closure">, recruiter: Pick<IRecruiterJson, "status">) => {
+  const status = job.job_status
   if (status === JOB_STATUS.POURVUE) {
     return (
       <Badge variant="active" textTransform="uppercase">
@@ -35,9 +37,10 @@ const displayJobStatus = (status: JOB_STATUS, recruiter: IRecruiterJson) => {
     )
   }
   if (status === JOB_STATUS.ANNULEE) {
+    // Le statut annulée couvre aussi l'expiration automatique, cf. getDiffusionEnd.
     return (
       <Badge variant="inactive" textTransform="uppercase">
-        EXPIREE
+        {getDiffusionEnd(job).kind === "manual" ? "Clôturée" : "Expirée"}
       </Badge>
     )
   }
@@ -51,7 +54,7 @@ const displayJobStatus = (status: JOB_STATUS, recruiter: IRecruiterJson) => {
   if (recruiter.status === RECRUITER_STATUS.ARCHIVE) {
     return (
       <Badge variant="inactive" textTransform="uppercase">
-        EXPIREE
+        Expirée
       </Badge>
     )
   }
@@ -85,6 +88,38 @@ type LocalJob = Omit<IJobJson, "_id"> & {
 
 const getJobTitle = ({ offer_title_custom, rome_appellation_label, rome_label }: Pick<LocalJob, "offer_title_custom" | "rome_appellation_label" | "rome_label">) =>
   offer_title_custom ?? rome_appellation_label ?? rome_label
+
+type DiffusionEnd = { kind: "planned" | "manual" | "expired"; date: Date | null }
+
+const DIFFUSION_END_MENTIONS: Record<DiffusionEnd["kind"], string> = {
+  planned: "Expiration prévue",
+  manual: "Clôture manuelle",
+  expired: "Expiration automatique",
+}
+
+/**
+ * Fin de diffusion affichée et triée (#6081). Une clôture n'est manuelle que si elle précède la date d'expiration :
+ * le cron d'expiration annule lui aussi l'offre, sans attendre le délai de grâce d'isOfferExpired.
+ */
+export const getDiffusionEnd = (job: Pick<LocalJob, "job_expiration_date" | "job_closure">, now: Date = new Date()): DiffusionEnd => {
+  const expiration = job.job_expiration_date ? new Date(job.job_expiration_date) : null
+  const closure = job.job_closure ? new Date(job.job_closure.date) : null
+  if (closure && (!expiration || closure < expiration)) return { kind: "manual", date: closure }
+  if (closure || isOfferExpired(expiration, now)) return { kind: "expired", date: expiration }
+  return { kind: "planned", date: expiration }
+}
+
+export const DiffusionEndCell = ({ job }: { job: Pick<LocalJob, "job_expiration_date" | "job_closure"> }) => {
+  const { date, kind } = getDiffusionEnd(job)
+  return (
+    <>
+      {date ? dayjs(date).format("DD/MM/YYYY") : "-"}
+      <Box component="span" className={fr.cx("fr-text--xs")} sx={{ display: "block", mb: 0, color: fr.colors.decisions.text.mention.grey.default }}>
+        {DIFFUSION_END_MENTIONS[kind]}
+      </Box>
+    </>
+  )
+}
 
 export const CandidaturesCell = ({ job, applicationsPath, userType }: { job: LocalJob; applicationsPath?: string; userType: string }) => {
   const total = Math.max(job.candidatures ?? 0, 0)
@@ -254,7 +289,7 @@ export const OffresTabs = ({
       Header: "Statut",
       id: "job_status",
       sortType: (a, b) => sortReactTableDate(a.original.job_status, b.original.job_status),
-      accessor: ({ job_status }) => displayJobStatus(job_status, recruiter),
+      accessor: (job: LocalJob) => displayJobStatus(job, recruiter),
       width: "110",
     },
     {
@@ -265,11 +300,12 @@ export const OffresTabs = ({
       accessor: ({ job_creation_date }) => dayjs(job_creation_date).format("DD/MM/YYYY"),
     },
     {
-      Header: "Expire le",
+      Header: "Fin de diffusion",
       id: "job_expiration_date",
-      width: "126",
-      sortType: (a, b) => sortReactTableDate(a.original.job_expiration_date, b.original.job_expiration_date),
-      accessor: ({ job_expiration_date }) => dayjs(job_expiration_date).format("DD/MM/YYYY"),
+      width: "150",
+      sortType: (a, b) => sortReactTableDate(getDiffusionEnd(a.original).date, getDiffusionEnd(b.original).date),
+      accessor: (job: LocalJob) => getDiffusionEnd(job).date,
+      Cell: ({ row: { original } }: { row: { original: LocalJob } }) => <DiffusionEndCell job={original} />,
     },
   ]
   const summariesById = new Map((moderationSummaries?.jobs ?? []).map((summary) => [summary._id, summary]))

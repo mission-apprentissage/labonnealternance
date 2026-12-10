@@ -237,6 +237,11 @@ export const ZJob = ZJobFields.extend({
   _id: zObjectId,
 }).strict()
 
+export const ZJobClosure = z
+  .object({ reason: z.enum(["filled", "cancelled"]), date: z.date() })
+  .nullable()
+  .describe("Clôture de l'offre (pourvue ou annulée), point de départ de la consultation des candidatures")
+
 export const ZJobWithRomeDetail = ZJob.extend({
   rome_detail: ZReferentielRomeForJob.nullish(),
 }).strict()
