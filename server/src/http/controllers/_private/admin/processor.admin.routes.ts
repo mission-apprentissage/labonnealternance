@@ -11,6 +11,7 @@ import { processSuggestionsNafLast24h } from "@/jobs/cross-naf/process-suggestio
 import { updateHandiEngagement } from "@/jobs/engagement-handicap/update-handi-engagement"
 import { importCatalogueFormationJob } from "@/jobs/formations-catalogue/formations-catalogue"
 import { processJobPartnersForApi } from "@/jobs/offre-partenaire/process-job-partners-for-api"
+import { recruiterPendingApplicationsReminderWithoutDelaysJob } from "@/jobs/recruiters/recruiter-pending-applications-reminder-job"
 
 type TriggerableJob = z.infer<typeof zTriggerableJobs>
 
@@ -22,6 +23,7 @@ const jobHandlers: Record<TriggerableJob, () => Promise<unknown>> = {
   // Déclenchement manuel : ignore le garde-fou de marge ±20% (MISSING_SIRETS_CLEANUP_MARGIN_RATIO)
   updateHandiEngagementForce: () => updateHandiEngagement({ force: true }),
   processSuggestionsNafLast24h,
+  recruiterPendingApplicationsReminderWithoutDelaysJob,
 }
 
 // zProcessorStatus (job-processor, dépendance externe déjà à sa dernière version publiée) utilise
