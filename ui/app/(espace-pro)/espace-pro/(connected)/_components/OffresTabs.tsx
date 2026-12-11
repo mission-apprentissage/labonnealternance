@@ -1,6 +1,7 @@
 "use client"
 
 import { fr } from "@codegouvfr/react-dsfr"
+import Alert from "@codegouvfr/react-dsfr/Alert"
 import { Box, Typography } from "@mui/material"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import dayjs from "dayjs"
@@ -13,12 +14,14 @@ import { AUTHTYPE, RECRUITER_STATUS } from "shared/constants/index"
 import { getApplicationsConsultation, type IOfferClosure } from "shared/utils/applications-consultation"
 import { isOfferExpired } from "shared/utils/offer-expiration"
 import Badge from "@/app/(espace-pro)/_components/Badge"
+import { getLinkPreselectedMotif } from "@/app/(espace-pro)/_components/ClotureRecrutementForm"
 import Table from "@/app/(espace-pro)/_components/Table"
 import { OffreProlongationModal } from "@/app/(espace-pro)/espace-pro/(connected)/_components/OffreProlongationModal"
 import { useDisclosure } from "@/app/hooks/use-disclosure"
 import { useToast } from "@/app/hooks/useToast"
 import { useAuth } from "@/context/UserContext"
 import { extendOffre, getModerationSummaries } from "@/utils/api"
+import { ApiError } from "@/utils/api.utils"
 import { getApplicationPages } from "@/utils/application-breadcrumb.utils"
 import { sortReactTableDate } from "@/utils/date-utils"
 import { MATOMO_EVENTS, pushMatomoEvent } from "@/utils/matomo-utils"
@@ -26,6 +29,7 @@ import ConfirmationSuppressionOffre from "./ConfirmationSuppressionOffre"
 import { ConformityWithAgentNote } from "./moderation/AgentNote"
 import { awaitsModerationDecision } from "./moderation/moderation.types"
 import { OffresTabsMenu } from "./OffresTabsMenu"
+import { refreshOffersTable } from "./refresh-offers-table"
 
 export const displayJobStatus = (job: Pick<LocalJob, "job_status" | "job_expiration_date" | "job_closure">, recruiter: Pick<IRecruiterJson, "status">) => {
   const status = job.job_status
@@ -109,6 +113,22 @@ export const getDiffusionEnd = (job: Pick<LocalJob, "job_expiration_date" | "job
   return { kind: "planned", date: expiration }
 }
 
+/** État d'une offre qui ne se prolonge plus, tel que l'affiche son badge (cf. displayJobStatus) ; null si elle se prolonge. */
+export const getClosedOfferState = (job: Pick<LocalJob, "job_status" | "job_expiration_date" | "job_closure">): "pourvue" | "clôturée" | "expirée" | null => {
+  if (job.job_status === JOB_STATUS.POURVUE) return "pourvue"
+  if (job.job_status === JOB_STATUS.ANNULEE) return getDiffusionEnd(job).kind === "manual" ? "clôturée" : "expirée"
+  return null
+}
+
+export const ProlongationUnavailableAlert = ({ title, state }: { title: string; state: NonNullable<ReturnType<typeof getClosedOfferState>> }) => (
+  <Alert
+    severity="warning"
+    small
+    description={`Votre offre ${title} est déjà ${state}. La prolongation de sa publication n’est plus possible.`}
+    className={fr.cx("fr-mt-4v", "fr-mb-4v")}
+  />
+)
+
 export const DiffusionEndCell = ({ job }: { job: Pick<LocalJob, "job_expiration_date" | "job_closure"> }) => {
   const { date, kind } = getDiffusionEnd(job)
   return (
@@ -190,6 +210,7 @@ export const OffresTabs = ({
   const searchParams = new URLSearchParams(window.location.search)
   const jobId = searchParams.get("jobId")
   const [currentOfferId, setCurrentOfferId] = useState<string | null>(jobId ?? null)
+  const [refusedProlongationOfferId, setRefusedProlongationOfferId] = useState<string | null>(null)
 
   // <Activity> garde ce tableau de bord monté au retour arrière (ex : créer une offre →
   // redirection ici avec ?jobId=A → retour → créer une autre offre → redirection ici avec
@@ -197,12 +218,21 @@ export const OffresTabs = ({
   // pointe déjà vers B.
   useEffect(() => {
     setCurrentOfferId(jobId ?? null)
+    setRefusedProlongationOfferId(null)
   }, [jobId])
 
   const currentOffre = jobs.find((job) => job._id === currentOfferId)
 
-  const confirmationSuppression = useDisclosure(Boolean(searchParams.get("action") === "cloturer" && currentOffre))
-  const offreProlongationModalControls = useDisclosure(Boolean(searchParams.get("action") === "prolonger" && currentOffre))
+  const isClotureFromLink = searchParams.get("action") === "cloturer"
+  const confirmationSuppression = useDisclosure(Boolean(isClotureFromLink && currentOffre))
+  const preselectedMotif = getLinkPreselectedMotif(searchParams, currentOfferId)
+  // Un lien de prolongation d'email peut viser une offre close entre-temps : le menu du tableau ne la propose plus
+  // (cf. OffresTabsMenu), le lien affiche une alerte au lieu de la modale.
+  const linkProlongationOffre = searchParams.get("action") === "prolonger" ? jobs.find((job) => job._id === jobId) : undefined
+  const offreProlongationModalControls = useDisclosure(Boolean(linkProlongationOffre && !getClosedOfferState(linkProlongationOffre)))
+  // Une prolongation refusée par le serveur (offre close entre-temps) s'explique par le même bandeau, une fois le tableau rechargé.
+  const prolongationAlertOffre = jobs.find((job) => job._id === refusedProlongationOfferId) ?? linkProlongationOffre
+  const prolongationAlertState = prolongationAlertOffre ? getClosedOfferState(prolongationAlertOffre) : null
   const toast = useToast()
   const client = useQueryClient()
   const { user } = useAuth()
@@ -258,16 +288,22 @@ export const OffresTabs = ({
     extendOffre(id, { job_start_date, job_start_date_flexible, job_start_type })
       .then((job) => {
         setCurrentOfferId(null)
+        setRefusedProlongationOfferId(null)
         offreProlongationModalControls.onClose()
         toast({
           title: `Offre mise à jour avec succès. Nouvelle date d’expiration : ${dayjs(job.job_expiration_date).format("DD/MM/YYYY")}`,
         })
       })
-      .finally(async () => {
-        client.invalidateQueries({
-          queryKey: ["offre-liste"],
-        })
+      .catch((error: unknown) => {
+        offreProlongationModalControls.onClose()
+        // 400 : l'offre n'est plus prolongeable (cf. extendOffre). Le bandeau, lu par les lecteurs d'écran (role="alert"), suffit.
+        if (error instanceof ApiError && error.context.statusCode === 400) {
+          setRefusedProlongationOfferId(id)
+        } else {
+          toast({ title: "La prolongation de l'offre n'a pas pu être enregistrée.", variant: "error" })
+        }
       })
+      .finally(() => refreshOffersTable(client))
   }
 
   const commonColumns = [
@@ -403,7 +439,8 @@ export const OffresTabs = ({
   return (
     <>
       <OffreProlongationModal modalControls={offreProlongationModalControls} onOffreProlongationSubmit={onOffreProlongationSubmit} />
-      {currentOffre && <ConfirmationSuppressionOffre {...confirmationSuppression} offre={currentOffre} />}
+      {currentOffre && <ConfirmationSuppressionOffre {...confirmationSuppression} offre={currentOffre} initialMotif={preselectedMotif} />}
+      {prolongationAlertOffre && prolongationAlertState && <ProlongationUnavailableAlert title={getJobTitle(prolongationAlertOffre)} state={prolongationAlertState} />}
       <Table caption={caption} columns={columns} data={jobsWithGeoCoords} />
     </>
   )

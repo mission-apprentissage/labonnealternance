@@ -10,6 +10,7 @@ export const zTriggerableJobs = z.enum([
   "updateHandiEngagementForce",
   "processSuggestionsNafLast24h",
   "recruiterPendingApplicationsReminderWithoutDelaysJob",
+  "recruiterOfferExpirationReminderWithoutDelaysJob",
 ])
 
 export const zProcessorAdminRoutes = {

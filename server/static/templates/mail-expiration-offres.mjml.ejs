@@ -1,62 +1,73 @@
-<% var dansXjours = data.threshold === 1 ? 'demain' : 'dans '+data.threshold+' jours' %>
-<% var offre = data.offres[0] %>
+<% var offre = data.offre %>
+<% var primaryButton = 'align="left" background-color="#000091" border-radius="0px" border="1px solid #000091" color="#ffffff" css-class="button" font-family="Arial, Helvetica, Verdana, sans-serif" font-size="16px" font-weight="500" inner-padding="8px 16px 8px 16px" line-height="24px" width="100%"' %>
+<% var secondaryButton = 'align="left" background-color="#ffffff" border-radius="0px" border="1px solid #000091" color="#000091" css-class="button" font-family="Arial, Helvetica, Verdana, sans-serif" font-size="16px" font-weight="500" inner-padding="8px 16px 8px 16px" line-height="24px" width="100%"' %>
 <mjml>
-  <%- include("partials/head") %>
-  <mj-body background-color="#f5f5fe" name="Entreprise - Rappel " width="800px">
+  <%- include("partials/head", {
+    preview: data.is_relance ? "Répondez en 1 clic depuis cet email." : "Répondez en 1 clic, cela nous aide à améliorer le service.",
+  }) %>
+  <mj-body background-color="#f5f5fe" name="Entreprise - Email avant expiration (J-7 / J-1)" width="800px">
     <mj-column border-radius="0px" css-class="wrapper" padding="32px 100px 32px 100px">
       <%- include("partials/header", { data }) %>
       <mj-section background-color="#ffffff" border-radius="4px" border="1px solid #e3e3fd" css-class="section">
         <mj-group>
-          <mj-column border-radius="0px" css-class="column" padding="23px"vertical-align="middle" width="100%">
+          <mj-column border-radius="0px" css-class="column" padding="23px" vertical-align="middle" width="100%">
             <mj-text mj-class="text text-body" padding="0px 0px 16px 0px">
-              Bonjour <%= data.first_name %> <%= data.last_name %>,
-              <br />
-              <br />
-              L’offre d’alternance que vous avez publiée pour <span style="font-weight: 700;"><%= data.establishment_raison_sociale %></span><% if (offre.workplace_siret) { %>, SIRET <span style="font-weight: 700;"><%= offre.workplace_siret %></span><% } %> expire <%= dansXjours %>.
-              <br />
-              <br />
-              Connectez-vous à votre espace afin de gérer vos offres :
-              <br />
+              Bonjour <%= data.first_name %>,
             </mj-text>
-            <mj-button href="<%= offre.supprimer %>" align="center" background-color="#000091" border-radius="0px" border="1px solid #000091" color="#ffffff" css-class="button" font-family="Arial, Helvetica, Verdana, sans-serif" font-size="14px" font-weight="700" inner-padding="4px 0px 4px 0px" line-height="24px" padding="0px" width="180px">
-              Dépublier mon offre
+            <mj-text mj-class="text text-body" padding="0px 0px 16px 0px">
+              Votre offre <span style="font-weight: 700;"><%= offre.job_title %></span><% if (data.establishment_raison_sociale) { %> pour <span style="font-weight: 700;"><%= data.establishment_raison_sociale %></span><% } %> est en ligne depuis le <%= offre.published_since %>.
+              <% if (offre.applications_count === 0) { %>
+              Elle n'a pas encore reçu de candidature.
+              <% } else { %>
+              Elle a reçu <span style="font-weight: 700;"><%= offre.applications_count %> candidature<%= offre.applications_count > 1 ? "s" : "" %></span> en <%= offre.published_months %> mois.
+              <% } %>
+            </mj-text>
+            <% if (data.is_relance) { %>
+            <mj-text mj-class="text text-body" padding="0px 0px 16px 0px">
+              Nous vous avons écrit il y a quelques jours au sujet de cette offre. Votre réponse ne prend que quelques secondes.
+            </mj-text>
+            <% } %>
+            <mj-text mj-class="text title" padding="8px 0px 24px 0px">
+              <h1 style="margin: 0; font-size: 20px; line-height: 28px;"><%= data.is_relance ? "Une dernière question : avez-vous trouvé votre alternant ou alternante ?" : "Avez-vous trouvé votre alternant ou alternante ?" %></h1>
+            </mj-text>
+            <mj-button href="<%= offre.links.pourvueAvecLba %>" <%- primaryButton %> padding="0px 0px 16px 0px">
+              Oui, j'ai recruté grâce à La bonne alternance
             </mj-button>
-            <mj-spacer width="16px"></mj-spacer>
-            <mj-button href="<%= offre.prolonger %>" align="center" background-color="#000091" border-radius="0px" border="1px solid #000091" color="#ffffff" css-class="button" font-family="Arial, Helvetica, Verdana, sans-serif" font-size="14px" font-weight="700" inner-padding="4px 0px 4px 0px" line-height="24px" padding="0px" width="180px">
-              Prolonger mon offre
+            <mj-button href="<%= offre.links.pourvueAutreMoyen %>" <%- primaryButton %> padding="0px 0px 16px 0px">
+              Oui, j'ai recruté par un autre moyen
             </mj-button>
+            <mj-button href="<%= offre.links.prolonger %>" <%- secondaryButton %> padding="0px 0px 16px 0px">
+              Pas encore, je prolonge mon offre <%= data.publication_months %> mois de plus
+            </mj-button>
+            <mj-button href="<%= offre.links.depublier %>" <%- secondaryButton %> padding="0px 0px 0px 0px">
+              Non, je souhaite dépublier mon offre
+            </mj-button>
+            <mj-text mj-class="text text-muted" padding="24px 0px 0px 0px">
+              Votre réponse prend quelques secondes. Elle nous permet de mesurer l'utilité du service et de l'améliorer.
+            </mj-text>
           </mj-column>
         </mj-group>
       </mj-section>
-      <mj-spacer height="24px">
-
-      </mj-spacer>
+      <mj-spacer height="24px"></mj-spacer>
       <mj-section background-color="#ffffff" border-radius="4px" border="1px solid #e3e3fd" css-class="section">
         <mj-group>
           <mj-column border-radius="0px" css-class="column" padding="11px 23px" vertical-align="middle" width="100%">
             <mj-text mj-class="text title" padding="10px 0px 10px 0px">
               Rappel de l’offre
-              <br />
             </mj-text>
-
             <mj-text mj-class="text text-body" padding="10px 0px 0px 0px">
-
               <% if (offre.job_title) { %>
-              Titre :
+              Titre : <span style="font-weight: 700;"><%= offre.job_title %></span>
               <br />
-              <span style="font-weight: 700;"><%= offre.job_title %></span>
-              <br /><br />
               <% } %>
-
-              Métier :
+              <% if (offre.rome_appellation_label) { %>
+              Métier : <span style="font-weight: 700;"><%= offre.rome_appellation_label %></span>
               <br />
-              <span style="font-weight: 700;"><%= offre.rome_appellation_label %></span>
-              <br /><br />
-
-              Type :
-              <br />
-              <span style="font-weight: 700;"><%= offre.job_type %></span>
-              <br /><br />
+              <% } %>
+              Type de contrat : <span style="font-weight: 700;"><%= offre.job_type %></span>
+            </mj-text>
+            <mj-text mj-class="text text-muted" padding="24px 0px 10px 0px">
+              Offre publiée jusqu'au <%= offre.expiration_date %>.
             </mj-text>
           </mj-column>
         </mj-group>

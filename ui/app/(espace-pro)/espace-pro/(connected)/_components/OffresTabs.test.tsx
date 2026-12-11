@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { JOB_STATUS } from "shared"
 import { RECRUITER_STATUS } from "shared/constants/index"
 import { describe, expect, it, vi } from "vitest"
-import { CandidaturesCell, DiffusionEndCell, displayJobStatus, getDiffusionEnd } from "./OffresTabs"
+import { CandidaturesCell, DiffusionEndCell, displayJobStatus, getClosedOfferState, getDiffusionEnd, ProlongationUnavailableAlert } from "./OffresTabs"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("@/context/UserContext", () => ({ useAuth: () => ({ user: { type: "ENTREPRISE" } }) }))
@@ -120,5 +120,30 @@ describe("displayJobStatus", () => {
     const html = render({ job_status: JOB_STATUS.POURVUE, job_expiration_date: "2999-01-15T00:00:00.000Z", job_closure: { ...closure, reason: "filled" } })
 
     expect(html).toContain(JOB_STATUS.POURVUE)
+  })
+})
+
+describe("prolongation depuis un lien d'email", () => {
+  const future = new Date(Date.now() + 30 * DAY).toISOString()
+  const past = new Date(Date.now() - 10 * DAY).toISOString()
+  const closure = { reason: "cancelled", date: new Date(Date.now() - 20 * DAY).toISOString() } as const
+
+  it.each([
+    ["active", { job_status: JOB_STATUS.ACTIVE, job_expiration_date: future, job_closure: null }, null],
+    ["pourvue", { job_status: JOB_STATUS.POURVUE, job_expiration_date: future, job_closure: { ...closure, reason: "filled" } }, "pourvue"],
+    ["clôturée par le recruteur", { job_status: JOB_STATUS.ANNULEE, job_expiration_date: future, job_closure: closure }, "clôturée"],
+    ["expirée", { job_status: JOB_STATUS.ANNULEE, job_expiration_date: past, job_closure: null }, "expirée"],
+  ] as const)("refuse la prolongation d'une offre %s selon son badge", (_label, job, expected) => {
+    expect(getClosedOfferState(job as never)).toBe(expected)
+  })
+
+  it("affiche une alerte DSFR de niveau warning avec le titre de l'offre", () => {
+    const html = renderToStaticMarkup(<ProlongationUnavailableAlert title="Boulanger" state="pourvue" />)
+
+    expect.soft(html).toContain("fr-alert--warning")
+    // Annoncé par les lecteurs d'écran à son apparition, après une prolongation refusée par le serveur.
+    expect.soft(html).toContain('role="alert"')
+    expect.soft(html).toContain("fr-mt-4v")
+    expect.soft(html).toContain("Votre offre Boulanger est déjà pourvue. La prolongation de sa publication n’est plus possible.")
   })
 })

@@ -369,7 +369,6 @@ exports[`rendu des templates d'e-mails (#5796) > mail-expiration-offres.mjml.ejs
   "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
   "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
   "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
-  "mj-spacer : Attribute width is illegal",
 ]
 `;
 
