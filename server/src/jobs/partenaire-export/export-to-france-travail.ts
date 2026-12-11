@@ -63,9 +63,9 @@ const withSalaireMention = (body: string, maxLength: number): string => {
 const FT_DESCRIPTION_MAX_LENGTH = 4000
 
 // Description fait partie de la clé de dédoublonnage FT (AOM_DOUBLON_INTRA_FIC_REF_02), qui ignore intitulé et ROME :
-// l'intitulé en tête distingue les offres d'un même établissement qui partagent une description (définition ROME par défaut, #6139).
-// L'intitulé est borné à la longueur d'un libellé d'appellation FT (un intitulé saisi par le recruteur fait 150 caractères au plus).
-// Au-delà de la longueur max du champ, seule la description est tronquée.
+// préfixer la Description par l'intitulé permet de distinguer des offres d'un même établissement qui partagent une description (#6139).
+// L'intitulé est borné au maximum accepté par FT pour un libellé d'appellation (FT_LIBELLE_METIER_OGR_MAX_LENGTH).
+// Au-delà de la longueur max du champ, seule la partie "description" est tronquée (la mention salaire est conservée).
 const buildFtDescription = (offre: Pick<DBJob, "offer_title" | "offer_rome_appellation" | "offer_description">): string => {
   // sanitizeToPlainText : sanitizeTextField laisserait des entités HTML dans l'intitulé (« R&amp;D »)
   const preferredTitle = sanitizeToPlainText(offre.offer_title)
