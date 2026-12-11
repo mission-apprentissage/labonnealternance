@@ -1217,8 +1217,10 @@ export const checkForJobActivations = async (userId: ObjectId, entrepriseId: Obj
   return activatedOffers
 }
 
+export const OFFER_PUBLICATION_MONTHS = 2
+
 export function addExpirationPeriod(fromDate: Date | dayjs.Dayjs): dayjs.Dayjs {
-  return dayjs(fromDate).add(2, "months").startOf("day")
+  return dayjs(fromDate).add(OFFER_PUBLICATION_MONTHS, "months").startOf("day")
 }
 
 export const getJobFromRecruiter = (recruiter: IRecruiter, jobId: string): IJob => {

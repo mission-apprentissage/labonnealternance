@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { CLOSURE_MOTIF_PRESELECTION } from "shared"
 import { describe, expect, it, vi } from "vitest"
-import ClotureRecrutementForm, { getPreselectedMotif } from "./ClotureRecrutementForm"
+import ClotureRecrutementForm, { getLinkPreselectedMotif, getPreselectedMotif } from "./ClotureRecrutementForm"
 
 // renderToStaticMarkup échappe l'apostrophe.
 const INFO_MESSAGE = "Réponse reprise de l&#x27;email. Vous pouvez la modifier."
@@ -17,6 +17,15 @@ describe("ClotureRecrutementForm", () => {
     [null, undefined],
   ])("traduit le paramètre motif %s d'un lien d'email", (preselection, expected) => {
     expect(getPreselectedMotif(preselection)).toBe(expected)
+  })
+
+  it.each([
+    ["l'offre du lien de clôture", "action=cloturer&jobId=A&motif=pourvue-avec-lba", "A", "J'ai pourvu l'offre avec La bonne alternance"],
+    ["une autre offre que celle du lien", "action=cloturer&jobId=A&motif=pourvue-avec-lba", "B", undefined],
+    ["aucune offre courante", "action=cloturer&jobId=A&motif=pourvue-avec-lba", null, undefined],
+    ["un lien de prolongation", "action=prolonger&jobId=A&motif=pourvue-avec-lba", "A", undefined],
+  ])("ne reprend le motif du lien que pour %s", (_label, query, offerId, expected) => {
+    expect(getLinkPreselectedMotif(new URLSearchParams(query), offerId)).toBe(expected)
   })
 
   it("présélectionne le motif repris de l'email et le signale", () => {

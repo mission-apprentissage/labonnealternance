@@ -20,6 +20,7 @@ import { userWithAccountToUserForToken } from "@/security/access-token.service"
 import { createAuthMagicLink, createCloturerOffreMagicLink, createProlongerOffreLink } from "@/services/app-links.service"
 import { getApplicationByJobCount } from "@/services/application.service"
 import { buildEstablishmentId } from "@/services/etablissement.service"
+import { OFFER_PUBLICATION_MONTHS } from "@/services/formulaire.service"
 import mailer from "@/services/mailer.service"
 
 const getReminderCompanyName = ({
@@ -86,13 +87,11 @@ const sendOfferExpirationReminderEmail = async ({
   contactUser,
   reminderType,
   applicationsCount,
-  sentAt,
 }: {
   job: IJobsPartnersOfferPrivate
   contactUser: IUserWithAccount
   reminderType: OFFER_EXPIRATION_REMINDER_TYPE
   applicationsCount: number
-  sentAt: Date
 }) => {
   const isRelance = reminderType === OFFER_EXPIRATION_REMINDER_TYPE.J1
   const publishedSince = job.offer_creation ?? job.created_at
@@ -105,12 +104,14 @@ const sendOfferExpirationReminderEmail = async ({
       first_name: sanitizeTextField(contactUser.first_name),
       establishment_raison_sociale: getReminderCompanyName(job),
       is_relance: isRelance,
+      // Durée d'un cycle de publication, et donc d'une prolongation (cf. addExpirationPeriod).
+      publication_months: OFFER_PUBLICATION_MONTHS,
       offre: {
         job_title: job.offer_title,
         rome_appellation_label: job.offer_rome_appellation,
         job_type: job.contract_type.join(", "),
         published_since: dayjs(publishedSince).tz().format("D MMMM YYYY"),
-        published_months: Math.max(1, Math.round(dayjs(sentAt).diff(publishedSince, "month", true))),
+        published_months: Math.max(1, Math.round(dayjs().diff(publishedSince, "month", true))),
         applications_count: applicationsCount,
         expiration_date: dayjs(job.offer_expiration).tz().format("D MMMM YYYY"),
         links: buildOfferLinks(contactUser, job, reminderType),
@@ -197,7 +198,7 @@ export const recruiterOfferExpirationReminderJob = async (numberOfDaysToExpirati
     try {
       const contactUser = await getContactUser(job)
       const sentAt = new Date()
-      await sendOfferExpirationReminderEmail({ job, contactUser, reminderType: templateType, applicationsCount: countByJobId.get(job._id.toString()) ?? 0, sentAt })
+      await sendOfferExpirationReminderEmail({ job, contactUser, reminderType: templateType, applicationsCount: countByJobId.get(job._id.toString()) ?? 0 })
       if (reminderType) {
         await recordReminderSent(job, reminderType, sentAt)
       }
@@ -229,11 +230,18 @@ export const recruiterOfferExpirationReminderWithoutDelaysJob = async () => {
   let sent = 0
   let errors = 0
   await asyncForEach(jobs, async (job) => {
+    let contactUser: IUserWithAccount
+    try {
+      contactUser = await getContactUser(job)
+    } catch (err) {
+      errors++
+      logReminderError(job, err)
+      return
+    }
     for (const reminderType of [OFFER_EXPIRATION_REMINDER_TYPE.J7, OFFER_EXPIRATION_REMINDER_TYPE.J1]) {
       try {
-        const contactUser = await getContactUser(job)
         const sentAt = new Date()
-        await sendOfferExpirationReminderEmail({ job, contactUser, reminderType, applicationsCount: countByJobId.get(job._id.toString()) ?? 0, sentAt })
+        await sendOfferExpirationReminderEmail({ job, contactUser, reminderType, applicationsCount: countByJobId.get(job._id.toString()) ?? 0 })
         await recordReminderSent(job, reminderType, sentAt)
         sent++
       } catch (err) {

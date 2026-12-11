@@ -35,6 +35,10 @@ const motifByPreselection: Record<CLOSURE_MOTIF_PRESELECTION, string> = {
 export const getPreselectedMotif = (preselection: string | null | undefined): string | undefined =>
   preselection && Object.hasOwn(motifByPreselection, preselection) ? motifByPreselection[preselection as CLOSURE_MOTIF_PRESELECTION] : undefined
 
+/** Motif d'un lien d'email de clôture (`action=cloturer&jobId=…&motif=…`), retenu pour l'offre du lien seulement. */
+export const getLinkPreselectedMotif = (searchParams: URLSearchParams, offerId: string | null): string | undefined =>
+  searchParams.get("action") === "cloturer" && offerId !== null && searchParams.get("jobId") === offerId ? getPreselectedMotif(searchParams.get("motif")) : undefined
+
 const canalAutre = "Autre"
 export const canaux = [
   "Via un site internet",

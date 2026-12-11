@@ -4,12 +4,13 @@ import { saveUserWithAccount } from "@tests/utils/user.test.utils"
 import { ObjectId } from "mongodb"
 import { generateApplicationFixture } from "shared/fixtures/application.fixture"
 import dayjs from "shared/helpers/dayjs"
-import { JOB_STATUS_ENGLISH } from "shared/models/index"
+import { JOB_CLOSURE_ORIGIN, JOB_START_TYPE, JOB_STATUS_ENGLISH } from "shared/models/index"
 import type { IJobsPartnersOfferPrivate } from "shared/models/jobs-partners.model"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import config from "@/config"
+import { closeOffreWithMotif, extendOffre } from "@/services/formulaire.service"
 import mailer from "@/services/mailer.service"
 import { recruiterOfferExpirationReminderJob, recruiterOfferExpirationReminderWithoutDelaysJob } from "./recruiter-offer-expiration-reminder-job"
 
@@ -174,6 +175,28 @@ describe("recruiter-offer-expiration-reminder-job", () => {
     expect.soft(redirectOf(sentEmails().at(-1)?.data.offre.links.prolonger ?? "").searchParams.get("utm_campaign")).toBe("lba_expiration-offre-j1_prolonger")
   })
 
+  it("n'envoie pas le J-1 à une offre clôturée ou prolongée après le J-7", async () => {
+    const user = await saveUserWithAccount({ email: "recruteur@email.fr" })
+    const [closed, extended, untouched] = await Promise.all(["Clôturée", "Prolongée", "Sans réponse"].map((offer_title) => createExpiringOffer(user._id, { offer_title })))
+    await recruiterOfferExpirationReminderJob(7)
+    await getDbCollection("jobs_partners").updateMany(
+      { _id: { $in: [closed._id, extended._id, untouched._id] } },
+      { $set: { offer_expiration: dayjs().add(1, "day").add(1, "hour").toDate() } }
+    )
+
+    await closeOffreWithMotif({
+      id: closed._id,
+      offer_status: JOB_STATUS_ENGLISH.POURVUE,
+      origin: JOB_CLOSURE_ORIGIN.ESPACE_PRO_RECRUTEUR,
+      job_status_comment: "J'ai pourvu l'offre avec La bonne alternance",
+    })
+    await extendOffre(extended._id, { job_start_type: JOB_START_TYPE.DES_QUE_POSSIBLE, job_start_date: new Date(), job_start_date_flexible: null })
+    vi.mocked(mailer.sendEmail).mockClear()
+    await recruiterOfferExpirationReminderJob(1)
+
+    expect.soft(sentEmails().map(({ data }) => data.offre.job_title)).toEqual(["Sans réponse"])
+  })
+
   it("n'envoie pas deux fois le même email pour un même cycle", async () => {
     const user = await saveUserWithAccount({ email: "recruteur@email.fr" })
     await createExpiringOffer(user._id)
@@ -222,5 +245,18 @@ describe("recruiter-offer-expiration-reminder-job", () => {
 
     config.env = "production"
     await expect(recruiterOfferExpirationReminderWithoutDelaysJob()).rejects.toThrow("réservé aux environnements")
+  })
+
+  it("sans délais, compte une erreur par email en échec, une seule pour une offre sans gestionnaire, et n'historise que les envois réussis", async () => {
+    const user = await saveUserWithAccount({ email: "recruteur@email.fr" })
+    const failing = await createExpiringOffer(user._id, { created_at: dayjs().subtract(1, "day").toDate() })
+    await createExpiringOffer(new ObjectId(), { created_at: dayjs().subtract(2, "day").toDate() })
+    vi.mocked(mailer.sendEmail).mockRejectedValueOnce(new Error("SMTP indisponible"))
+
+    await expect(recruiterOfferExpirationReminderWithoutDelaysJob()).resolves.toEqual({ sent: 1, errors: 2, offers: 2 })
+
+    const updated = await getDbCollection("jobs_partners").findOne({ _id: failing._id })
+    expect.soft(updated?.offer_expiration_reminders?.map(({ type }) => type)).toEqual(["J1"])
+    expect.soft(updated?.relance_mail_expiration_J7).toBeNull()
   })
 })

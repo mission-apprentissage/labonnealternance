@@ -13,7 +13,7 @@ import { AUTHTYPE, RECRUITER_STATUS } from "shared/constants/index"
 import { getApplicationsConsultation, type IOfferClosure } from "shared/utils/applications-consultation"
 import { isOfferExpired } from "shared/utils/offer-expiration"
 import Badge from "@/app/(espace-pro)/_components/Badge"
-import { getPreselectedMotif } from "@/app/(espace-pro)/_components/ClotureRecrutementForm"
+import { getLinkPreselectedMotif } from "@/app/(espace-pro)/_components/ClotureRecrutementForm"
 import Table from "@/app/(espace-pro)/_components/Table"
 import { OffreProlongationModal } from "@/app/(espace-pro)/espace-pro/(connected)/_components/OffreProlongationModal"
 import { useDisclosure } from "@/app/hooks/use-disclosure"
@@ -204,8 +204,7 @@ export const OffresTabs = ({
 
   const isClotureFromLink = searchParams.get("action") === "cloturer"
   const confirmationSuppression = useDisclosure(Boolean(isClotureFromLink && currentOffre))
-  // Le motif du lien ne vaut que pour l'offre du lien, pas pour une clôture ouverte ensuite depuis le tableau.
-  const preselectedMotif = isClotureFromLink && currentOfferId === jobId ? getPreselectedMotif(searchParams.get("motif")) : undefined
+  const preselectedMotif = getLinkPreselectedMotif(searchParams, currentOfferId)
   const offreProlongationModalControls = useDisclosure(Boolean(searchParams.get("action") === "prolonger" && currentOffre))
   const toast = useToast()
   const client = useQueryClient()
