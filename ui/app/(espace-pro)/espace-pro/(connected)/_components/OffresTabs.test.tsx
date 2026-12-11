@@ -141,6 +141,9 @@ describe("prolongation depuis un lien d'email", () => {
     const html = renderToStaticMarkup(<ProlongationUnavailableAlert title="Boulanger" state="pourvue" />)
 
     expect.soft(html).toContain("fr-alert--warning")
+    // Annoncé par les lecteurs d'écran à son apparition, après une prolongation refusée par le serveur.
+    expect.soft(html).toContain('role="alert"')
+    expect.soft(html).toContain("fr-mt-4v")
     expect.soft(html).toContain("Votre offre Boulanger est déjà pourvue. La prolongation de sa publication n’est plus possible.")
   })
 })
