@@ -91,7 +91,7 @@ describe("offerToFTOffer", () => {
     expect(result?.Par_nom).toBe("LABONNEALTERNANCE_CONFIEE")
   })
 
-  it("should truncate Description to 450 chars for the confiée feed", () => {
+  it("should start Description with the offer title and the LBA prefix for the confiée feed", () => {
     const romeAppellation = "Assistant / Assistante de gestion en ressources humaines"
     const referentielRome: IReferentielRome = generateReferentielRome({
       appellations: [{ code_ogr: "11235", libelle: romeAppellation, libelle_court: romeAppellation }],
@@ -112,10 +112,10 @@ describe("offerToFTOffer", () => {
     })
 
     const ftOffer = offerToFTOffer({ ...job, referentielRome, entreprise, cfa }, { Par_cle: "LABONNEALTERNANCE_CONFIEE", Par_nom: "LABONNEALTERNANCE_CONFIEE" })
-    const truncated = ftOffer?.Description?.slice(0, 450)
+    const first450Chars = ftOffer?.Description?.slice(0, 450)
 
-    expect(truncated).toHaveLength(450)
-    expect(truncated).toBe(`${job.offer_title} - Offre collectée par La bonne alternance : ${longDescription}`.slice(0, 450))
+    expect(first450Chars).toHaveLength(450)
+    expect(first450Chars).toBe(`${job.offer_title} - Offre collectée par La bonne alternance : ${longDescription}`.slice(0, 450))
   })
 
   describe("Description (#6139)", () => {
