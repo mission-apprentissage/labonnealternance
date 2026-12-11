@@ -70,7 +70,9 @@ const buildFtDescription = (offre: Pick<DBJob, "offer_title" | "offer_rome_appel
   // sanitizeToPlainText : sanitizeTextField laisserait des entités HTML dans l'intitulé (« R&amp;D »)
   const preferredTitle = sanitizeToPlainText(offre.offer_title)
   const fallbackTitle = sanitizeToPlainText(offre.offer_rome_appellation)
-  const title = removeLineBreaks(preferredTitle || fallbackTitle).slice(0, FT_LIBELLE_METIER_OGR_MAX_LENGTH).trim()
+  const title = removeLineBreaks(preferredTitle || fallbackTitle)
+    .slice(0, FT_LIBELLE_METIER_OGR_MAX_LENGTH)
+    .trim()
   const description = removeLineBreaks(sanitizeTextField(`Offre collectée par La bonne alternance : ${offre.offer_description ?? ""}`))
   return withSalaireMention(title ? `${title} - ${description}` : description, FT_DESCRIPTION_MAX_LENGTH)
 }
