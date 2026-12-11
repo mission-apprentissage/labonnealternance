@@ -68,9 +68,9 @@ const FT_DESCRIPTION_MAX_LENGTH = 4000
 // Au-delà de la longueur max du champ, seule la description est tronquée.
 const buildFtDescription = (offre: Pick<DBJob, "offer_title" | "offer_rome_appellation" | "offer_description">): string => {
   // sanitizeToPlainText : sanitizeTextField laisserait des entités HTML dans l'intitulé (« R&amp;D »)
-  const title = removeLineBreaks(sanitizeToPlainText(offre.offer_title || offre.offer_rome_appellation))
-    .slice(0, FT_LIBELLE_METIER_OGR_MAX_LENGTH)
-    .trim()
+  const preferredTitle = sanitizeToPlainText(offre.offer_title)
+  const fallbackTitle = sanitizeToPlainText(offre.offer_rome_appellation)
+  const title = removeLineBreaks(preferredTitle || fallbackTitle).slice(0, FT_LIBELLE_METIER_OGR_MAX_LENGTH).trim()
   const description = removeLineBreaks(sanitizeTextField(`Offre collectée par La bonne alternance : ${offre.offer_description ?? ""}`))
   return withSalaireMention(title ? `${title} - ${description}` : description, FT_DESCRIPTION_MAX_LENGTH)
 }
