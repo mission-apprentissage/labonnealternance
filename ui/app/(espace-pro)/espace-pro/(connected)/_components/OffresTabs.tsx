@@ -1,6 +1,7 @@
 "use client"
 
 import { fr } from "@codegouvfr/react-dsfr"
+import Alert from "@codegouvfr/react-dsfr/Alert"
 import { Box, Typography } from "@mui/material"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import dayjs from "dayjs"
@@ -27,6 +28,7 @@ import ConfirmationSuppressionOffre from "./ConfirmationSuppressionOffre"
 import { ConformityWithAgentNote } from "./moderation/AgentNote"
 import { awaitsModerationDecision } from "./moderation/moderation.types"
 import { OffresTabsMenu } from "./OffresTabsMenu"
+import { refreshOffersTable } from "./refresh-offers-table"
 
 export const displayJobStatus = (job: Pick<LocalJob, "job_status" | "job_expiration_date" | "job_closure">, recruiter: Pick<IRecruiterJson, "status">) => {
   const status = job.job_status
@@ -109,6 +111,17 @@ export const getDiffusionEnd = (job: Pick<LocalJob, "job_expiration_date" | "job
   if (closure || isOfferExpired(expiration, now)) return { kind: "expired", date: expiration }
   return { kind: "planned", date: expiration }
 }
+
+/** État d'une offre qui ne se prolonge plus, tel que l'affiche son badge (cf. displayJobStatus) ; null si elle se prolonge. */
+export const getClosedOfferState = (job: Pick<LocalJob, "job_status" | "job_expiration_date" | "job_closure">): "pourvue" | "clôturée" | "expirée" | null => {
+  if (job.job_status === JOB_STATUS.POURVUE) return "pourvue"
+  if (job.job_status === JOB_STATUS.ANNULEE) return getDiffusionEnd(job).kind === "manual" ? "clôturée" : "expirée"
+  return null
+}
+
+export const ProlongationUnavailableAlert = ({ title, state }: { title: string; state: NonNullable<ReturnType<typeof getClosedOfferState>> }) => (
+  <Alert severity="warning" small description={`Votre offre ${title} est déjà ${state}. La prolongation de sa publication n’est plus possible.`} className={fr.cx("fr-mb-4v")} />
+)
 
 export const DiffusionEndCell = ({ job }: { job: Pick<LocalJob, "job_expiration_date" | "job_closure"> }) => {
   const { date, kind } = getDiffusionEnd(job)
@@ -205,7 +218,11 @@ export const OffresTabs = ({
   const isClotureFromLink = searchParams.get("action") === "cloturer"
   const confirmationSuppression = useDisclosure(Boolean(isClotureFromLink && currentOffre))
   const preselectedMotif = getLinkPreselectedMotif(searchParams, currentOfferId)
-  const offreProlongationModalControls = useDisclosure(Boolean(searchParams.get("action") === "prolonger" && currentOffre))
+  // Un lien de prolongation d'email peut viser une offre close entre-temps : le menu du tableau ne la propose plus
+  // (cf. OffresTabsMenu), le lien affiche une alerte au lieu de la modale.
+  const linkProlongationOffre = searchParams.get("action") === "prolonger" ? jobs.find((job) => job._id === jobId) : undefined
+  const closedLinkProlongationState = linkProlongationOffre ? getClosedOfferState(linkProlongationOffre) : null
+  const offreProlongationModalControls = useDisclosure(Boolean(linkProlongationOffre && !closedLinkProlongationState))
   const toast = useToast()
   const client = useQueryClient()
   const { user } = useAuth()
@@ -266,11 +283,11 @@ export const OffresTabs = ({
           title: `Offre mise à jour avec succès. Nouvelle date d’expiration : ${dayjs(job.job_expiration_date).format("DD/MM/YYYY")}`,
         })
       })
-      .finally(async () => {
-        client.invalidateQueries({
-          queryKey: ["offre-liste"],
-        })
+      .catch(() => {
+        offreProlongationModalControls.onClose()
+        toast({ title: "La prolongation de l'offre n'a pas pu être enregistrée.", variant: "error" })
       })
+      .finally(() => refreshOffersTable(client))
   }
 
   const commonColumns = [
@@ -407,6 +424,7 @@ export const OffresTabs = ({
     <>
       <OffreProlongationModal modalControls={offreProlongationModalControls} onOffreProlongationSubmit={onOffreProlongationSubmit} />
       {currentOffre && <ConfirmationSuppressionOffre {...confirmationSuppression} offre={currentOffre} initialMotif={preselectedMotif} />}
+      {linkProlongationOffre && closedLinkProlongationState && <ProlongationUnavailableAlert title={getJobTitle(linkProlongationOffre)} state={closedLinkProlongationState} />}
       <Table caption={caption} columns={columns} data={jobsWithGeoCoords} />
     </>
   )

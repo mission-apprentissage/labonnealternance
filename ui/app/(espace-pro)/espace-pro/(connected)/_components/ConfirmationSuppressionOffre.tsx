@@ -8,6 +8,7 @@ import { useToast } from "@/app/hooks/useToast"
 import { ModalReadOnly } from "@/components/ModalReadOnly"
 import { cancelOffreFromAdmin } from "@/utils/api"
 import { MATOMO_EVENTS, pushMatomoEvent } from "@/utils/matomo-utils"
+import { refreshOffersTable } from "./refresh-offers-table"
 
 export interface ConfirmationSuppressionOffreProps {
   isOpen: boolean
@@ -30,7 +31,7 @@ export default function ConfirmationSuppressionOffre(props: ConfirmationSuppress
       description: "Votre offre a bien été mise à jour.",
     })
     await Promise.all([
-      client.invalidateQueries({ queryKey: ["offre-liste"] }),
+      refreshOffersTable(client),
       // La page des candidatures lit le statut de l'offre pour masquer ses boutons une fois l'offre clôturée.
       client.invalidateQueries({ queryKey: ["job-applications", offreId] }),
     ])

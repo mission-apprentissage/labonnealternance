@@ -565,6 +565,53 @@ describe("formulaire.controller", () => {
       })
       expect.soft(response.statusCode).toBe(404)
     })
+    it.each([JOB_STATUS_ENGLISH.ANNULEE, JOB_STATUS_ENGLISH.POURVUE, JOB_STATUS_ENGLISH.EN_MODERATION])(
+      "refuse de prolonger une offre au statut %s, sans rien écrire",
+      async (offer_status) => {
+        // given
+        const { cookies: entrepriseCookies, formulaire } = await entrepriseSdkInstance.createAndGetConnectedUser()
+        const createOfferResponse = await entrepriseSdkInstance.createOffer({
+          establishment_id: formulaire!.establishment_id,
+          cookies: entrepriseCookies,
+          job: buildCreateJobDataFromReferentiel(referentielRome),
+        })
+        const jobId = new ObjectId((createOfferResponse.json() as OfferCreationResponse)._id.toString())
+        await getDbCollection("jobs_partners").updateOne({ _id: jobId }, { $set: { offer_status } })
+        const before = await getDbCollection("jobs_partners").findOne({ _id: jobId })
+
+        // when
+        const response = await entrepriseSdkInstance.extendOffer({ jobId: jobId.toString(), cookies: entrepriseCookies })
+
+        // then
+        expect.soft(response.statusCode).toBe(400)
+        const after = await getDbCollection("jobs_partners").findOne({ _id: jobId })
+        const prolongationFields = (job: typeof before) => ({
+          offer_status: job?.offer_status,
+          offer_expiration: job?.offer_expiration,
+          job_prolongation_count: job?.job_prolongation_count,
+          offer_prolongation_history: job?.offer_prolongation_history,
+        })
+        expect.soft(prolongationFields(after)).toEqual(prolongationFields(before))
+      }
+    )
+    it("prolonge une offre en attente de validation", async () => {
+      // given
+      const { cookies: entrepriseCookies, formulaire } = await entrepriseSdkInstance.createAndGetConnectedUser()
+      const createOfferResponse = await entrepriseSdkInstance.createOffer({
+        establishment_id: formulaire!.establishment_id,
+        cookies: entrepriseCookies,
+        job: buildCreateJobDataFromReferentiel(referentielRome),
+      })
+      const jobId = new ObjectId((createOfferResponse.json() as OfferCreationResponse)._id.toString())
+      await getDbCollection("jobs_partners").updateOne({ _id: jobId }, { $set: { offer_status: JOB_STATUS_ENGLISH.EN_ATTENTE } })
+
+      // when
+      const response = await entrepriseSdkInstance.extendOffer({ jobId: jobId.toString(), cookies: entrepriseCookies })
+
+      // then
+      expect.soft(response.statusCode).toBe(200)
+      expect.soft((await getDbCollection("jobs_partners").findOne({ _id: jobId }))?.job_prolongation_count).toBe(1)
+    })
     it("historise la prolongation sans effacer l'historique des emails d'expiration (#5861)", async () => {
       // given
       const { cookies: entrepriseCookies, formulaire } = await entrepriseSdkInstance.createAndGetConnectedUser()

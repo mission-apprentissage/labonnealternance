@@ -989,6 +989,8 @@ export const closeOffreWithMotif = async ({
   return { alreadyClosed: found.offer_status !== JOB_STATUS_ENGLISH.ACTIVE && found.offer_status !== JOB_STATUS_ENGLISH.EN_MODERATION }
 }
 
+const PROLONGABLE_OFFER_STATUSES = [JOB_STATUS_ENGLISH.ACTIVE, JOB_STATUS_ENGLISH.EN_ATTENTE]
+
 export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job_start_date" | "job_start_type" | "job_start_date_flexible">): Promise<Date> => {
   const now = new Date()
   const { job_start_date_flexible, job_start_type } = jobFields
@@ -1007,9 +1009,9 @@ export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job
   }
 
   const found = await getDbCollection("jobs_partners").findOneAndUpdate(
-    {
-      _id: id,
-    },
+    // Mêmes statuts que l'action « Prolonger » du tableau des offres : une offre close ou en modération ne se prolonge pas,
+    // la nouvelle date d'expiration ne la republierait pas.
+    { _id: id, offer_status: { $in: PROLONGABLE_OFFER_STATUSES } },
     [
       {
         $set: {
@@ -1030,6 +1032,8 @@ export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job
     }
   )
   if (!found) {
+    const exists = await getDbCollection("jobs_partners").countDocuments({ _id: id }, { limit: 1 })
+    if (exists) throw badRequest("L'offre n'est plus publiée : sa publication ne peut plus être prolongée")
     throw notFound(`could not find lba offer with id=${id}`)
   }
   const { offer_expiration } = found
