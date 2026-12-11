@@ -17,9 +17,9 @@ import { logger } from "@/common/logger"
 import { getDepartmentInfos } from "@/common/territoires"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import { notifyToSlack } from "@/common/utils/slack-utils"
-import { removeLineBreaks, sanitizeTextField } from "@/common/utils/string-utils"
+import { removeLineBreaks, sanitizeTextField, sanitizeToPlainText } from "@/common/utils/string-utils"
 import config from "@/config"
-import type { FTOffre } from "@/jobs/partenaire-export/ft-export.types"
+import { FT_LIBELLE_METIER_OGR_MAX_LENGTH, type FTOffre } from "@/jobs/partenaire-export/ft-export.types"
 import { buildLbaUrl } from "@/services/jobs/job-opportunity/job-opportunity.service"
 
 const pipelineAsync = promisify(pipeline)
@@ -60,6 +60,23 @@ const withSalaireMention = (body: string, maxLength: number): string => {
   return `${body.slice(0, availableForBody)}${suffix}`.trim()
 }
 
+const FT_DESCRIPTION_MAX_LENGTH = 4000
+
+// Description fait partie de la clé de dédoublonnage FT (AOM_DOUBLON_INTRA_FIC_REF_02), qui ignore intitulé et ROME :
+// préfixer la Description par l'intitulé permet de distinguer des offres d'un même établissement qui partagent une description (#6139).
+// L'intitulé est borné au maximum accepté par FT pour un libellé d'appellation (FT_LIBELLE_METIER_OGR_MAX_LENGTH).
+// Au-delà de la longueur max du champ, seule la partie "description" est tronquée (la mention salaire est conservée).
+const buildFtDescription = (offre: Pick<DBJob, "offer_title" | "offer_rome_appellation" | "offer_description">): string => {
+  // sanitizeToPlainText : sanitizeTextField laisserait des entités HTML dans l'intitulé (« R&amp;D »)
+  const preferredTitle = sanitizeToPlainText(offre.offer_title)
+  const fallbackTitle = sanitizeToPlainText(offre.offer_rome_appellation)
+  const title = removeLineBreaks(preferredTitle || fallbackTitle)
+    .slice(0, FT_LIBELLE_METIER_OGR_MAX_LENGTH)
+    .trim()
+  const description = removeLineBreaks(sanitizeTextField(`Offre collectée par La bonne alternance : ${offre.offer_description ?? ""}`))
+  return withSalaireMention(title ? `${title} - ${description}` : description, FT_DESCRIPTION_MAX_LENGTH)
+}
+
 export const offerToFTOffer = (offre: DBJob, override?: Partial<FTOffre>, options?: { capPublicationDateToJ30?: boolean }) => {
   const { referentielRome, workplace_address_zipcode, cfa } = offre
   const addressPart = jobToFTOfferAddress(offre)
@@ -92,7 +109,7 @@ export const offerToFTOffer = (offre: DBJob, override?: Partial<FTOffre>, option
     Code_rome: romeCode,
     Code_OGR: parseInt(appellation.code_ogr, 10),
     Libelle_metier_OGR: appellation.libelle,
-    Description: withSalaireMention(removeLineBreaks(sanitizeTextField(`Offre collectée par La bonne alternance : ${offre.offer_description}`)), 4000),
+    Description: buildFtDescription(offre),
     Off_experience_duree_min: null,
     Off_experience_duree_max: null,
     Exp_cle: "D",
