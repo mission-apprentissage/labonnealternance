@@ -1,0 +1,53 @@
+---
+# Stack `lba_sandbox` (cf. docker-compose.sandbox.yml), lancée en fin de deploy.yml : la prod est déjà sortie de
+# maintenance, un échec ici fait échouer le job sans toucher au service de la prod.
+# Depuis /opt/sandbox : docker-compose.sh n'y voit que le fichier de la sandbox (cf. sandbox_prepare.yml).
+- name: Services sandbox existants
+  shell:
+    chdir: /opt/sandbox
+    cmd: "sudo docker service ls --filter label=com.docker.stack.namespace=lba_sandbox --format '{% raw %}{{.Name}}{% endraw %}'"
+  register: sandbox_services
+
+- name: Récupération du status des migrations de la sandbox
+  shell:
+    chdir: /opt/sandbox
+    cmd: "sudo /opt/app/scripts/migrations-status.sh sandbox_server"
+  register: sandbox_migration_status
+
+- name: Shutdown processor sandbox
+  shell:
+    chdir: /opt/sandbox
+    cmd: "sudo docker service scale lba_sandbox_sandbox_jobs_processor=0"
+  when:
+    - '"lba_sandbox_sandbox_jobs_processor" in sandbox_services.stdout_lines'
+    - '"migrations-status=synced" not in sandbox_migration_status.stdout_lines'
+
+- name: Shutdown server sandbox
+  shell:
+    chdir: /opt/sandbox
+    cmd: "sudo docker service scale lba_sandbox_sandbox_server=0"
+  when:
+    - '"lba_sandbox_sandbox_server" in sandbox_services.stdout_lines'
+    - '"migrations-status=require-shutdown" in sandbox_migration_status.stdout_lines'
+
+- name: Lancement des migrations de la sandbox
+  shell:
+    chdir: /opt/sandbox
+    cmd: "sudo /opt/app/scripts/migrations-up.sh sandbox_server"
+  when: '"migrations-status=synced" not in sandbox_migration_status.stdout_lines'
+  async: 1800
+  poll: 10
+
+# Sans index de recherche en sandbox (cf. createSearchIndexes).
+- name: Create MongoDB Indexes sandbox
+  shell:
+    chdir: /opt/sandbox
+    cmd: "sudo /opt/app/scripts/sync-index.sh sandbox_server"
+
+# Comme update-stack.sh pour la prod : --detach=false, et les replicas du compose rétablis après les scale à 0.
+- name: Lancement de la stack sandbox
+  shell:
+    chdir: /opt/sandbox
+    cmd: "sudo docker stack deploy --detach=false -c /opt/sandbox/docker-compose.sandbox.yml lba_sandbox"
+  async: 1800
+  poll: 10

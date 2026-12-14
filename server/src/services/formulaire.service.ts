@@ -528,6 +528,7 @@ export const getFormulaireWithRomeDetail = async ({ establishment_id }: { establ
   const { userId, siret } = establishmentIdToUserIdAndSiret(establishment_id)
   const recruiter = await getRecruiterFromJobsPartnerFilter({ userId, siret, addApplicationCounts: false })
   recruiter?.jobs.forEach((job) => {
+    if (!job.rome_detail) return
     // @ts-expect-error
     delete job.rome_detail.couple_appellation_rome
     // @ts-expect-error

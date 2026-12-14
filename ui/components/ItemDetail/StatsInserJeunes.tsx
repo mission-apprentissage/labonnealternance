@@ -56,7 +56,7 @@ const StatsInserJeunes = ({ stats }: Props) => {
         </Box>
         <Typography sx={{ mt: fr.spacing("6v"), color: "grey.425" }}>
           *Données issues du{" "}
-          <DsfrLink href="https://documentation-api-exposition-inser-jeunes-sup.phm.education.gouv.fr/">
+          <DsfrLink href="https://www.education.gouv.fr/depp/inserjeunes-l-insertion-des-jeunes-apres-une-formation-en-voie-professionnelle-307956">
             dispositif InserJeunes promotion {stats.millesime.replace("_", "/")}
           </DsfrLink>
         </Typography>

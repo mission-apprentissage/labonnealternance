@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server"
+import { JOB_STATUS } from "shared"
+import { RECRUITER_STATUS } from "shared/constants/index"
 import { describe, expect, it, vi } from "vitest"
-import { CandidaturesCell } from "./OffresTabs"
+import { CandidaturesCell, DiffusionEndCell, displayJobStatus, getDiffusionEnd } from "./OffresTabs"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock("@/context/UserContext", () => ({ useAuth: () => ({ user: { type: "ENTREPRISE" } }) }))
@@ -34,5 +36,89 @@ describe("CandidaturesCell", () => {
 
     expect(html).not.toContain("en attente")
     expect(html).toContain("plus disponible")
+  })
+})
+
+describe("getDiffusionEnd", () => {
+  const now = new Date("2026-12-04T10:00:00.000Z")
+  const future = "2027-01-15T00:00:00.000Z"
+  const past = "2026-11-20T00:00:00.000Z"
+
+  it("retient l'expiration prévue d'une offre active", () => {
+    expect(getDiffusionEnd({ job_expiration_date: future, job_closure: null }, now)).toEqual({ kind: "planned", date: new Date(future) })
+  })
+
+  it.each([
+    ["annulée", "cancelled"],
+    ["pourvue", "filled"],
+  ] as const)("retient la date de clôture d'une offre %s avant son expiration", (_label, reason) => {
+    const closure = { reason, date: "2026-11-25T09:30:00.000Z" }
+
+    expect(getDiffusionEnd({ job_expiration_date: future, job_closure: closure }, now)).toEqual({ kind: "manual", date: new Date(closure.date) })
+  })
+
+  it("retient la date d'expiration d'une offre expirée, même passée ensuite au statut annulée", () => {
+    const closure = { reason: "cancelled" as const, date: "2026-11-22T02:00:00.000Z" }
+
+    expect(getDiffusionEnd({ job_expiration_date: past, job_closure: closure }, now)).toEqual({ kind: "expired", date: new Date(past) })
+  })
+
+  it("traite en expiration l'annulation par le cron, dès les heures qui suivent la date d'expiration", () => {
+    const expiration = "2026-12-04T08:00:00.000Z"
+    const closure = { reason: "cancelled" as const, date: "2026-12-04T08:30:00.000Z" }
+
+    expect(getDiffusionEnd({ job_expiration_date: expiration, job_closure: closure }, now)).toEqual({ kind: "expired", date: new Date(expiration) })
+  })
+
+  it("garde l'expiration prévue pendant le délai de grâce d'une offre pas encore annulée", () => {
+    const expiration = "2026-12-04T08:00:00.000Z"
+
+    expect(getDiffusionEnd({ job_expiration_date: expiration, job_closure: null }, now).kind).toBe("planned")
+  })
+})
+
+describe("DiffusionEndCell", () => {
+  it("affiche la date de clôture manuelle et sa mention", () => {
+    const html = renderToStaticMarkup(
+      <DiffusionEndCell job={{ job_expiration_date: "2999-01-15T00:00:00.000Z", job_closure: { reason: "cancelled", date: "2026-11-25T09:30:00.000Z" } }} />
+    )
+
+    expect(html).toContain("25/11/2026")
+    expect(html).toContain("Clôture manuelle")
+    expect(html).not.toContain("2999")
+  })
+})
+
+describe("displayJobStatus", () => {
+  const recruiter = { status: RECRUITER_STATUS.ACTIF }
+  const closure = { reason: "cancelled" as const, date: "2026-11-25T09:30:00.000Z" }
+  const render = (job: Parameters<typeof displayJobStatus>[0]) => renderToStaticMarkup(displayJobStatus(job, recruiter))
+
+  it("affiche « Clôturée » pour une offre annulée avant son expiration", () => {
+    const html = render({ job_status: JOB_STATUS.ANNULEE, job_expiration_date: "2999-01-15T00:00:00.000Z", job_closure: closure })
+
+    expect(html).toContain("Clôturée")
+    expect(html).not.toContain("Expirée")
+  })
+
+  it("garde « Expirée » pour une offre annulée après son expiration", () => {
+    const html = render({ job_status: JOB_STATUS.ANNULEE, job_expiration_date: "2026-11-20T00:00:00.000Z", job_closure: closure })
+
+    expect(html).toContain("Expirée")
+  })
+
+  it("garde « Expirée » dans les heures qui suivent l'expiration, quand le cron vient d'annuler l'offre", () => {
+    const expiration = new Date(Date.now() - 2 * 3600 * 1000)
+    const cronClosure = { reason: "cancelled" as const, date: new Date(expiration.getTime() + 30 * 60 * 1000).toISOString() }
+    const html = render({ job_status: JOB_STATUS.ANNULEE, job_expiration_date: expiration.toISOString(), job_closure: cronClosure })
+
+    expect(html).toContain("Expirée")
+    expect(html).not.toContain("Clôturée")
+  })
+
+  it("garde le statut pourvue d'une offre pourvue avant son expiration", () => {
+    const html = render({ job_status: JOB_STATUS.POURVUE, job_expiration_date: "2999-01-15T00:00:00.000Z", job_closure: { ...closure, reason: "filled" } })
+
+    expect(html).toContain(JOB_STATUS.POURVUE)
   })
 })

@@ -1,0 +1,17 @@
+# Fragment de la stack `lba` (posé dans /opt/app quand la sandbox est active, cf. ansible/tasks/sandbox_prepare.yml) :
+# la fusion des fichiers additionne les `networks`. Le reverse proxy sert le vhost sandbox
+# (cf. reverse_proxy/extra-conf.d/sandbox.conf.template) ; le clamav de prod sert l'antivirus des candidatures (#6070).
+# Ajouter ou retirer ce fichier change la spec des deux services : Swarm les redémarre.
+services:
+  clamav:
+    networks:
+      - lba_sandbox_network
+
+  reverse_proxy:
+    networks:
+      - lba_sandbox_network
+
+networks:
+  lba_sandbox_network:
+    name: lba_sandbox_network
+    external: true

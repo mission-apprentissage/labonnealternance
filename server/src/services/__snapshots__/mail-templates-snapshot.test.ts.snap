@@ -466,6 +466,17 @@ exports[`rendu des templates d'e-mails (#5796) > mail-offre-seuil-candidatures.m
 
 exports[`rendu des templates d'e-mails (#5796) > mail-rdva-optout-unsubscription-question.mjml.ejs 2`] = `[]`;
 
+exports[`rendu des templates d'e-mails (#5796) > mail-relance-candidatures-recruteur.mjml.ejs 2`] = `
+[
+  "mj-body : Attribute name is illegal",
+  "mj-column : mj-column cannot be used inside mj-body, only inside: mj-attributes, mj-group, mj-section",
+  "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
+  "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
+  "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
+  "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
+]
+`;
+
 exports[`rendu des templates d'e-mails (#5796) > mail-relance-opco.mjml.ejs 2`] = `
 [
   "mj-column : mj-column cannot be used inside mj-body, only inside: mj-attributes, mj-group, mj-section",
