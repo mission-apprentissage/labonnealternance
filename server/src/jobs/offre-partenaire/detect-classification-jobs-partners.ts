@@ -1,4 +1,5 @@
 import type { AnyBulkWriteOperation, Filter } from "mongodb"
+import CFA_ENTREPRISE_WHITELIST from "shared/constants/cfa-entreprise"
 import GEIQ_WHITELIST from "shared/constants/geiq"
 import type { IComputedJobsPartners } from "shared/models/jobs-partners-computed.model"
 import { COMPUTED_ERROR_SOURCE, JOB_PARTNER_BUSINESS_ERROR, PARTNER_WHITELIST } from "shared/models/jobs-partners-computed.model"
@@ -94,7 +95,7 @@ const applyCachedClassifications = async (candidateFilter: Filter<IComputedJobsP
 }
 
 export const detectClassificationJobsPartners = async ({ addedMatchFilter }: FillComputedJobsPartnersContext) => {
-  const filters: Filter<IComputedJobsPartners>[] = [{ partner_label: { $nin: PARTNER_WHITELIST } }, { workplace_siret: { $nin: GEIQ_WHITELIST } }]
+  const filters: Filter<IComputedJobsPartners>[] = [{ partner_label: { $nin: PARTNER_WHITELIST } }, { workplace_siret: { $nin: [...GEIQ_WHITELIST, ...CFA_ENTREPRISE_WHITELIST] } }]
   if (addedMatchFilter) {
     filters.push(addedMatchFilter)
   }

@@ -1,4 +1,5 @@
-export const listeCfaEntreprise = [
+// CFA d'entreprise : leurs offres sont des emplois réels, les blocages « CFA » du traitement des offres partenaires ne s'y appliquent pas.
+const CFA_ENTREPRISE_WHITELIST: string[] = [
   "40863294100030",
   "44301104400049",
   "45200962400035",
@@ -18,3 +19,5 @@ export const listeCfaEntreprise = [
   "32368273200033",
   "51825892600048",
 ]
+
+export default CFA_ENTREPRISE_WHITELIST

@@ -1,6 +1,7 @@
 import { givenSomeComputedJobPartners } from "@tests/fixture/givenSomeComputedJobPartners"
 import { useMongo } from "@tests/utils/mongo.test.utils"
 import nock from "nock"
+import CFA_ENTREPRISE_WHITELIST from "shared/constants/cfa-entreprise"
 import GEIQ_WHITELIST from "shared/constants/geiq"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import { JOB_PARTNER_BUSINESS_ERROR } from "shared/models/jobs-partners-computed.model"
@@ -110,6 +111,24 @@ describe("blockJobsPartnersFromCfaListTask", () => {
     await givenSomeComputedJobPartners([
       {
         workplace_siret: GEIQ_WHITELIST[0],
+        workplace_name: "ISCOD",
+        business_error: null,
+      },
+    ])
+    // when
+    await blockJobsPartnersFromCfaList({})
+    // then
+    const jobs = await getDbCollection("computed_jobs_partners").find({}).toArray()
+    expect.soft(jobs.length).toBe(1)
+    const [job] = jobs
+    expect.soft(job.business_error).toEqual(null)
+  })
+
+  it("should NOT block an offer from the CFA entreprise whitelist even when workplace_name is in the CFA blacklist", async () => {
+    const cfaEntrepriseSiretOutsideGeiq = CFA_ENTREPRISE_WHITELIST.find((siret) => !GEIQ_WHITELIST.includes(siret))
+    await givenSomeComputedJobPartners([
+      {
+        workplace_siret: cfaEntrepriseSiretOutsideGeiq,
         workplace_name: "ISCOD",
         business_error: null,
       },

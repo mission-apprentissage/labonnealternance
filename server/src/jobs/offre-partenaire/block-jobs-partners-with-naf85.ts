@@ -1,3 +1,4 @@
+import CFA_ENTREPRISE_WHITELIST from "shared/constants/cfa-entreprise"
 import { COMPUTED_ERROR_SOURCE, JOB_PARTNER_BUSINESS_ERROR } from "shared/models/jobs-partners-computed.model"
 import { TRAINING_ORGANIZATION_NAF_REGEX } from "shared/utils/naf-utils"
 import { logger } from "@/common/logger"
@@ -11,6 +12,7 @@ export const blockJobsPartnersWithNaf85 = async ({ addedMatchFilter }: FillCompu
 
   const filter = {
     workplace_naf_code: { $regex: TRAINING_ORGANIZATION_NAF_REGEX },
+    workplace_siret: { $nin: CFA_ENTREPRISE_WHITELIST },
     business_error: null,
     jobs_in_success: { $nin: [job] },
     ...(addedMatchFilter ?? {}),
