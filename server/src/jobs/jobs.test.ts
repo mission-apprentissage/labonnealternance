@@ -29,6 +29,7 @@ const SANDBOX_EXCLUDED_CRONS = [
   "Notification Google Indexing API des offres modifiées",
   "Envoi des mails de relance pour l'expiration des offres à J+7",
   "Envoi des mails de relance pour l'expiration des offres à J+1",
+  "Envoi des relances aux recruteurs pour leurs candidatures en attente",
   "Envoi du rappel de validation des utilisateurs en attente aux OPCOs",
   "Nurturing des entreprises dormantes (anniversaire du dépôt d'offre)",
   "Anonymisation des reasons de plus de (1) an",
