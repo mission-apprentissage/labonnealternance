@@ -16,7 +16,7 @@ import { updateSeoSecteurs } from "@/services/seo.service"
  *
  * Upsert par slug : les champs éditoriaux sont réécrits, les champs calculés sont laissés à updateSeoSecteurs().
  */
-type ISecteurData = Omit<
+export type ISecteurData = Omit<
   ISeoSecteur,
   | "_id"
   | "romes"
@@ -228,12 +228,12 @@ export const secteursData: ISecteurData[] = [
   },
 ]
 
-// Réécrit les champs éditoriaux sans toucher aux champs calculés ; réutilisée par les migrations de retouche du contenu.
-export async function upsertSecteursLot1() {
+// Réécrit les champs éditoriaux sans toucher aux champs calculés ; partagée par les migrations de contenu et de retouche.
+export async function upsertSecteurs(secteurs: ISecteurData[]) {
   const now = new Date()
   const collection = getDbCollection("seo_secteurs")
 
-  for (const secteur of secteursData) {
+  for (const secteur of secteurs) {
     const romes = [...new Set(secteur.metiers.flatMap((metier) => metier.romes))]
     await collection.updateOne(
       { slug: secteur.slug },
@@ -245,7 +245,11 @@ export async function upsertSecteursLot1() {
     )
   }
 
-  return secteursData.length
+  return secteurs.length
+}
+
+export async function upsertSecteursLot1() {
+  return upsertSecteurs(secteursData)
 }
 
 export const up = async () => {
