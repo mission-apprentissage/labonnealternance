@@ -636,7 +636,8 @@ export function SearchBar({
           slotProps={{
             paper: { sx: inlineSuggestions ? INLINE_PAPER_SX : POPPER_PAPER_SX },
             popper: POPPER_SLOT_PROPS,
-            listbox: { sx: inlineSuggestions ? INLINE_LISTBOX_SX : { maxHeight: metierListbox.maxHeight } },
+            // Libellé externe (FieldLabel) : MUI pointerait sinon vers `${id}-label`, absent du DOM (RGAA 7.1).
+            listbox: { "aria-labelledby": metierLabelId, sx: inlineSuggestions ? INLINE_LISTBOX_SX : { maxHeight: metierListbox.maxHeight } },
             clearIndicator: { tabIndex: 0 },
           }}
           renderInput={(params) => (
@@ -776,7 +777,8 @@ export function SearchBar({
           slotProps={{
             paper: { sx: inlineSuggestions ? INLINE_PAPER_SX : POPPER_PAPER_SX },
             popper: POPPER_SLOT_PROPS,
-            listbox: { sx: inlineSuggestions ? INLINE_LISTBOX_SX : { maxHeight: lieuListbox.maxHeight } },
+            // cf. listbox du champ métier.
+            listbox: { "aria-labelledby": lieuLabelId, sx: inlineSuggestions ? INLINE_LISTBOX_SX : { maxHeight: lieuListbox.maxHeight } },
             clearIndicator: { tabIndex: 0 },
           }}
           renderInput={(params) => (
