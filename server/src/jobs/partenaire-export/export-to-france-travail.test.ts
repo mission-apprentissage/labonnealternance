@@ -91,7 +91,7 @@ describe("offerToFTOffer", () => {
     expect(result?.Par_nom).toBe("LABONNEALTERNANCE_CONFIEE")
   })
 
-  it("should truncate Description to 450 chars for the confiée feed", () => {
+  it("should start Description with the offer title and the LBA prefix for the confiée feed", () => {
     const romeAppellation = "Assistant / Assistante de gestion en ressources humaines"
     const referentielRome: IReferentielRome = generateReferentielRome({
       appellations: [{ code_ogr: "11235", libelle: romeAppellation, libelle_court: romeAppellation }],
@@ -112,10 +112,66 @@ describe("offerToFTOffer", () => {
     })
 
     const ftOffer = offerToFTOffer({ ...job, referentielRome, entreprise, cfa }, { Par_cle: "LABONNEALTERNANCE_CONFIEE", Par_nom: "LABONNEALTERNANCE_CONFIEE" })
-    const truncated = ftOffer?.Description?.slice(0, 450)
+    const first450Chars = ftOffer?.Description?.slice(0, 450)
 
-    expect(truncated).toHaveLength(450)
-    expect(truncated).toBe(`Offre collectée par La bonne alternance : ${longDescription}`.slice(0, 450))
+    expect(first450Chars).toHaveLength(450)
+    expect(first450Chars).toBe(`${job.offer_title} - Offre collectée par La bonne alternance : ${longDescription}`.slice(0, 450))
+  })
+
+  describe("Description (#6139)", () => {
+    const romeAppellation = "Assistant / Assistante de gestion en ressources humaines"
+    const salaireMentionEnd = "https://labonnealternance.apprentissage.beta.gouv.fr/salaire-alternant"
+    const toFTOffer = (overrides: Partial<IJobsPartnersOfferPrivate>) => {
+      const referentielRome: IReferentielRome = generateReferentielRome({
+        appellations: [{ code_ogr: "11235", libelle: romeAppellation, libelle_court: romeAppellation }],
+      })
+      const job = generateJobsPartnersOfferPrivate({ offer_rome_appellation: romeAppellation, offer_rome_codes: ["M1501"], ...overrides })
+      return offerToFTOffer({ ...job, referentielRome, entreprise: generateEntrepriseFixture({}), cfa: generateCfaFixture() })
+    }
+
+    it("distingue deux offres de même description par leur intitulé", () => {
+      const offer_description = "Définition ROME partagée par les deux offres"
+      const first = toFTOffer({ offer_title: "Assistant RH", offer_description })
+      const second = toFTOffer({ offer_title: "Chargé de recrutement", offer_description })
+
+      expect(first?.Description).toMatch(/^Assistant RH - Offre collectée par La bonne alternance : Définition ROME/)
+      expect(second?.Description).toMatch(/^Chargé de recrutement - Offre collectée par La bonne alternance : Définition ROME/)
+      expect(first?.Description).not.toBe(second?.Description)
+    })
+
+    it("tronque la description, pas l'intitulé ni la mention salaire, au-delà de 4000 caractères", () => {
+      const offer_title = "t".repeat(150)
+      const description = toFTOffer({ offer_title, offer_description: "d".repeat(5000) })?.Description
+
+      expect(description).toHaveLength(4000)
+      expect(description?.startsWith(`${offer_title} - Offre collectée par La bonne alternance : d`)).toBe(true)
+      expect(
+        description?.endsWith(
+          `d Le salaire d'un apprenti est fixé par la réglementation en vigueur. Il dépend de plusieurs facteurs. Un simulateur à jour est disponible à l'adresse ${salaireMentionEnd}`
+        )
+      ).toBe(true)
+    })
+
+    it("borne un intitulé anormalement long à 293 caractères", () => {
+      const description = toFTOffer({ offer_title: "t".repeat(400), offer_description: "d".repeat(5000) })?.Description
+
+      expect(description).toHaveLength(4000)
+      expect(description?.startsWith(`${"t".repeat(293)} - Offre collectée`)).toBe(true)
+      expect(description?.endsWith(salaireMentionEnd)).toBe(true)
+    })
+
+    it("retire les sauts de ligne et le HTML de l'intitulé", () => {
+      expect(toFTOffer({ offer_title: "Assistant\n<b>RH</b>" })?.Description).toMatch(/^Assistant RH - Offre collectée/)
+    })
+
+    it("garde l'esperluette de l'intitulé sans entité HTML", () => {
+      expect(toFTOffer({ offer_title: "Technicien R&D" })?.Description).toMatch(/^Technicien R&D - Offre collectée/)
+    })
+
+    it("ne coupe pas une entité HTML quand l'intitulé est borné", () => {
+      const offer_title = `${"a".repeat(290)}&bc et la suite, au-delà de la borne`
+      expect(toFTOffer({ offer_title })?.Description?.startsWith(`${"a".repeat(290)}&bc - Offre collectée`)).toBe(true)
+    })
   })
 })
 
