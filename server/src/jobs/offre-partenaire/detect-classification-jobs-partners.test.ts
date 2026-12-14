@@ -1,6 +1,7 @@
 import { givenSomeComputedJobPartners } from "@tests/fixture/givenSomeComputedJobPartners"
 import { useMongo } from "@tests/utils/mongo.test.utils"
 import { ObjectId } from "bson"
+import CFA_ENTREPRISE_WHITELIST from "shared/constants/cfa-entreprise"
 import GEIQ_WHITELIST from "shared/constants/geiq"
 import { COMPUTED_ERROR_SOURCE, JOB_PARTNER_BUSINESS_ERROR } from "shared/models/jobs-partners-computed.model"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -162,6 +163,25 @@ describe("detect-classification-jobs-partners", () => {
         offer_title,
         workplace_name,
         workplace_siret: GEIQ_WHITELIST[0],
+      },
+    ])
+    // when
+    await detectClassificationJobsPartners()
+    // then
+    const jobs = await getDbCollection("computed_jobs_partners").find({}).toArray()
+    expect.soft(jobs.length).toEqual(1)
+    const [job] = jobs
+    expect.soft(job.jobs_in_success.includes(COMPUTED_ERROR_SOURCE.CLASSIFICATION)).toEqual(false)
+  })
+
+  it("should NOT classify an offer from a company in the CFA entreprise whitelist", async () => {
+    // given
+    await givenSomeComputedJobPartners([
+      {
+        partner_job_id,
+        offer_title,
+        workplace_name,
+        workplace_siret: CFA_ENTREPRISE_WHITELIST.find((siret) => !GEIQ_WHITELIST.includes(siret)),
       },
     ])
     // when

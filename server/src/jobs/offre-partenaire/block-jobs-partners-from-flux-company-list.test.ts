@@ -106,4 +106,19 @@ describe("block-jobs-partners-from-flux-company-list", () => {
     const [job] = jobs
     expect.soft(job.business_error).toEqual(null)
   })
+
+  it("should NOT block a Formaposte offer received through an aggregator", async () => {
+    await givenSomeComputedJobPartners([
+      {
+        partner_label: "Veritone",
+        workplace_name: "Formaposte Ile de France",
+        business_error: null,
+      },
+    ])
+    // when
+    await blockJobsPartnersFromFluxCompanyList({})
+    // then
+    const [job] = await getDbCollection("computed_jobs_partners").find({}).toArray()
+    expect.soft(job.business_error).toEqual(null)
+  })
 })

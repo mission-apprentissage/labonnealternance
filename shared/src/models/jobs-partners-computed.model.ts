@@ -43,7 +43,6 @@ export const TRUSTED_COMPANY_JOB_PARTNERS = [
   "Bpifrance",
   "Daher",
   "Engie",
-  "Formaposte",
   "Framatome",
   "GRDF",
   "Institut Pasteur",
