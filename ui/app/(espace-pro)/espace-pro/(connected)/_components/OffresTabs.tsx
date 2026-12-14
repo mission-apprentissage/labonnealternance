@@ -124,7 +124,11 @@ export const ProlongationUnavailableAlert = ({ title, state }: { title: string; 
   <Alert
     severity="warning"
     small
-    description={`Votre offre ${title} est déjà ${state}. La prolongation de sa publication n’est plus possible.`}
+    description={
+      <>
+        Votre offre <strong>{title}</strong> est déjà {state}. La prolongation de sa publication n’est plus possible.
+      </>
+    }
     className={fr.cx("fr-mt-4v", "fr-mb-4v")}
   />
 )
