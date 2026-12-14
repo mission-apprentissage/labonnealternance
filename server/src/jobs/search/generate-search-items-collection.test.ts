@@ -8,6 +8,7 @@ import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { getDbCollection } from "@/common/utils/mongodb-utils"
+import config from "@/config"
 
 import { fillSearchItemsCollection } from "./generate-search-items-collection"
 
@@ -75,5 +76,23 @@ describe("fillSearchItemsCollection — réconciliation nightly (streamée)", ()
     expect(await idsOf("search_jobs")).toEqual([offre._id.toString()])
     expect(await idsOf("search_jobs_with_training")).toEqual([deleguee._id.toString()])
     expect(await idsOf("search_trainings")).toEqual([formation._id.toString()])
+  })
+
+  it("n'écrit rien dans les corpus de recherche en sandbox", async () => {
+    const originalEnv = config.env
+    config.env = "sandbox"
+    try {
+      const active = generateJobsPartnersOfferPrivate({ offer_title: "Offre active" })
+      const orphan = generateSearchItemFixture({ title: "Orphelin" })
+      await getDbCollection("jobs_partners").insertOne(active)
+      await getDbCollection("search_jobs").insertOne(orphan)
+
+      await fillSearchItemsCollection()
+
+      const docs = await getDbCollection("search_jobs").find({}).toArray()
+      expect(docs.map((doc) => doc._id.toString())).toEqual([orphan._id.toString()])
+    } finally {
+      config.env = originalEnv
+    }
   })
 })

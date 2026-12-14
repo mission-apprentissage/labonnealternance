@@ -7,6 +7,7 @@ import { Formik } from "formik"
 import { useEffect, useRef, useState } from "react"
 import { validateSIRET } from "shared/validators/siret-validator"
 import * as Yup from "yup"
+import { highlightMatch } from "@/app/_components/highlight-match"
 import { createSubmitWithFocusOnError, useServerFieldErrors } from "@/app/_components/submit-with-focus-on-error"
 import AutocompleteAsync from "@/app/(espace-pro)/_components/AutocompleteAsync"
 import { SIRETValidation } from "@/common/validation/field-validations"
@@ -81,7 +82,7 @@ const SiretAutocompleteForm = ({ label = "Nom ou SIRET de votre établissement",
               requiredMention
               info="Pour le SIRET : 14 chiffres, sans espace"
               handleSearch={(search: string) => searchEntreprise(search)}
-              renderItem={({ raison_sociale, siret, adresse }, highlighted) => <EntrepriseCard {...{ raison_sociale, siret, adresse, highlighted }} />}
+              renderItem={({ raison_sociale, siret, adresse }, inputValue) => <EntrepriseCard {...{ raison_sociale, siret, adresse }} match={inputValue} />}
               itemToString={({ siret }) => siret}
               onInputFieldChange={(value, hasError) => {
                 if (hasError) {
@@ -122,7 +123,7 @@ const SiretAutocompleteForm = ({ label = "Nom ou SIRET de votre établissement",
             {selectedEntreprise && (
               <Box sx={{ marginTop: fr.spacing("8v") }}>
                 <Typography sx={{ fontSize: "16px", lineHeight: "24px" }}>Établissement sélectionné :</Typography>
-                <Box sx={{ border: "solid 1px #000091", marginTop: fr.spacing("2v") }}>
+                <Box sx={{ border: "solid 1px #000091", marginTop: fr.spacing("2v"), py: fr.spacing("2v"), px: fr.spacing("4v") }}>
                   <EntrepriseCard {...selectedEntreprise} />
                 </Box>
               </Box>
@@ -139,12 +140,13 @@ const SiretAutocompleteForm = ({ label = "Nom ou SIRET de votre établissement",
   )
 }
 
-const EntrepriseCard = ({ adresse, raison_sociale, siret, highlighted }: { highlighted?: boolean; raison_sociale: string; siret: string; adresse: string }) => {
+/** `match` : saisie à mettre en évidence dans la raison sociale et le SIRET (liste de résultats). */
+const EntrepriseCard = ({ adresse, raison_sociale, siret, match = "" }: { match?: string; raison_sociale: string; siret: string; adresse: string }) => {
   return (
-    <Box sx={{ backgroundColor: highlighted ? "#F6F6F6" : "white", py: fr.spacing("2v"), px: fr.spacing("4v") }}>
-      <Typography sx={{ fontWeight: 700, color: "#161616" }}>{raison_sociale}</Typography>
-      <Typography sx={{ color: "#161616" }}>{siret}</Typography>
-      <Typography sx={{ color: "#666666" }}>{adresse}</Typography>
-    </Box>
+    <>
+      <Typography sx={{ color: "inherit", fontWeight: match ? 400 : 700 }}>{highlightMatch(raison_sociale, match)}</Typography>
+      <Typography sx={{ color: "inherit" }}>{highlightMatch(siret, match)}</Typography>
+      <Typography sx={{ color: fr.colors.decisions.text.default.grey.default }}>{adresse}</Typography>
+    </>
   )
 }

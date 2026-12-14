@@ -41,6 +41,7 @@ import jobsPartnersFluxSignalModel from "./jobs-partners-flux-signal.model.js"
 import jobsPartnersModerationModel from "./jobs-partners-moderation.model.js"
 import jobsPartnersProcessingLockModel from "./jobs-partners-processing-lock.model.js"
 import mistralBatchJobsModel from "./mistral-batch-jobs.model.js"
+import newsletterModel from "./newsletter.model.js"
 import opcoModel from "./opco.model.js"
 import rawApecModel from "./raw-apec.model.js"
 import rawAtlasModel from "./raw-atlas.model.js"
@@ -86,10 +87,12 @@ import searchTokensModel from "./search-tokens.model.js"
 import searchTrainingsModel from "./search-trainings.model.js"
 import seoDiplomeModel from "./seo-diplome.model.js"
 import seoMetierModel from "./seo-metier.model.js"
+import seoSecteurModel from "./seo-secteur.model.js"
 import seoVilleModel from "./seo-ville.model.js"
 import sessionModel from "./session.model.js"
 import sitemapModel from "./sitemap.model.js"
 import trafficSourcesModel from "./traffic-sources.model.js"
+import unreferencedCfaActionsModel from "./unreferenced-cfa-actions.model.js"
 import unsubscribeOFModel from "./unsubscribe-of.model.js"
 import unsubscribedLbaCompanyModel from "./unsubscribed-recruteur-lba.model.js"
 import userModel from "./user.model.js"
@@ -137,6 +140,7 @@ const modelDescriptorMap = {
   [jobsPartnersFluxSignalModel.collectionName]: jobsPartnersFluxSignalModel,
   [jobsPartnersModerationModel.collectionName]: jobsPartnersModerationModel,
   [jobsPartnersProcessingLockModel.collectionName]: jobsPartnersProcessingLockModel,
+  [newsletterModel.collectionName]: newsletterModel,
   [opcoModel.collectionName]: opcoModel,
   [rawDecathlonModel.collectionName]: rawDecathlonModel,
   [rawEdfModel.collectionName]: rawEdfModel,
@@ -159,6 +163,7 @@ const modelDescriptorMap = {
   [roleManagement360Model.collectionName]: roleManagement360Model,
   [rgpdErasureModel.collectionName]: rgpdErasureModel,
   [sessionModel.collectionName]: sessionModel,
+  [unreferencedCfaActionsModel.collectionName]: unreferencedCfaActionsModel,
   [unsubscribedLbaCompanyModel.collectionName]: unsubscribedLbaCompanyModel,
   [unsubscribeOFModel.collectionName]: unsubscribeOFModel,
   [userModel.collectionName]: userModel,
@@ -190,6 +195,7 @@ const modelDescriptorMap = {
   [entreprisesManagedByCfaModel.collectionName]: entreprisesManagedByCfaModel,
   [seoDiplomeModel.collectionName]: seoDiplomeModel,
   [seoMetierModel.collectionName]: seoMetierModel,
+  [seoSecteurModel.collectionName]: seoSecteurModel,
   [rawHelloWorkBuddiModel.collectionName]: rawHelloWorkBuddiModel,
 } as const satisfies Record<string, IModelDescriptor>
 

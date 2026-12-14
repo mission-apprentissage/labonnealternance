@@ -685,6 +685,17 @@ describe("Périmètre d'un OPCO sur les fiches d'un utilisateur multi-compte", (
     expect((await get(`/user/${cible._id}/organization/${entrepriseAkto._id}/same-siret-accounts`, bearerToken)).statusCode).toBe(200)
   })
 
+  it("renvoie la fiche d'une entreprise dont une offre n'a pas de fiche ROME", async () => {
+    const { cible, entrepriseAtlas } = await setup()
+    await createJobPartner({ workplace_siret: entrepriseAtlas.siret, partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA, managed_by: cible._id, workplace_opco: OPCOS_LABEL.ATLAS })
+    const { bearerToken } = await createAndLogUser(httpClient, "admin-sans-rome", { type: "ADMIN" })
+
+    const response = await get(`/user/${cible._id}/organization/${entrepriseAtlas._id}`, bearerToken)
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().jobs).toHaveLength(1)
+  })
+
   it("laisse un admin retomber sur le rôle validé, comme avant", async () => {
     const { cible, entrepriseAtlas } = await setup()
     const { bearerToken } = await createAndLogUser(httpClient, "admin-perimetre", { type: "ADMIN" })

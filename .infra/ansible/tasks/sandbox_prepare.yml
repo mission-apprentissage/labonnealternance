@@ -1,0 +1,112 @@
+---
+# Instance sandbox (#6070) sur la VM de production, activée par sandbox_enabled dans l'inventaire. Préparation avant la
+# stack `lba` : fichiers, réseau et fragment qui y branche le reverse proxy et clamav. La stack `lba_sandbox` elle-même
+# est déployée après la release de la prod (cf. sandbox_deploy.yml).
+- name: Activation de la sandbox
+  ansible.builtin.set_fact:
+    sandbox_deploy: "{{ env_type == 'production' and (sandbox_enabled | default(false) | bool) }}"
+
+# sandbox_dns_name et sandbox_api_allowed_ips sont exigés plus tôt, par le rendu du vhost dans files_copy.yml.
+- name: Prérequis de la sandbox
+  ansible.builtin.assert:
+    that:
+      - (inventory_dir ~ '/../env.sandbox.yml') is file
+    fail_msg: "sandbox_enabled demande le vault .infra/env.sandbox.yml"
+    quiet: true
+  when: sandbox_deploy
+
+- name: Chargement des variables chiffrées de la sandbox
+  community.sops.load_vars:
+    file: "{{ inventory_dir }}/../env.sandbox.yml"
+    name: sandbox_vault
+    expressions: ignore
+  when: sandbox_deploy
+
+- ansible.builtin.include_tasks: ./sandbox_checks.yml
+  when: sandbox_deploy
+
+- name: Arborescence /opt/sandbox
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /opt/sandbox
+    - /opt/sandbox/data/server
+    - /opt/sandbox/data/smtp
+  when: sandbox_deploy
+
+# Même gabarit que la prod : une variable absente du vault sandbox prend la valeur de production (cf. sandbox_checks.yml
+# pour celles qui doivent différer). Les valeurs calculées ici l'emportent sur le vault.
+- name: Fichier d'environnement du serveur sandbox
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.template', inventory_dir ~ '/../.env_server', template_vars=sandbox_vault | combine(sandbox_computed)) }}"
+    dest: /opt/sandbox/.env_server
+  vars:
+    sandbox_computed:
+      env_type: sandbox
+      LBA_PUBLIC_URL: "https://{{ sandbox_dns_name }}"
+      LBA_SMTP_HOST: sandbox_smtp
+      LBA_SMTP_PORT: 1025
+      # Requis par la config mais inutilisés : pas d'authentification SMTP hors production et pentest (cf. mailer.service).
+      LBA_SMTP_AUTH_USER: sandbox
+      LBA_SMTP_AUTH_PASS: sandbox
+      LBA_DAYTIME_REFRESH_PARTNERS: ""
+  when: sandbox_deploy
+
+# Hors de /opt/app : docker-compose.sh lit les docker-compose.*.yml du répertoire courant, et update-stack.sh ceux de
+# /opt/app. Les migrations de la sandbox tournent donc depuis /opt/sandbox, sans les services de la prod.
+- name: Fichier docker compose de la stack sandbox
+  ansible.builtin.template:
+    src: "{{ inventory_dir }}/../docker-compose.sandbox.yml"
+    dest: /opt/sandbox/docker-compose.sandbox.yml
+  when: sandbox_deploy
+
+# Avant la stack `lba` : le fragment ci-dessous et docker-compose.sandbox.yml le déclarent externe.
+- name: Réseau overlay de la sandbox
+  shell:
+    cmd: |
+      network=lba_sandbox_network
+      if ! sudo docker network inspect "$network" >/dev/null 2>&1; then
+        sudo docker network create --driver overlay --attachable "$network"
+      fi
+      actual=$(sudo docker network inspect -f '{% raw %}{{.Driver}} {{.Attachable}}{% endraw %}' "$network")
+      if [ "$actual" != "overlay true" ]; then
+        echo "Réseau $network inattendu : driver et attachable = $actual, attendu overlay true" >&2
+        exit 1
+      fi
+  when: sandbox_deploy
+
+- name: Fragment de la stack lba pour la sandbox
+  ansible.builtin.template:
+    src: "{{ inventory_dir }}/../docker-compose.sandbox-network.yml"
+    dest: /opt/app/docker-compose.sandbox-network.yml
+  when: sandbox_deploy
+
+# Sandbox désactivée après avoir été active : le fichier compose de la stack sert de marqueur. Jamais activée, seul ce
+# stat tourne.
+- name: Présence d'une sandbox déployée
+  ansible.builtin.stat:
+    path: /opt/sandbox/docker-compose.sandbox.yml
+  register: sandbox_compose_file
+  when:
+    - env_type == 'production'
+    - not sandbox_deploy
+
+# Fragment retiré avant update-stack.sh : le reverse proxy et clamav quittent le réseau sandbox (redémarrage par Swarm,
+# cf. docker-compose.sandbox-network.yml). Données et .env de /opt/sandbox conservés. Le marqueur n'est retiré qu'après
+# la stack : sur un échec, le déploiement suivant retente. Test : .infra/tests/ansible/sandbox_removal.sh.
+- name: Retrait de la sandbox désactivée
+  shell:
+    cmd: |
+      set -eu
+      rm -f /opt/app/docker-compose.sandbox-network.yml
+      stacks=$(sudo docker stack ls --format '{% raw %}{{.Name}}{% endraw %}')
+      if echo "$stacks" | grep -qx lba_sandbox; then
+        sudo docker stack rm lba_sandbox
+      fi
+      rm -f /opt/sandbox/docker-compose.sandbox.yml
+  when:
+    - env_type == 'production'
+    - not sandbox_deploy
+    - sandbox_compose_file.stat.exists

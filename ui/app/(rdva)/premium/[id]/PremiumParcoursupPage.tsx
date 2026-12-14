@@ -89,7 +89,7 @@ export default function PremiumParcoursup() {
   return (
     <Container sx={{ my: fr.spacing("12v") }}>
       <Box sx={{ border: `1px solid ${fr.colors.decisions.text.actionHigh.blueFrance.default}`, px: fr.spacing("14v") }}>
-        <Typography variant="h3" sx={{ my: fr.spacing("6v") }}>
+        <Typography variant="h3" component="h1" sx={{ my: fr.spacing("6v") }}>
           Activation du service “RDV Apprentissage” sur Parcoursup
         </Typography>
         {hasRefused && !hasAccepted && (
@@ -116,13 +116,13 @@ export default function PremiumParcoursup() {
           <>
             <Typography>En activant le service RDV Apprentissage, je m'engage auprès de Parcoursup à :</Typography>
 
-            <Stack sx={{ mt: fr.spacing("4v") }} gap={fr.spacing("2v")}>
-              <Box sx={{ display: "flex", gap: fr.spacing("4v") }}>
+            <Stack component="ul" className={fr.cx("fr-raw-list")} sx={{ mt: fr.spacing("4v"), mb: 0, p: 0 }} gap={fr.spacing("2v")}>
+              <Box component="li" sx={{ display: "flex", gap: fr.spacing("4v") }}>
                 <SuccessCircle fillHexaColor="#00AC8C" />
                 <Typography fontWeight="700">Répondre par email ou téléphone à tous les candidats qui me contacteront</Typography>
               </Box>
 
-              <Box sx={{ display: "flex", gap: fr.spacing("4v") }}>
+              <Box component="li" sx={{ display: "flex", gap: fr.spacing("4v") }}>
                 <SuccessCircle fillHexaColor="#00AC8C" />
                 <Typography fontWeight="700">Dans un délai de 4 jours ouvrés après réception de la demande par e-mail</Typography>
               </Box>

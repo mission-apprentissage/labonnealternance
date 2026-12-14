@@ -3,9 +3,9 @@ import type { FastifyRequest } from "fastify"
 import * as _ from "lodash-es"
 import { ObjectId } from "mongodb"
 import { zRoutes } from "shared"
-import { referrers } from "shared/constants/referers"
 
 import dayjs from "shared/helpers/dayjs"
+import { getEmailLogos } from "@/common/utils/email-logos"
 import { getStaticFilePath } from "@/common/utils/get-static-file-path"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import { sanitizeTextField } from "@/common/utils/string-utils"
@@ -14,6 +14,7 @@ import type { Server } from "@/http/server"
 import * as eligibleTrainingsForAppointmentService from "@/services/eligible-trainings-for-appointment.service"
 import { sendMailCfaPremiumStart } from "@/services/etablissement.service"
 import mailer from "@/services/mailer.service"
+import { clearForcedActivationsAndRecompute, recomputeReferrers } from "@/services/referrers-diffusion.service"
 
 // Placé avant server.auth : un jeton n'ouvre qu'un établissement, un id inconnu répondrait sinon 403 au lieu de 404.
 const assertEtablissementExists = async (req: FastifyRequest) => {
@@ -117,10 +118,7 @@ export default (server: Server) => {
               isAffelnet: true,
               url: config.publicUrl,
               replyTo: `${config.publicEmail}?subject=Email%20CFA%20Premium%20invite%20-%20MAJ%20contact%20formation`,
-              images: {
-                logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-                logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
-              },
+              images: { ...getEmailLogos(), optoutCfa: `${config.publicUrl}/images/emails/optout_cfa.png?raw=true` },
               etablissement: {
                 email,
                 name: etablissement!.raison_sociale,
@@ -141,11 +139,7 @@ export default (server: Server) => {
         )
       )
 
-      const eligibleTrainingsForAppointmentsIdsToUpdate = eligibleTrainingsForAppointmentsAffelnetFound.map((doc) => doc._id)
-      await getDbCollection("eligible_trainings_for_appointments").updateMany(
-        { _id: { $in: eligibleTrainingsForAppointmentsIdsToUpdate } },
-        { $push: { referrers: referrers.AFFELNET.name } }
-      )
+      await recomputeReferrers({ _id: { $in: eligibleTrainingsForAppointmentsAffelnetFound.map((doc) => doc._id) } })
 
       return res.send(etablissement!)
     }
@@ -213,8 +207,7 @@ export default (server: Server) => {
               url: config.publicUrl,
               replyTo: `${config.publicEmail}?subject=Email%20CFA%20Premium%20invite%20-%20MAJ%20contact%20formation`,
               images: {
-                logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-                logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
+                ...getEmailLogos(),
                 logoParcoursup: `${config.publicUrl}/images/emails/logo_parcoursup.png`,
                 optoutCfa: `${config.publicUrl}/images/emails/optout_cfa.png?raw=true`,
               },
@@ -239,11 +232,7 @@ export default (server: Server) => {
         )
       )
 
-      const eligibleTrainingsForAppointmentsIdsToUpdate = eligibleTrainingsForAppointmentsParcoursupFound.map((doc) => doc._id)
-      await getDbCollection("eligible_trainings_for_appointments").updateMany(
-        { _id: { $in: eligibleTrainingsForAppointmentsIdsToUpdate } },
-        { $push: { referrers: referrers.PARCOURSUP.name } }
-      )
+      await recomputeReferrers({ _id: { $in: eligibleTrainingsForAppointmentsParcoursupFound.map((doc) => doc._id) } })
 
       return res.send(etablissement!)
     }
@@ -283,10 +272,7 @@ export default (server: Server) => {
         template: getStaticFilePath("./templates/mail-cfa-premium-refused.mjml.ejs"),
         data: {
           isAffelnet: true,
-          images: {
-            logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-            logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
-          },
+          images: getEmailLogos(),
           etablissement: {
             name: etablissement.raison_sociale,
             formateur_address: etablissement.formateur_address,
@@ -306,6 +292,8 @@ export default (server: Server) => {
         },
         { returnDocument: "after" }
       )
+
+      await clearForcedActivationsAndRecompute({ etablissement_formateur_siret: etablissement!.formateur_siret }, ["AFFELNET"])
 
       return res.send(etablissement!)
     }
@@ -345,10 +333,7 @@ export default (server: Server) => {
         template: getStaticFilePath("./templates/mail-cfa-premium-refused.mjml.ejs"),
         data: {
           isParcoursup: true,
-          images: {
-            logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-            logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
-          },
+          images: { ...getEmailLogos(), logoParcoursup: `${config.publicUrl}/images/emails/logo_parcoursup.png` },
           etablissement: {
             name: etablissement.raison_sociale,
             formateur_address: etablissement.formateur_address,
@@ -368,6 +353,8 @@ export default (server: Server) => {
         },
         { returnDocument: "after" }
       )
+
+      await clearForcedActivationsAndRecompute({ etablissement_formateur_siret: etablissement!.formateur_siret }, ["PARCOURSUP"])
 
       return res.send(etablissement!)
     }
@@ -392,10 +379,7 @@ export default (server: Server) => {
           subject: `Un CFA se pose une question concernant l'opt-out"`,
           template: getStaticFilePath("./templates/mail-rdva-optout-unsubscription-question.mjml.ejs"),
           data: {
-            images: {
-              logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-              logoFooter: `${config.publicUrl}/assets/logo-republique-francaise.webp?raw=true`,
-            },
+            images: getEmailLogos(),
             etablissement: {
               name: etablissement.raison_sociale,
               formateur_address: etablissement.formateur_address,
@@ -411,28 +395,6 @@ export default (server: Server) => {
         return res.send(etablissement)
       }
 
-      // If opt-out is already running but user unsubscribe, remove optout for all formations
-      if (etablissement.optout_activation_date && dayjs(etablissement.optout_activation_date).isBefore(dayjs())) {
-        await getDbCollection("eligible_trainings_for_appointments").updateMany(
-          {
-            etablissement_formateur_siret: etablissement.formateur_siret,
-          },
-          [
-            {
-              $set: {
-                referrers: {
-                  $filter: {
-                    input: "$referrers",
-                    as: "referrer",
-                    cond: { $in: ["$$referrer", [referrers.PARCOURSUP.name, referrers.AFFELNET.name]] },
-                  },
-                },
-              },
-            },
-          ]
-        )
-      }
-
       etablissement = await getDbCollection("etablissements").findOneAndUpdate(
         { _id: new ObjectId(req.params.id.toString()) },
         {
@@ -440,6 +402,8 @@ export default (server: Server) => {
         },
         { returnDocument: "after" }
       )
+
+      await clearForcedActivationsAndRecompute({ etablissement_formateur_siret: etablissement!.formateur_siret }, ["LBA", "JEUNE_1_SOLUTION", "ONISEP"])
 
       if (!etablissement!.gestionnaire_email) {
         throw badRequest("Gestionnaire email not found")
@@ -450,10 +414,7 @@ export default (server: Server) => {
         subject: "Le formulaire de contact ne sera pas activé pour votre CFA sur La bonne alternance",
         template: getStaticFilePath("./templates/mail-cfa-optout-unsubscription.mjml.ejs"),
         data: {
-          images: {
-            logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-            logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
-          },
+          images: getEmailLogos(),
           etablissement: {
             name: etablissement!.raison_sociale,
             formateur_address: etablissement!.formateur_address,

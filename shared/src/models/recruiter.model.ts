@@ -7,7 +7,7 @@ import { z } from "../helpers/zod-with-open-api.js"
 
 import { ZPointGeometry } from "./address.model.js"
 import { zObjectId } from "./common.js"
-import { ZJob } from "./job.model.js"
+import { ZJob, ZJobClosure } from "./job.model.js"
 import { ZReferentielRome } from "./rome.model.js"
 
 const allRecruiterStatus = Object.values(RECRUITER_STATUS)
@@ -68,9 +68,20 @@ export const ZRecruiterWithRomeDetailAndApplicationCount = ZRecruiter.omit({ job
   jobs: z.array(
     ZJob.extend({
       candidatures: z.number(),
+      candidatures_en_attente: z.number().describe("Candidatures sans intention exprimée par le recruteur"),
+      job_closure: ZJobClosure,
       rome_detail: ZReferentielRome.nullish(),
     })
   ),
 })
+
+/** Entreprise gérée par un CFA, avec ses candidatures pour la liste « Mes entreprises » (#5769). */
+export const ZCfaManagedRecruiter = ZRecruiter.extend({
+  applications_count: z.number().describe("Candidatures reçues sur toutes les offres de l'entreprise"),
+  pending_applications_count: z.number().describe("Candidatures sans réponse sur les offres ouvertes, comme dans le tableau des offres"),
+})
+
+export type ICfaManagedRecruiter = z.output<typeof ZCfaManagedRecruiter>
+export type ICfaManagedRecruiterJson = Jsonify<z.input<typeof ZCfaManagedRecruiter>>
 
 export type IRecruiterWithRomeDetailAndApplicationCount = z.output<typeof ZRecruiterWithRomeDetailAndApplicationCount>

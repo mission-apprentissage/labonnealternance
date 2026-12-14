@@ -26,7 +26,7 @@ Le système de preview actuel repose sur quatre couches principales :
 7. Les images Docker sont buildées localement sur cette VM.
 8. La base `preview_<pr_number>` est seedée si nécessaire.
 9. Les indexes et migrations MongoDB sont exécutés.
-10. Les services `server`, `ui` et `stream_processor` de la PR sont démarrés.
+10. Les services `server` et `ui` de la PR sont démarrés.
 11. L’URL de preview est publiée sur la PR.
 12. Le nettoyage se fait principalement la nuit via un cron qui supprime les previews fermées, les bases orphelines et lance des prunes Docker globaux.
 

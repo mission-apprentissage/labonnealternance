@@ -6,10 +6,9 @@ import Input from "@codegouvfr/react-dsfr/Input"
 import RadioButtons from "@codegouvfr/react-dsfr/RadioButtons"
 import { Box } from "@mui/material"
 import type { ReactNode } from "react"
-import { useMemo, useRef } from "react"
-
+import { useMemo } from "react"
+import { LIST_CHECKBOX_GROUP_SX, LIST_MESSAGE_SX } from "@/app/_components/list-option-styles"
 import { MATOMO_EVENTS, pushMatomoEvent, SEARCH_ENGINES } from "@/utils/matomo-utils"
-
 import type { ISearchPageParams } from "../_utils/search.params.utils"
 import { SearchChipOptionRow, SearchFilterChip } from "./SearchFilterChip"
 
@@ -85,15 +84,8 @@ const HIDDEN_DATE_PICKER_SX = {
 // calendrier natif, dont les clics et les touches (Entrée comprise) ne parviennent pas à la page.
 // const DATE_EDIT_KEY = /^(\d|Backspace|Delete|ArrowUp|ArrowDown)$/
 
-// Popper à checkboxes : neutralise les marges basses du fieldset DSFR (1rem sur le fieldset
-// ET sur son dernier élément) pour retomber sur le padding vertical du panneau (8px),
-// identique aux poppers mono-choix.
-const CHECKBOX_POPPER_SX = {
-  px: "16px",
-  pt: "8px",
-  "& .fr-fieldset": { mb: 0 },
-  "& .fr-fieldset__element:last-child": { mb: 0 },
-}
+// Le panneau de la chip porte déjà le padding vertical (cf. LIST_PAPER_SX).
+const CHECKBOX_POPPER_SX = LIST_CHECKBOX_GROUP_SX
 
 /** Les filtres remis à zéro par « Réinitialiser les filtres » (q, lieu, mode et tri conservés). */
 export function clearedFilters(params: ISearchPageParams): ISearchPageParams {
@@ -157,24 +149,13 @@ function MobileSection({ title, children }: { title?: string; children: ReactNod
 }
 
 export function SearchFilters({ params, facets, counts, nbHits, onNavigate, variant = "bar", onClose }: SearchFiltersProps) {
-  // search_filter_opened : dropdown ouvert puis refermé SANS application.
-  // `navigate` marque le dropdown ouvert comme « appliqué » ; la fermeture sans application émet l'événement.
-  const openDropdownRef = useRef<{ filterName: string; applied: boolean } | null>(null)
+  // search_filter_opened : émis à l'ouverture du dropdown, qu'un filtre soit appliqué ensuite ou non
+  // (même règle que le bouton « Filtres » mobile, cf. SearchPageClient). Rien à la fermeture.
   const trackDropdown = (filterName: string) => (open: boolean) => {
-    if (open) {
-      openDropdownRef.current = { filterName, applied: false }
-      return
-    }
-    if (openDropdownRef.current?.filterName === filterName && !openDropdownRef.current.applied) {
-      pushMatomoEvent({ event: MATOMO_EVENTS.SEARCH_FILTER_OPENED, filter_name: filterName, search_engine: SEARCH_ENGINES.BETA })
-    }
-    openDropdownRef.current = null
+    if (open) pushMatomoEvent({ event: MATOMO_EVENTS.SEARCH_FILTER_OPENED, filter_name: filterName, search_engine: SEARCH_ENGINES.BETA })
   }
 
-  const navigate = (patch: Partial<ISearchPageParams>) => {
-    if (openDropdownRef.current) openDropdownRef.current.applied = true
-    onNavigate({ ...params, ...patch, page: 0 })
-  }
+  const navigate = (patch: Partial<ISearchPageParams>) => onNavigate({ ...params, ...patch, page: 0 })
 
   const contractOptions = useMemo(
     () => buildOptionValues(facets?.contract_type, params.contract_type).sort((a, b) => a.localeCompare(b, "fr")),
@@ -267,7 +248,7 @@ export function SearchFilters({ params, facets, counts, nbHits, onNavigate, vari
         nativeInputProps={{
           type: "date",
           defaultValue: params.start_date ?? "",
-          // Sans changement, pas de navigation : elle marquerait le panneau « appliqué » (search_filter_opened).
+          // Sans changement, pas de navigation (ni recherche relancée pour rien).
           onBlur: (e) => {
             const value = e.target.value || undefined
             if (value !== params.start_date) setStartDate(value)
@@ -442,9 +423,7 @@ export function SearchFilters({ params, facets, counts, nbHits, onNavigate, vari
                 onSelect={() => navigate({ level: option === selectedLevel ? undefined : [option] })}
               />
             ))}
-            {levelOptions.length === 0 && (
-              <Box sx={{ px: "16px", py: "8px", fontSize: "0.875rem", color: fr.colors.decisions.text.disabled.grey.default }}>Aucune option disponible</Box>
-            )}
+            {levelOptions.length === 0 && <Box sx={LIST_MESSAGE_SX}>Aucune option disponible</Box>}
           </Box>
         }
       />

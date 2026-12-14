@@ -6,6 +6,7 @@ import { JOB_STATUS_ENGLISH } from "shared/models/index"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
+import config from "@/config"
 import { resetSearchItemBuildContextCache } from "@/services/search/search-items.service"
 import { processJobPartnersForApi, reprocessJobPartners } from "./process-job-partners-for-api"
 
@@ -48,6 +49,28 @@ describe("process-job-partners-for-api", () => {
     const searchItem = await findIndexed(computed._id)
     expect.soft(searchItem?.type).toBe("offre")
     expect.soft(searchItem?.title).toBe("TEST SANDBOX - ne pas traiter")
+  })
+
+  it("publie les offres importées en sandbox, sans les indexer", async () => {
+    const originalEnv = config.env
+    config.env = "sandbox"
+    try {
+      const computed = await createComputedJobPartner({
+        partner_label: "Mission Apprentissage",
+        partner_job_id: "api_offer_sandbox",
+        validated: true,
+        business_error: null,
+        updated_at: new Date(),
+      })
+
+      await processJobPartnersForApi()
+
+      const jobPartner = await getDbCollection("jobs_partners").findOne({ partner_job_id: "api_offer_sandbox" })
+      expect.soft(jobPartner?.offer_status).toBe(JOB_STATUS_ENGLISH.ACTIVE)
+      expect.soft(await countIndexed(computed._id)).toBe(0)
+    } finally {
+      config.env = originalEnv
+    }
   })
 
   it("ne revendique pas les documents déjà pris par un run en cours", async () => {

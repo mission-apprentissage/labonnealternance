@@ -218,5 +218,72 @@ Profil: <ul><li><p>Adepte du terrain</p></li><li><p>Défier les objectifs commer
     "workplace_size": null,
     "workplace_website": null,
   },
+  {
+    "apply_phone": null,
+    "apply_url": "https://www.meteojob.com/jobads/00000815?utm_source=labonnealternance&utm_medium=aggregator-free&utm_campaign=alternance",
+    "business_error": null,
+    "contract_duration": 24,
+    "contract_is_disabled_elligible": false,
+    "contract_remote": null,
+    "contract_start": null,
+    "contract_type": [
+      "Apprentissage",
+      "Professionnalisation",
+    ],
+    "errors": [],
+    "jobs_in_success": [],
+    "offer_access_conditions": [],
+    "offer_creation": 2025-02-25T04:10:00.000Z,
+    "offer_description": "<p>Au sein de notre équipe export, vous participez au suivi des commandes et à la relation avec nos partenaires à l'international.</p><p>Vous préparez les documents douaniers et assurez le suivi des expéditions.</p>
+
+Secteur: Commerce international
+
+Poste: Assistant commercial (H/F)
+
+Temps Plein
+
+Profil: <p>Vous préparez un BTS Commerce international et vous êtes à l'aise en anglais.</p>",
+    "offer_desired_skills": [],
+    "offer_expiration": 2025-04-25T04:10:00.000Z,
+    "offer_multicast": true,
+    "offer_opening_count": 1,
+    "offer_origin": "Flux",
+    "offer_rome_codes": null,
+    "offer_status": "Active",
+    "offer_status_history": [],
+    "offer_target_diploma": {
+      "european": "5",
+      "label": "BTS, DEUST (Bac+2)",
+    },
+    "offer_title": "Assistant commercial export en alternance H/F",
+    "offer_to_be_acquired_knowledge": [],
+    "offer_to_be_acquired_skills": [],
+    "partner_job_id": "00000815",
+    "partner_label": "Meteojob",
+    "updated_at": 2024-07-21T02:49:06.000Z,
+    "validated": false,
+    "workplace_address_city": "Paris",
+    "workplace_address_label": "Paris (75)",
+    "workplace_address_street_label": null,
+    "workplace_address_zipcode": "75011",
+    "workplace_brand": null,
+    "workplace_description": "Tralala Export accompagne depuis vingt ans les PME françaises dans leur développement à l'international, avec des équipes en France et en Asie du Sud-Est.",
+    "workplace_geopoint": {
+      "coordinates": [
+        2.35222,
+        48.85661,
+      ],
+      "type": "Point",
+    },
+    "workplace_idcc": null,
+    "workplace_legal_name": null,
+    "workplace_naf_code": null,
+    "workplace_naf_label": null,
+    "workplace_name": "Tralala Export",
+    "workplace_opco": null,
+    "workplace_siret": null,
+    "workplace_size": null,
+    "workplace_website": null,
+  },
 ]
 `;

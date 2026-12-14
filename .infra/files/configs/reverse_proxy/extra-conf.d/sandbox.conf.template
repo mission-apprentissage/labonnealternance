@@ -1,0 +1,74 @@
+{% if env_type == 'production' and (sandbox_enabled | default(false) | bool) %}
+# Instance sandbox (#6070), servie par sandbox_server (cf. docker-compose.sandbox.yml). Bloc server distinct du vhost
+# de prod, sans `include locations/*.conf` : ses locations mènent à server et ui de la prod.
+# Certificat déposé par pki dans /opt/app/configs/reverse_proxy/ssl/<domaine>/, chemins passés par map comme
+# alternance-emploi-gouv-fr.conf.template : sans certificat, nginx démarre et seule la poignée de main de ce nom échoue.
+# Ne pas renommer ce fichier : le déploiement ne supprime pas l'ancien, les map seraient déclarées deux fois.
+
+map $host $fullchainSandbox {
+  default /etc/nginx/ssl/live/{{ sandbox_dns_name }}/fullchain.pem;
+}
+map $host $privkeySandbox {
+  default /etc/nginx/ssl/live/{{ sandbox_dns_name }}/privkey.pem;
+}
+
+# nginx choisit la location sur l'URI normalisée (%2F décodé, `..` résolu) mais transmet l'URI brute : Fastify route
+# /api/v3/jobs/..%2F..%2Femploi dans /api. Les pages publiques exigent donc aussi leur préfixe dans l'URI brute.
+map $request_uri $lba_sandbox_preview_uri {
+  default 0;
+  "~*^/(emploi|rdva|recherche)(/|[?]|$)" 1;
+}
+
+server {
+  server_name {{ sandbox_dns_name }};
+
+  include includes/ssl.conf;
+  ssl_certificate $fullchainSandbox;
+  ssl_certificate_key $privkeySandbox;
+
+  # Sans include includes/location_maintenance.conf : la maintenance de la prod ne coupe pas la sandbox, et /system/
+  # (pages de maintenance de la prod) n'est pas servi ici.
+
+  if ($lba_denied) {
+    return 403;
+  }
+
+  location / {
+    default_type application/json;
+    return 404 '{"statusCode":404,"error":"Not Found","message":"Not Found"}';
+  }
+
+  location = /robots.txt {
+    default_type text/plain;
+    return 200 "User-agent: *\nDisallow: /\n";
+  }
+
+  # Routes de l'API Apprentissage, réservées à ses serveurs. Regex insensible à la casse, comme le routeur Fastify :
+  # un préfixe laisserait /API/... aux autres locations.
+  location ~* ^/api(/|$) {
+{% for ip in sandbox_api_allowed_ips.split(',') if ip | trim %}
+    allow {{ ip | trim }};
+{% endfor %}
+    deny all;
+
+    # Candidatures avec CV.
+    client_max_body_size 5M;
+
+    set $upstream http://sandbox_server:5000;
+    include includes/error_page_json.conf;
+    include includes/proxy.conf;
+  }
+
+  # Pages d'aperçu publiques (#6073, #6075), servies à la racine du serveur sandbox.
+  location ~* ^/(emploi|rdva|recherche)(/|$) {
+    if ($lba_sandbox_preview_uri = 0) {
+      return 404;
+    }
+    # Même débit que les fiches de la prod (cf. rate-limit.conf.template), au lieu de `flood`.
+    limit_req zone=lba_fiche_recherche burst=120 nodelay;
+
+    set $upstream http://sandbox_server:5000;
+    include includes/proxy.conf;
+  }
+}
+{% endif %}

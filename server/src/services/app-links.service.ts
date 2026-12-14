@@ -83,6 +83,29 @@ export const createCloturerOffreMagicLink = (
   return `${config.publicUrl}/espace-pro/authentification?token=${encodeURIComponent(token)}&redirect=${encodeURIComponent(redirectPath)}`
 }
 
+/**
+ * Lien magique valable 30 jours qui connecte le recruteur puis l'envoie sur `redirectPath`, chemin interne
+ * de l'espace pro. Les UTM se posent dans ce chemin : l'authentification ne reporte que `redirect`.
+ */
+export const createRedirectMagicLink = (user: UserForAccessToken, redirectPath: string) => {
+  const token = generateAccessToken(
+    user,
+    [
+      generateScope({
+        schema: zRoutes.post["/login/verification"],
+        options: {
+          params: undefined,
+          querystring: undefined,
+        },
+      }),
+    ],
+    {
+      expiresIn: "30d",
+    }
+  )
+  return `${config.publicUrl}/espace-pro/authentification?token=${encodeURIComponent(token)}&redirect=${encodeURIComponent(redirectPath)}`
+}
+
 export function createValidationMagicLink(user: IUserWithAccountForAccessToken) {
   const token = generateAccessToken(
     user,
@@ -337,7 +360,7 @@ export function createRdvaShortRecapToken(email: string, appointmentId: string) 
   return token
 }
 
-export function generateApplicationReplyToken(tokenUser: UserForAccessToken, applicationId: string, intention: ApplicationIntention) {
+export function generateApplicationReplyToken(tokenUser: UserForAccessToken, applicationId: string, intention: ApplicationIntention, expiresIn = "30d") {
   return generateAccessToken(
     tokenUser,
     [
@@ -364,7 +387,7 @@ export function generateApplicationReplyToken(tokenUser: UserForAccessToken, app
       }),
     ],
     {
-      expiresIn: "30d",
+      expiresIn,
     }
   )
 }

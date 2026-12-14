@@ -1,14 +1,15 @@
 import * as _ from "lodash-es"
-import { referrers } from "shared/constants/referers"
 
 import dayjs from "shared/helpers/dayjs"
 import { logger } from "@/common/logger"
+import { getEmailLogos } from "@/common/utils/email-logos"
 import { getStaticFilePath } from "@/common/utils/get-static-file-path"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import config from "@/config"
 import { createRdvaOptOutUnsubscribePageLink } from "@/services/app-links.service"
 import * as eligibleTrainingsForAppointmentService from "@/services/eligible-trainings-for-appointment.service"
 import mailer from "@/services/mailer.service"
+import { recomputeReferrers } from "@/services/referrers-diffusion.service"
 
 /**
  * @description Active all etablissement's formations that have subscribed to opt-out.
@@ -29,28 +30,14 @@ export const activateOptoutOnEtablissementAndUpdateReferrersOnETFA = async () =>
     })
     .toArray()
 
-  // Activate all formations, for all referrers that have a mail
+  // Active les formations qui ont un e-mail, une fois la date posée : recomputeReferrers la lit
   await Promise.all(
     etablissementsToActivate.map(async (etablissement) => {
-      await Promise.all([
-        getDbCollection("eligible_trainings_for_appointments").updateMany(
-          {
-            etablissement_formateur_siret: etablissement.formateur_siret,
-            lieu_formation_email: { $nin: [null, ""] },
-          },
-          {
-            $set: {
-              referrers: [referrers.JEUNE_1_SOLUTION.name, referrers.LBA.name],
-            },
-          }
-        ),
-        getDbCollection("etablissements").findOneAndUpdate(
-          {
-            _id: etablissement._id,
-          },
-          { $set: { optout_activation_date: new Date() } }
-        ),
-      ])
+      await getDbCollection("etablissements").findOneAndUpdate({ _id: etablissement._id }, { $set: { optout_activation_date: new Date() } })
+      await recomputeReferrers({
+        etablissement_formateur_siret: etablissement.formateur_siret,
+        lieu_formation_email: { $nin: [null, ""] },
+      })
 
       if (!etablissement.gestionnaire_email) return
       if (!etablissement.gestionnaire_siret) return
@@ -65,8 +52,7 @@ export const activateOptoutOnEtablissementAndUpdateReferrersOnETFA = async () =>
         template: getStaticFilePath("./templates/mail-cfa-optout-start.mjml.ejs"),
         data: {
           images: {
-            logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-            logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
+            ...getEmailLogos(),
             optoutCfa: `${config.publicUrl}/images/emails/optout_cfa.png?raw=true`,
           },
           etablissement: {
@@ -103,8 +89,7 @@ export const activateOptoutOnEtablissementAndUpdateReferrersOnETFA = async () =>
             data: {
               url: config.publicUrl,
               images: {
-                logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-                logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
+                ...getEmailLogos(),
                 optoutCfa: `${config.publicUrl}/images/emails/optout_cfa.png?raw=true`,
               },
               etablissement: {

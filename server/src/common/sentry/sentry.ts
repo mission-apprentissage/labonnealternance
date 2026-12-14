@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/node"
 
 type SentryIntegration = Parameters<typeof Sentry.addIntegration>[0]
 
+import { REDACTED } from "@/common/utils/redact-url"
 import config from "@/config"
 
 // @sentry/profiling-node ships prebuilt native binaries indexed by Node.js ABI version.
@@ -26,7 +27,6 @@ function getProfilingIntegration(): SentryIntegration | null {
 // avec Bearer, client_secret ou clé d'API. Les clients API capturent donc une erreur dédiée à la
 // place ; ce scrub par nom de clé est le filet de sécurité.
 const SENSITIVE_KEY_PATTERN = /(authorization|cookie|secret|password|passwd|token|api[-_]?key|credential)/i
-export const REDACTED = "[Filtered]"
 
 // Objets internes Node/axios (ClientRequest brut, socket, buffers de flux multipart...) : sans
 // valeur de diagnostic, et le secret peut y apparaître sous une forme qu'aucune regex par

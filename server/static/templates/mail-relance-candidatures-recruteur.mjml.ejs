@@ -1,0 +1,93 @@
+<%
+  const bold = "font-weight: 700; color: #161616;"
+  const closingAdvice = data.is_cfa
+    ? "Une entreprise partenaire a recruté ou arrêté son recrutement&nbsp;? Clôturez les offres concernées : vous ne recevrez plus de candidatures pour ces postes."
+    : data.has_several_offers
+      ? "Vous avez recruté ou arrêté ces recrutements&nbsp;? Clôturez les offres concernées : vous ne recevrez plus de candidatures pour ces postes."
+      : "Vous avez recruté ou arrêté ce recrutement&nbsp;? Clôturez votre offre : vous ne recevrez plus de candidatures pour ce poste."
+%>
+<mjml>
+  <%- include("partials/head", { preview: data.preview }) %>
+  <mj-body background-color="#f5f5fe" name="Recruteur - Relance des candidatures en attente" width="800px">
+    <mj-column border-radius="0px" css-class="wrapper" padding="32px 100px 32px 100px">
+      <%- include("partials/header", { data }) %>
+      <mj-section background-color="#ffffff" border-radius="4px" border="1px solid #e3e3fd" css-class="section">
+        <mj-group>
+          <mj-column border-radius="0px" css-class="column" padding="23px" vertical-align="middle" width="100%">
+            <mj-text mj-class="text title" font-size="24px" line-height="32px" padding="0px 0px 20px 0px">
+              <%= data.title %>
+            </mj-text>
+            <mj-text mj-class="text text-body" line-height="26px" padding="0px 0px 16px 0px">
+              Bonjour <%= data.first_name %> <%= data.last_name %>,
+            </mj-text>
+            <% if (data.is_first_send) { %>
+            <mj-text mj-class="text text-body" line-height="26px" padding="0px 0px 16px 0px">
+              <span style="<%= bold %>"><%= data.candidates_label %></span>
+              <% if (data.is_cfa) { %>
+              ont postulé aux offres que vous gérez pour vos entreprises partenaires sur La bonne alternance et attendent encore une réponse.
+              <% } else { %>
+              ont postulé à <%= data.has_several_offers ? "vos offres" : "votre offre" %> sur La bonne alternance et attendent encore votre réponse.
+              <% } %>
+              La plus ancienne candidature a été reçue le <span style="<%= bold %>"><%= data.oldest_date %></span>.
+            </mj-text>
+            <mj-text mj-class="text text-body" line-height="26px" padding="0px 0px 16px 0px">
+              Une réponse, même négative, leur permet d’avancer dans leur recherche d’alternance.
+            </mj-text>
+            <% } else { %>
+            <mj-text mj-class="text text-body" line-height="26px" padding="0px 0px 16px 0px">
+              La semaine dernière, nous vous avons signalé des candidatures sans réponse<%= data.is_cfa ? " sur les offres de vos entreprises partenaires" : "" %>.
+              <span style="<%= bold %>"><%= data.candidates_label %></span> attendent encore, le plus ancien depuis le <span style="<%= bold %>"><%= data.oldest_date %></span>.
+            </mj-text>
+            <% } %>
+            <mj-text mj-class="text text-body" line-height="26px" padding="0px 0px 24px 0px">
+              <%- closingAdvice %>
+            </mj-text>
+
+            <% data.offres.forEach((offre) => { %>
+            <mj-text mj-class="text text-body" padding="0px 0px 16px 0px">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                <tr>
+                  <td style="padding: 24px; border: 1px solid #dddddd; background-color: #ffffff;">
+                    <% if (offre.company_name) { %>
+                    <div style="font-size: 14px; line-height: 21px; font-weight: 700; color: #000091;"><%= offre.company_name %></div>
+                    <% } %>
+                    <div style="font-size: 18px; line-height: 25px; font-weight: 700; color: #161616;"><%= offre.title %></div>
+                    <div style="padding-top: 16px;"><span style="<%= bold %>"><%= offre.pending_label %></span>, <%= offre.oldest_label %></div>
+                    <div style="padding-top: 8px;">
+                      <a href="<%= offre.view_url %>" style="display: inline-block; margin: 8px 16px 0px 0px; padding: 10px 20px; border: 1px solid #000091; background-color: #000091; color: #ffffff; font-weight: 700; text-decoration: none;"><%= offre.view_label %></a>
+                      <a href="<%= offre.close_url %>" style="display: inline-block; margin: 8px 0px 0px 0px; padding: 10px 20px; border: 1px solid #000091; background-color: #ffffff; color: #000091; font-weight: 700; text-decoration: none;">Clôturer le recrutement</a>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </mj-text>
+            <% }) %>
+
+            <mj-text mj-class="text text-body" line-height="26px" padding="8px 0px 16px 0px">
+              <% if (data.is_cfa) { %>
+              Vous gérez d’autres offres&nbsp;? <a href="<%= data.home_url %>" style="color: #000091; text-decoration: underline;">Accéder à mon compte</a>
+              <% } else { %>
+              Vous avez d’autres offres&nbsp;? <a href="<%= data.home_url %>" style="color: #000091; text-decoration: underline;">Voir toutes mes candidatures</a>
+              <% } %>
+            </mj-text>
+            <% if (!data.is_first_send) { %>
+            <mj-text mj-class="text text-body" line-height="26px" padding="0px 0px 16px 0px">
+              C’est notre dernier rappel pour ces candidatures.
+            </mj-text>
+            <% } %>
+            <mj-text mj-class="text text-body" line-height="26px" padding="0px">
+              Bonne journée,
+              <br />
+              L’équipe La bonne alternance
+            </mj-text>
+          </mj-column>
+        </mj-group>
+      </mj-section>
+      <%- include("partials/footer", {
+        data,
+        contact: false,
+        contactReason: "Nous vous contactons car vous recevez des candidatures à vos offres publiées sur La bonne alternance.",
+      }) %>
+    </mj-column>
+  </mj-body>
+</mjml>

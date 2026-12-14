@@ -35,7 +35,6 @@ export const diplomesData = [
     romes: ["D1208"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Esthétique Cosmétique Parfumerie (ECP) est un diplôme national de niveau 3 (CAP) qui forme au métier d'esthéticien ou d'esthéticienne. Cette formation en alternance prépare à réaliser des soins du visage, des mains et des pieds, des maquillages et des épilations, ainsi qu'à conseiller la clientèle et à vendre des produits cosmétiques et de parfumerie. Les soins esthétiques étant une activité réglementée, ce diplôme atteste de la qualification professionnelle demandée pour les pratiquer. Il permet aussi de poursuivre vers le BP ou le bac pro Esthétique Cosmétique Parfumerie.",
@@ -85,7 +84,6 @@ export const diplomesData = [
     romes: ["D1202"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Métiers de la coiffure est un diplôme national de niveau 3 (CAP) qui forme aux techniques de base de la coiffure pour une clientèle féminine et masculine. Cette formation en alternance prépare à réaliser les soins capillaires, les coupes, les colorations, les mises en forme et les coiffages, mais aussi à accueillir et conseiller les clients. Le diplômé travaille le plus souvent en salon de coiffure, indépendant ou en réseau, et peut poursuivre ses études en brevet professionnel (BP) coiffure, en bac pro Métiers de la coiffure ou en certificat de spécialisation (CS) coiffure coupe couleur.",
@@ -135,7 +133,6 @@ export const diplomesData = [
     romes: ["G1602"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Cuisine est un diplôme national de niveau 3 (CAP) qui forme au métier de cuisinier dans tous les types de restauration. Cette formation en alternance prépare à réceptionner et stocker les marchandises, organiser sa production, réaliser les techniques culinaires de base, dresser les assiettes et participer à la distribution des plats, dans le respect des règles d'hygiène et de sécurité. Le diplôme permet de travailler comme commis de cuisine ou cuisinier en restaurant, en brasserie, en restauration collective ou chez un traiteur. Il est aussi possible de poursuivre ses études en certificat de spécialisation, en bac pro ou en brevet professionnel.",
@@ -185,7 +182,6 @@ export const diplomesData = [
     romes: ["D1104"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Pâtissier est un diplôme national de niveau 3 (CAP) qui forme à la fabrication de pâtisseries à partir de matières premières : petits fours, gâteaux de voyage, viennoiseries, entremets et petits gâteaux. Cette formation en alternance prépare à organiser son poste, à maîtriser les pâtes, les crèmes et les décors, dans le respect des règles d'hygiène et de traçabilité. Le titulaire travaille en pâtisserie, boulangerie, chocolaterie, grande surface ou restauration, et peut poursuivre ses études en certificat de spécialisation, en brevet professionnel ou en brevet technique des métiers.",
@@ -235,7 +231,6 @@ export const diplomesData = [
     romes: ["F1602", "F1605"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Électricien est un diplôme national de niveau 3 (CAP) qui prépare au métier d'électricien dans le bâtiment, l'industrie, les réseaux et les infrastructures. Cette formation en alternance apprend à installer, raccorder, mettre en service et entretenir des installations électriques et des réseaux de communication, dans le respect des normes et des règles de sécurité. Il remplace l'ancien CAP Préparation et réalisation d'ouvrages électriques. Le diplôme permet de travailler directement comme ouvrier électricien ou de poursuivre vers un bac professionnel ou le brevet professionnel (BP) Électricien.",
@@ -285,7 +280,6 @@ export const diplomesData = [
     romes: ["F1602", "I1309"],
     kpis: {
       duration: "2 à 3 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le bac pro Métiers de l'électricité et de ses environnements connectés (MELEC) est un diplôme national de niveau 4 (bac) qui forme au métier d'électricien et d'électrotechnicien. Cette formation en alternance prépare à installer, mettre en service et entretenir des installations électriques et des réseaux de communication dans les bâtiments, l'industrie et les infrastructures. Son programme intègre la transition énergétique, la domotique et les bâtiments connectés. Le diplôme permet de travailler directement comme électricien ou, avec un bon dossier, de poursuivre en BTS, par exemple en électrotechnique.",
@@ -335,7 +329,6 @@ export const diplomesData = [
     romes: ["I1401", "I1305", "I1307", "H2605"],
     kpis: {
       duration: "2 à 3 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le bac pro Cybersécurité, Informatique et réseaux, Électronique (CIEL) est un diplôme national de niveau 4 (bac) qui forme des techniciens de l'électronique et des réseaux informatiques. Cette formation en alternance prépare à réaliser et entretenir des produits électroniques, à installer et exploiter des réseaux informatiques et à traiter des données en tenant compte des enjeux de cybersécurité. Il remplace l'ancien bac pro Systèmes numériques (SN). Le diplôme permet d'entrer directement dans la vie active, dans des secteurs comme les télécommunications, la domotique ou l'industrie, ou de poursuivre en BTS, par exemple le BTS CIEL.",
@@ -385,7 +378,6 @@ export const diplomesData = [
     romes: ["D1403", "D1507", "D1214", "D1212", "D1106", "D1408"],
     kpis: {
       duration: "2 à 3 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le bac pro Métiers du commerce et de la vente (MCV) est un diplôme national de niveau 4 (bac) qui forme aux métiers de la vente et de la relation client. Cette formation en alternance prépare à conseiller et vendre, en magasin comme à distance, à suivre les ventes et à fidéliser la clientèle. Deux options sont proposées : l'option A, animation et gestion de l'espace commercial, et l'option B, prospection clientèle et valorisation de l'offre commerciale. Le bac pro MCV remplace les anciens bacs pro Commerce et Vente et permet une insertion directe ou une poursuite d'études en BTS.",
@@ -435,7 +427,6 @@ export const diplomesData = [
     romes: ["K1302", "J1301"],
     kpis: {
       duration: "2 à 3 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le bac pro Accompagnement, soins et services à la personne (ASSP) est un diplôme national de niveau 4 (baccalauréat) qui forme à l'accompagnement des personnes non autonomes, en particulier les personnes âgées ou en situation de handicap. Cette formation en alternance prépare à intervenir en établissement de santé, en structure médico-sociale ou à domicile : soins d'hygiène et de confort, aide aux repas et surveillance de l'état de santé. Il permet de travailler directement ou de préparer ensuite le diplôme d'État d'aide-soignant, d'auxiliaire de puériculture ou un BTS du secteur sanitaire et social.",
@@ -484,7 +475,6 @@ export const diplomesData = [
     romes: ["K1302", "K1304", "K1303"],
     kpis: {
       duration: "12 mois",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le titre professionnel Assistant de vie aux familles (ADVF) est une certification de niveau 3 (équivalent CAP) délivrée par le ministère du Travail. Cette formation en alternance prépare à aider au quotidien, à leur domicile, des personnes âgées, malades ou en situation de handicap, ainsi que des familles avec de jeunes enfants. L'ADVF entretient le logement et le linge, accompagne la personne dans les gestes de la vie courante et assure la garde d'enfants à domicile. Le titre donne accès aux métiers d'auxiliaire de vie, d'assistant de vie, d'agent à domicile ou de garde d'enfant à domicile.",
@@ -535,7 +525,7 @@ export const up = async () => {
     await collection.updateOne(
       { slug: diplome.slug },
       {
-        $set: { ...diplome, "kpis.duration": kpis.duration, "kpis.salaire": kpis.salaire, "metiers.text": metiers.text, updated_at: now },
+        $set: { ...diplome, "kpis.duration": kpis.duration, "metiers.text": metiers.text, updated_at: now },
         $setOnInsert: { _id: new ObjectId(), "kpis.entreprises": 0, "kpis.offres": 0, "metiers.liste": [], ecoles: [], cards: [], created_at: now },
       },
       { upsert: true }

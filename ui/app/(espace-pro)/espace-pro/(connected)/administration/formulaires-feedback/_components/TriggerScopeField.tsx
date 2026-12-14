@@ -9,6 +9,9 @@ import { useField } from "formik"
 import { useEffect, useRef, useState } from "react"
 import { UI_ROUTE_PATTERNS } from "shared/constants/ui-routes"
 import { matchesKnownUiRoute } from "shared/utils/ui-routes.utils"
+import { highlightMatch } from "@/app/_components/highlight-match"
+import { LIST_MAX_HEIGHT_SX, LIST_PAPER_SX, listOptionSx } from "@/app/_components/list-option-styles"
+import { isKeyboardHighlight } from "@/app/(espace-pro)/_components/downshift-highlight"
 
 const FIELD_NAME = "trigger.scope"
 const MAX_SUGGESTIONS = 50
@@ -85,6 +88,7 @@ export function TriggerScopeField() {
   }
 
   const [suggestions, setSuggestions] = useState<string[]>([])
+  const [keyboardHighlight, setKeyboardHighlight] = useState(false)
 
   const filterSuggestions = (search: string) =>
     UI_ROUTE_PATTERNS.filter((routePattern) => !pathsRef.current.includes(routePattern) && routePattern.includes(search.trim())).slice(0, MAX_SUGGESTIONS)
@@ -100,6 +104,7 @@ export function TriggerScopeField() {
     onSelectedItemChange: ({ selectedItem }) => {
       if (selectedItem) addPath(selectedItem)
     },
+    onHighlightedIndexChange: ({ type }) => setKeyboardHighlight(isKeyboardHighlight(type)),
   })
 
   // Même raison que le reset du formulaire : le segment reste monté, il faut repartir d'un champ
@@ -151,14 +156,12 @@ export function TriggerScopeField() {
         sx={{
           listStyle: "none",
           m: 0,
-          p: 0,
+          px: 0,
+          ...LIST_PAPER_SX,
           position: "absolute",
           zIndex: 2000,
           width: "100%",
-          maxHeight: "16rem",
-          overflowY: "auto",
-          backgroundColor: fr.colors.decisions.background.default.grey.default,
-          boxShadow: "0px 1px 8px rgba(8, 67, 85, 0.24)",
+          ...LIST_MAX_HEIGHT_SX,
           display: isOpen && suggestions.length ? "block" : "none",
         }}
       >
@@ -168,16 +171,12 @@ export function TriggerScopeField() {
               component="li"
               key={routePattern}
               {...getItemProps({ item: routePattern, index })}
-              sx={{
-                px: fr.spacing("2v"),
-                py: fr.spacing("1v"),
-                cursor: "pointer",
-                fontFamily: "monospace",
-                fontSize: "0.875rem",
-                backgroundColor: highlightedIndex === index ? fr.colors.decisions.background.alt.blueFrance.default : "transparent",
-              }}
+              sx={listOptionSx(
+                { hover: false, active: highlightedIndex === index, keyboardActive: highlightedIndex === index && keyboardHighlight },
+                { display: "block", fontFamily: "monospace" }
+              )}
             >
-              {routePattern}
+              {highlightMatch(routePattern, inputValue)}
             </Box>
           ))}
       </Box>

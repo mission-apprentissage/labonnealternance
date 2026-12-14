@@ -6,6 +6,7 @@ import { useState } from "react"
 import { ApplicationIntention, ApplicationIntentionDefaultText } from "shared/constants/application"
 import LoadingEmptySpace from "@/app/(espace-pro)/_components/LoadingEmptySpace"
 import { DsfrIcon } from "@/components/DsfrIcon"
+import { TreatedElsewhereBanner } from "@/components/IntentionPage/ApplicationStatusBanner"
 import { SuccessCircle } from "@/theme/components/icons"
 import { cancelIntentionComment, getApplicationDataForIntention, sendIntentionComment } from "@/utils/api"
 import type { IntentionPageFormValues } from "./IntentionPageForm"
@@ -37,19 +38,28 @@ const cardBodySx = {
   py: "24px",
 }
 
+/**
+ * Lire ces données programme la réponse (cf. getApplicationDataForIntentionAndScheduleMessage) : une lecture par
+ * ouverture du formulaire, partagée avec le fil d'Ariane, et aucune au retour sur l'onglet, qui reprogrammerait un
+ * envoi annulé. gcTime 0 : rouvrir le formulaire relit, donc reprogramme, comme un nouveau clic dans le mail.
+ * Le jeton fait partie de la clé : il doit rester le même tant que le formulaire est affiché (cf. CandidatureReponse).
+ */
+export const useIntentionData = ({ id, company_recruitment_intention, token }: IntentionPageProps) =>
+  useQuery({
+    queryKey: ["getApplicationDataForIntention", id, company_recruitment_intention, token],
+    queryFn: () => getApplicationDataForIntention(id, company_recruitment_intention, token),
+    enabled: Boolean(id && company_recruitment_intention && token),
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  })
+
 const IntentionPageContent = ({ company_recruitment_intention, id, token, onCancel, onSentNow }: IntentionPageProps & { onCancel: () => void; onSentNow: () => void }) => {
   const [isEditing, setEditing] = useState(false)
   const [formState, setFormState] = useState({ isSubmitting: false })
 
-  const {
-    data,
-    error: getIntentionError,
-    isLoading,
-  } = useQuery({
-    queryKey: ["getApplicationDataForIntention"],
-    queryFn: () => getApplicationDataForIntention(id, company_recruitment_intention, token),
-    retry: false,
-  })
+  const { data, error: getIntentionError, isLoading } = useIntentionData({ id, company_recruitment_intention, token })
 
   const sendIntentionCommentMutation = useMutation({
     mutationKey: ["sendIntentionComment", id, token],
@@ -75,9 +85,20 @@ const IntentionPageContent = ({ company_recruitment_intention, id, token, onCanc
     return (
       <Box sx={{ width: "80%", maxWidth: "800px", margin: "auto", pt: fr.spacing("5v"), display: "flex" }}>
         {/* Remplace le formulaire quand l'envoi ou l'annulation échoue : annoncé à l'affichage. */}
-        <Box role="alert" sx={{ fontSize: "20px", margin: "auto" }}>
-          {error?.message ?? "Une erreur technique s'est produite"}
+        <Box role="alert" sx={{ margin: "auto" }}>
+          <Typography component="h1" sx={{ fontSize: "20px", fontWeight: 400, color: "inherit" }}>
+            {error?.message ?? "Une erreur technique s'est produite"}
+          </Typography>
         </Box>
+      </Box>
+    )
+  }
+
+  if (data.treated_elsewhere_at) {
+    // Aucune réponse n'a été programmée (cf. getApplicationDataForIntentionAndScheduleMessage) : même bandeau que le détail de l'espace pro.
+    return (
+      <Box sx={{ maxWidth: "660px", margin: "auto" }}>
+        <TreatedElsewhereBanner date={data.treated_elsewhere_at} />
       </Box>
     )
   }
@@ -92,7 +113,7 @@ const IntentionPageContent = ({ company_recruitment_intention, id, token, onCanc
       <Box sx={{ mb: fr.spacing("6v") }}>
         {alreadySent ? (
           <>
-            <Typography sx={{ fontSize: "16px", lineHeight: "24px", fontWeight: 700 }}>
+            <Typography component="h1" sx={{ fontSize: "16px", lineHeight: "24px", fontWeight: 700, color: "inherit" }}>
               <span aria-hidden="true">✅</span>{" "}
               {`Votre réponse a déjà été envoyée au candidat ${applicant_first_name} ${applicant_last_name} le ${new Date(sent_intention!.company_recruitment_intention_date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })} à ${new Date(sent_intention!.company_recruitment_intention_date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`}
             </Typography>
@@ -100,8 +121,12 @@ const IntentionPageContent = ({ company_recruitment_intention, id, token, onCanc
           </>
         ) : (
           <>
-            {!isEditing && (
-              <Typography sx={{ fontSize: "16px", lineHeight: "24px", fontWeight: 700 }}>
+            {isEditing ? (
+              <Typography component="h1" className={fr.cx("fr-sr-only")}>
+                Modifier votre réponse à {applicant_first_name} {applicant_last_name}
+              </Typography>
+            ) : (
+              <Typography component="h1" sx={{ fontSize: "16px", lineHeight: "24px", fontWeight: 700, color: "inherit" }}>
                 Dans 30 minutes, sans modification de votre part, votre réponse sera envoyée à {applicant_first_name} {applicant_last_name} :
               </Typography>
             )}
@@ -119,10 +144,13 @@ const IntentionPageContent = ({ company_recruitment_intention, id, token, onCanc
       {/* Card */}
       <Box sx={{ ...cardSx, ...(isEditing ? { borderColor: "#000091" } : {}) }}>
         {/* Card title */}
-        <Box sx={{ ...cardTitleSx, ...(isEditing ? { backgroundColor: "#F5F5FE", color: "#000091", borderColor: "transparent" } : {}) }}>
+        <Typography
+          component="h2"
+          sx={{ ...cardTitleSx, fontWeight: 400, color: "inherit", ...(isEditing ? { backgroundColor: "#F5F5FE", color: "#000091", borderColor: "transparent" } : {}) }}
+        >
           <DsfrIcon name="fr-icon-mail-unread-fill" size={24} /> Objet :{" "}
           {actualIntention === ApplicationIntention.ENTRETIEN ? "Suite donnée à votre candidature -" : "Réponse négative de l’entreprise"} {company_name}
-        </Box>
+        </Typography>
 
         {/* Card body */}
         <Box sx={cardBodySx}>
@@ -270,13 +298,14 @@ const IntentionPageContent = ({ company_recruitment_intention, id, token, onCanc
   )
 }
 
-export function IntentionPage(props: IntentionPageProps) {
+/** `onSentNow` remplace l'écran de fin après « Envoyer maintenant » (espace pro, qui revient au détail de la candidature). */
+export function IntentionPage({ onSentNow, ...props }: IntentionPageProps & { onSentNow?: () => void }) {
   const { company_recruitment_intention } = props
   const [displayMode, setDisplayMode] = useState<"form" | "canceled" | "sent_now">("form")
 
   return (
     <Box sx={{ px: { xs: fr.spacing("4v"), md: 0 } }}>
-      {displayMode === "form" && <IntentionPageContent {...props} onCancel={() => setDisplayMode("canceled")} onSentNow={() => setDisplayMode("sent_now")} />}
+      {displayMode === "form" && <IntentionPageContent {...props} onCancel={() => setDisplayMode("canceled")} onSentNow={onSentNow ?? (() => setDisplayMode("sent_now"))} />}
       {displayMode === "canceled" && <IntentionPageResult intention={company_recruitment_intention} canceled={true} />}
       {displayMode === "sent_now" && <IntentionPageResult intention={company_recruitment_intention} />}
     </Box>

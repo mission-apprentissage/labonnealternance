@@ -3,9 +3,8 @@ import type { FastifyError, FastifyRequest } from "fastify"
 import { assertUnreachable } from "shared"
 
 import { PERSONAL_QUERY_PARAMS } from "@/common/logger"
+import { REDACTED } from "@/common/utils/redact-url"
 import type { Server } from "@/http/server"
-
-import { REDACTED } from "./sentry"
 
 // Le compte appelant n'est remonté que par son identifiant, jamais par son e-mail : `id` part aussi
 // dans les sessions Sentry (`did`), qui ne passent pas par beforeSend.

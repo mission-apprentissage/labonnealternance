@@ -3,6 +3,7 @@
 import { fr } from "@codegouvfr/react-dsfr"
 import { Box, FormControl, MenuItem, Select } from "@mui/material"
 
+import { LIST_OPTION_DESCRIPTION_SX, LIST_PAPER_SX, listOptionSx } from "@/app/_components/list-option-styles"
 import type { ISearchPageParams, SortOption } from "../_utils/search.params.utils"
 
 // "" = tri par défaut (pertinence) : permet de RETIRER un tri actif.
@@ -49,7 +50,7 @@ export function SearchSortSelect({ params, onNavigate }: { params: ISearchPagePa
             </Box>
           )
         }}
-        MenuProps={{ PaperProps: { elevation: 0, sx: { mt: "4px", borderRadius: "4px", py: "8px", minWidth: 280, boxShadow: "0 6px 18px rgba(0,0,18,0.16)" } } }}
+        MenuProps={{ slotProps: { paper: { elevation: 0, sx: { ...LIST_PAPER_SX, minWidth: 280 } }, list: { sx: { py: 0 } } } }}
         sx={{
           height: 48,
           borderRadius: "4px",
@@ -58,11 +59,19 @@ export function SearchSortSelect({ params, onNavigate }: { params: ISearchPagePa
           "& .MuiOutlinedInput-notchedOutline": { borderColor: fr.colors.decisions.border.default.grey.default, borderWidth: 1 },
         }}
       >
-        {options.map((o) => (
-          <MenuItem key={o.value} value={o.value} disabled={o.value === "proximity" && !hasGeo} sx={{ fontSize: "1rem" }}>
-            {o.label}
-          </MenuItem>
-        ))}
+        {options.map((o) => {
+          const unavailable = o.value === "proximity" && !hasGeo
+          return (
+            <MenuItem key={o.value} value={o.value} disabled={unavailable} sx={listOptionSx({}, { display: "block" })}>
+              {o.label}
+              {unavailable && (
+                <Box component="span" sx={LIST_OPTION_DESCRIPTION_SX}>
+                  Indiquez un lieu pour utiliser ce tri
+                </Box>
+              )}
+            </MenuItem>
+          )
+        })}
       </Select>
     </FormControl>
   )

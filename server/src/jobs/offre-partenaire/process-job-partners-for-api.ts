@@ -4,7 +4,7 @@ import { ObjectId } from "mongodb"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import type { IComputedJobsPartners } from "shared/models/jobs-partners-computed.model"
 import { logger } from "@/common/logger"
-import { getDbCollection } from "@/common/utils/mongodb-utils"
+import { getDbCollection, isSearchDisabled } from "@/common/utils/mongodb-utils"
 import { sentryCaptureException } from "@/common/utils/sentry-utils"
 import { syncJobPartnersToSearchItemsInChunks } from "@/services/search/search-items.service"
 import { fillComputedJobsPartners } from "./fill-computed-jobs-partners"
@@ -29,6 +29,10 @@ const excludedJobPartnersFromApi = Object.values(JOBPARTNERS_LABEL)
 const syncImportedJobsToSearchItems = async (jobPartnerIds: ObjectId[]) => {
   // La plupart des runs n'importent rien : pas de ligne de log toutes les 5 min pour 0 offre.
   if (!jobPartnerIds.length) {
+    return
+  }
+  if (isSearchDisabled()) {
+    logger.info(`processJobPartnersForApi: ${jobPartnerIds.length} offres importées, indexation ignorée en sandbox`)
     return
   }
   try {

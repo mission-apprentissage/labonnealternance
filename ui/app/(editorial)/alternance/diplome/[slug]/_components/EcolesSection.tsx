@@ -12,7 +12,7 @@ function FormationCard({ card }: { card: IDiplomeEcoleCard }) {
     <Link
       title={`En savoir plus sur la formation ${card.formationTitle}`}
       href={`/formation/${encodeURIComponent(card.formationClefMinistereEducatif)}/${encodeURIComponent(card.formationTitle)}?${UTM_PARAMS}`}
-      style={{ textDecoration: "none", backgroundImage: "none", minWidth: 0 }}
+      style={{ display: "block", height: "100%", textDecoration: "none", backgroundImage: "none" }}
     >
       <Box
         sx={{
@@ -32,7 +32,10 @@ function FormationCard({ card }: { card: IDiplomeEcoleCard }) {
         <Badge severity="success">Formation</Badge>
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1 }}>
-          <Typography sx={{ fontWeight: 700, fontSize: "16px", lineHeight: "24px", color: fr.colors.decisions.text.title.grey.default }}>{card.formationTitle}</Typography>
+          <Typography component="h3" sx={{ fontWeight: 700, fontSize: "16px", lineHeight: "24px", color: fr.colors.decisions.text.title.grey.default, m: 0 }}>
+            {card.formationTitle}
+            <span className="fr-sr-only"> - {card.etablissement}</span>
+          </Typography>
           <Typography
             sx={{
               fontSize: "14px",
@@ -62,6 +65,8 @@ export function EcolesSection({ titre, formations, searchHref }: { titre: string
       <SectionTitle title="Quelques écoles qui proposent le diplôme" highlightedText={`${titre} :`} />
 
       <Box
+        component="ul"
+        className="fr-raw-list"
         sx={{
           display: "grid",
           gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)" },
@@ -70,7 +75,9 @@ export function EcolesSection({ titre, formations, searchHref }: { titre: string
         }}
       >
         {formations.map((card, index) => (
-          <FormationCard key={`${card.formationTitle}-${index}`} card={card} />
+          <Box component="li" key={`${card.formationTitle}-${index}`} sx={{ minWidth: 0 }}>
+            <FormationCard card={card} />
+          </Box>
         ))}
       </Box>
 

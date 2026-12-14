@@ -26,6 +26,13 @@ export const zJobsRoutesV3 = {
       params: z.object({
         id: zObjectId,
       }),
+      querystring: z.object({
+        multicast_only: z
+          .enum(["true", "false"])
+          .transform((v) => v === "true")
+          .optional()
+          .describe("true : répond 404 pour une offre non diffusable sur les sites partenaires (offer.multicast à false)"),
+      }),
       response: {
         "200": zJobOfferApiReadV3,
       },

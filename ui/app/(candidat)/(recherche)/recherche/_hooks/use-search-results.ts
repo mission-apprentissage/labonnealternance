@@ -1,9 +1,9 @@
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
+import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
 
 import { apiGet } from "@/utils/api.utils"
 import { readOpcoFilterCookie } from "@/utils/opco-search-filter.utils"
-
 import type { ISearchPageParams } from "../_utils/search.params.utils"
+import { shouldRetrySearch } from "../_utils/search-results-error"
 
 export function paramsToQuerystring(params: ISearchPageParams) {
   const qs: Record<string, unknown> = {
@@ -35,26 +35,33 @@ export function paramsToQuerystring(params: ISearchPageParams) {
   return qs
 }
 
-export function useSearchResults(params: ISearchPageParams, { enabled = true }: { enabled?: boolean } = {}) {
-  // page exclu du queryKey — chaque page est chargée via pageParam par useInfiniteQuery.
-  // Sans `opco` dans l'URL, repli sur le cookie de session (cf. applyOpcoFilterFromUrl). Absent au
-  // rendu serveur, sans effet sur le balisage : la requête ne part que du navigateur.
-  const opco = params.opco ?? (typeof document === "undefined" ? undefined : readOpcoFilterCookie(document.cookie))
-  const baseQs = paramsToQuerystring({ ...params, opco })
+/**
+ * Identifie une recherche distincte pour la télémétrie (#6052) : même découpage que le cache de
+ * résultats, page exclue. Le repli OPCO sur cookie (cf. useSearchResults) n'y entre pas.
+ */
+export const searchKeyOf = (params: ISearchPageParams) => JSON.stringify(paramsToQuerystring(params))
 
-  return useInfiniteQuery({
+// page exclu du queryKey — chaque page est chargée via pageParam par useInfiniteQuery.
+export const searchResultsQueryOptions = (baseQs: Record<string, unknown>) =>
+  infiniteQueryOptions({
     queryKey: ["/v1/search", baseQs],
     queryFn: ({ signal, pageParam }) => apiGet("/v1/search", { querystring: { ...baseQs, page: pageParam } as never }, { signal }),
-    enabled,
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) => {
       if (lastPageParam + 1 < lastPage.nbPages) return lastPageParam + 1
       return undefined
     },
     staleTime: 1000 * 60 * 5,
+    retry: shouldRetrySearch,
     throwOnError: false,
     // Conserve les données précédentes (résultats + facettes) pendant le rechargement
     // déclenché par un changement de filtre → évite le flicker des filtres et de la liste.
     placeholderData: keepPreviousData,
   })
+
+export function useSearchResults(params: ISearchPageParams, { enabled = true }: { enabled?: boolean } = {}) {
+  // Sans `opco` dans l'URL, repli sur le cookie de session (cf. applyOpcoFilterFromUrl). Absent au
+  // rendu serveur, sans effet sur le balisage : la requête ne part que du navigateur.
+  const opco = params.opco ?? (typeof document === "undefined" ? undefined : readOpcoFilterCookie(document.cookie))
+  return useInfiniteQuery({ ...searchResultsQueryOptions(paramsToQuerystring({ ...params, opco })), enabled })
 }

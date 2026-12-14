@@ -75,6 +75,7 @@ Route non publique : nginx répond 404 hors du réseau docker. Le navigateur l'a
 | `is_start_flexible` | `boolean \| null` | Date de démarrage flexible (offres uniquement) |
 | `is_algo_company` | `boolean \| null` | Candidature spontanée issue de l'algo recruteurs — reléguée en fin de tri par date |
 | `is_formation_included` | `boolean \| null` | Offre émise par un CFA (`is_delegated`) ou un GEIQ (whitelist SIRET) : « emploi avec formation incluse » (`null` pour les formations) |
+| `is_multicast` | `boolean \| null`, optionnel | Offre diffusable sur les sites partenaires (`offer_multicast` de `jobs_partners`, `null` pour les formations). Absent d'un item indexé avant le backfill du nightly : un tel item ne sort pas de `/api/v3/search` |
 | `smart_apply` | `boolean` | `true` si la candidature rapide est disponible |
 | `application_count` | `number` | Nombre de candidatures déjà reçues |
 | `title` | `string` | Titre de l'offre ou de la formation |
@@ -111,7 +112,7 @@ GET /api/v1/search?q=web&page=2&hitsPerPage=10
 
 ## Notes d'intégration frontend
 
-- **Pagination** : utiliser `page` (0-based) et `nbPages` pour les contrôles. `nbHits` est renvoyé et sert au bouton mobile « Voir les N résultats », mais **n'est plus affiché en en-tête de la liste** (choix design).
+- **Pagination** : utiliser `page` (0-based) et `nbPages` pour les contrôles. `nbHits` est renvoyé et sert au bouton mobile « Voir les N résultats », mais **n'est plus affiché en en-tête de la liste** (choix design). Une page demandée après la dernière renvoie `hits: []` avec le `nbHits` et le `nbPages` de la recherche.
 - **Facettes** : renvoyées par l'API et utilisées pour alimenter les options de filtre disponibles (accumulées en `stableFacets`). En revanche, **les compteurs par valeur ne sont plus affichés** dans les filtres (desktop et sections mobiles).
 - **contract_type** : peut être passé plusieurs fois dans la query string (`?contract_type=Apprentissage&contract_type=Contrat+pro`)
 - **Géo** : les paramètres `latitude`, `longitude` et `radius` sont indépendants du texte — entièrement combinables
@@ -135,12 +136,12 @@ Définie par `buildTextClauses` ([`search.service.ts`](../../server/src/services
 - En tri `sort=proximity`, ces deux clauses **basculent en `filter`** (elles ne scorent plus) ; le score provient alors de l'opérateur `near`.
 - `q` est **optionnel** : sans `q`, aucune clause texte n'est ajoutée (la recherche repose sur la géo et les filtres).
 
-### Côté front — champ « Métier » (`/beta/recherche`)
+### Côté front — champ « Métier » (`/recherche`)
 
-Composant [`SearchBar.tsx`](../../ui/app/beta/_components/SearchBar.tsx) :
+Composant [`SearchBar.tsx`](../../ui/app/(candidat)/(recherche)/recherche/_components/SearchBar.tsx) :
 
 - **Champ texte libre** « Que recherchez-vous ? » (`Autocomplete` freeSolo) — **aucun référentiel métier imposé** (pas de liste ROME fermée).
-- **Suggestions** : endpoint dédié `/v1/search/suggest?q=<saisie>&limit=8&mode=<mode>` (contenu indexé du corpus du mode + suggestions apprises), *throttle* ~300 ms, à partir de **3 caractères**. Dropdown : 1ʳᵉ ligne « Rechercher : {saisie} » (recherche texte libre) + groupe « Suggestions » avec la sous-chaîne matchée en gras.
+- **Suggestions** : endpoint dédié `/v1/search/suggest?q=<saisie>&limit=8&mode=<mode>` (contenu indexé du corpus du mode + suggestions apprises, sauf en mode `emplois_formation`), *throttle* ~300 ms, à partir de **3 caractères**. Dropdown : 1ʳᵉ ligne « Rechercher : {saisie} » (recherche texte libre) + groupe « Suggestions » avec la sous-chaîne matchée en gras.
 - **Déclenchement de la recherche** (pas de bouton de soumission sur la page résultats) : touche **Entrée**, **sélection d'une suggestion** ou de la ligne « Rechercher : … », ou **vidage** du champ (retire `q`).
 
 ## Architecture technique
@@ -148,6 +149,10 @@ Composant [`SearchBar.tsx`](../../ui/app/beta/_components/SearchBar.tsx) :
 - **Collections** : `search_jobs`, `search_jobs_with_training`, `search_trainings` (MongoDB), une par mode
 - **Index de recherche** : `<collection>_index` (mongot / Lucene), définition commune `SEARCH_ITEM_INDEX_DEFINITION` (`search-corpus.model.ts`), réglages par corpus dans `SEARCH_CORPORA` (`search.service.ts`)
 - **Champs full-text** : `title`, `description`, `keywords`, `organization_name` (analyseur `lucene.french`)
-- **Champs filtrables** : `type`, `type_filter_label`, `sub_type`, `contract_type`, `level`, `activity_sector`, `organization_name`, `is_disabled_elligible`, `start_type`, `start_date` (range), `smart_apply`, `is_algo_company`, `is_formation_included`
+- **Champs filtrables** : `type`, `type_filter_label`, `sub_type`, `contract_type`, `level`, `activity_sector`, `organization_name`, `is_disabled_elligible`, `start_type`, `start_date` (range), `smart_apply`, `is_algo_company`, `is_formation_included`, `is_multicast`
 - **Géosearch** : champ `location` (GeoJSON Point), rayon en mètres dans l'opérateur `geoWithin`
 - **Facettes** : calculées via `$searchMeta` en parallèle de la requête principale
+
+## Route de l'API v3 : `GET /api/v3/search`
+
+Même moteur, exposé aux partenaires via l'API Apprentissage (jeton `api-apprentissage`, #5985). Paramètres : `q` (obligatoire), `mode` (`emplois` par défaut ou `formations`), `latitude` et `longitude` (ensemble), `radius`, `level` (niveau européen `3` à `7`, converti en libellé du corpus ; filtre inclusif comme `/v1/search` : les items sans niveau ou au niveau « Indifférent » sortent aussi), `page` (0 à 19), `hitsPerPage` (20 max). En mode `emplois`, seules les offres `is_multicast: true` de `search_jobs` sortent, sans les entreprises à contacter (`is_algo_company: false`). Le mode `emplois_formation` n'est pas exposé : aucune offre déposée par un CFA ou un GEIQ (`search_jobs_with_training`) ne sort de cette route, même diffusable, ni donc du serveur MCP de l'API Apprentissage. Après une MEP qui ajoute le champ, les items n'ont `is_multicast` qu'une fois `fillSearchItemsCollection` passé (mis en file par la migration). Réponse `{ hits, nbHits, page, nbPages }` ; chaque hit porte une liste blanche de champs (`zSearchApiV3Hit`) et `lba_url`, le lien vers sa fiche. Les recherches ne sont pas journalisées dans `search_queries`.

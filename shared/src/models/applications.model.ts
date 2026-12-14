@@ -33,6 +33,13 @@ export enum CompanyFeebackSendStatus {
   ERROR = "ERROR",
 }
 
+/** Rang d'une relance dans son cycle : un cycle compte deux envois au plus (cf. getReminderRankToSend). */
+export const ZApplicationRecruiterReminder = z.object({
+  rank: z.union([z.literal(1), z.literal(2)]).describe("Numéro de l'envoi dans le cycle de relance"),
+  sent_at: z.date().describe("Date d'envoi de la relance"),
+})
+export type IApplicationRecruiterReminder = z.output<typeof ZApplicationRecruiterReminder>
+
 const ZApplicationOld = z.strictObject({
   _id: zObjectId,
   applicant_id: zObjectId,
@@ -59,6 +66,10 @@ const ZApplicationOld = z.strictObject({
   company_feedback_reasons: z.array(extensions.buildEnum(RefusalReasons)).nullish(),
   company_feedback_date: z.date().nullish().describe("Date d'intention/avis donnée"),
   company_feedback_send_status: extensions.buildEnum(CompanyFeebackSendStatus).nullable().describe("Etat de l'envoi de l'intention de recrutement"),
+  recruiter_reminders: z
+    .array(ZApplicationRecruiterReminder)
+    .nullish()
+    .describe("Relances envoyées au recruteur alors que cette candidature était sans réponse (#5788). Absent : jamais relancée."),
   company_siret: extensions.siret.nullable().describe("Siret de l'entreprise"),
   company_email: z.string().describe("Email de l'entreprise"),
   company_phone: z.string().nullish().describe("Numéro de téléphone du recruteur"),

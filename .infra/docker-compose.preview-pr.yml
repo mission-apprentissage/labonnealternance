@@ -66,19 +66,6 @@ services:
   #     - server:/data
   #     - ./.env_server:/app/server/.env
 
-  stream_processor:
-    <<: *default
-    deploy:
-      resources:
-        limits:
-          memory: 300m
-    image: "ghcr.io/mission-apprentissage/mna_lba_server:preview-{{pr_number}}"
-    container_name: lba_{{pr_number}}_stream_processor
-    command: ["yarn", "cli", "stream_processor:start"]
-    volumes:
-      - server:/data
-      - ./.env_server:/app/server/.env
-
 volumes:
   server:
 

@@ -9,6 +9,10 @@ import { z } from "zod"
 
 import { blankComputedJobPartner } from "@/jobs/offre-partenaire/fill-computed-jobs-partners"
 
+// xml2js tourne en explicitArray:false : un nœud porteur d'un attribut devient { _, $ }, un nœud sans attribut devient la chaîne seule.
+// Des localisations étrangères du flux arrivent sans attribut code : on les normalise plutôt que de rejeter l'offre entière.
+const ZCleverConnectCodedLabel = z.union([z.object({ _: z.string(), $: z.object({ code: z.string() }) }), z.string().transform((label) => ({ _: label, $: null }))])
+
 const ZCleverConnectjobJobLocation = z.object({
   $: z.object({
     label: z.string(),
@@ -17,9 +21,9 @@ const ZCleverConnectjobJobLocation = z.object({
   }),
   city: z.string().nullish(),
   postalCode: z.string().nullish(),
-  department: z.object({ _: z.string(), $: z.object({ code: z.string() }) }).nullish(),
-  state: z.object({ _: z.string(), $: z.object({ code: z.string() }) }).nullish(),
-  country: z.object({ _: z.string(), $: z.object({ code: z.string() }) }),
+  department: ZCleverConnectCodedLabel.nullish(),
+  state: ZCleverConnectCodedLabel.nullish(),
+  country: ZCleverConnectCodedLabel,
 })
 type ICleverConnectjobJobLocation = z.output<typeof ZCleverConnectjobJobLocation>
 

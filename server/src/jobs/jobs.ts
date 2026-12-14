@@ -1,5 +1,7 @@
+import type { CronDef } from "job-processor"
 import { addJob, initJobProcessor } from "job-processor"
 import { ObjectId } from "mongodb"
+import { SCHEDULED_REPLY_CRON_INTERVAL_MINUTES } from "shared/constants/application"
 
 import { getLoggerWithContext, logger } from "@/common/logger"
 import { getDatabase } from "@/common/utils/mongodb-utils"
@@ -13,6 +15,7 @@ import {
   generateSearchItemsKeywordsContinuous,
   submitSearchItemsKeywordsBatch,
 } from "@/services/search/search-items-keywords.service"
+import { updateSeoSecteurs } from "@/services/seo.service"
 import { generateSitemap } from "@/services/sitemap.service"
 import { anonimizeUsersWithAccounts } from "./anonymization/anonimize-users-with-accounts"
 import { anonymizeApplicantsAndApplications } from "./anonymization/anonymize-applicant-and-applications"
@@ -69,10 +72,12 @@ import { syncEtablissementDates } from "./rdv/sync-etablissement-dates"
 import { syncEtablissementsAndFormations } from "./rdv/sync-etablissements-and-formations"
 import { createApiUser } from "./recruiters/create-api-user"
 import { deactivateClosedSiretAccounts } from "./recruiters/deactivate-closed-siret-accounts"
+import { deactivateUnreferencedCfaAccounts } from "./recruiters/deactivate-unreferenced-cfa-accounts"
 import { disableApiUser } from "./recruiters/disable-api-user"
 import { nurturingEntreprises } from "./recruiters/nurturing-entreprises"
 import { OPCO_REMINDER_JOB_NAME, opcoReminderJob } from "./recruiters/opco-reminder-job"
 import { recruiterOfferExpirationReminderJob } from "./recruiters/recruiter-offer-expiration-reminder-job"
+import { recruiterPendingApplicationsReminderJob } from "./recruiters/recruiter-pending-applications-reminder-job"
 import { resetApiKey } from "./recruiters/reset-api-key"
 import { updateSiretInfosInError } from "./recruiters/update-siret-infos-in-error-job"
 import { analyzeSearchQueries, rollbackSearchSuggestions } from "./search/analyze-search-queries"
@@ -85,13 +90,27 @@ import { updateBrevoBlockedEmails } from "./update-brevo-blocked-emails/update-b
 import { controlApplications } from "./verifications/control-applications"
 import { controlAppointments } from "./verifications/control-appointments"
 
-export async function setupJobProcessor() {
-  logger.info("Setup job processor")
-  return initJobProcessor({
-    workerTags: config.worker === "runner-1" ? ["main"] : ["slave"],
-    db: getDatabase(),
-    logger: getLoggerWithContext("script"),
-    crons: ["local", "preview", "pentest"].includes(config.env)
+// Instance sandbox (#6070) : seuls les crons qui font vivre les offres et candidatures déposées par API.
+const SANDBOX_CRONS: ReadonlySet<string> = new Set([
+  "Traitement complet des jobs_partners par API",
+  "Expiration des offres jobs_partners",
+  "Clôture des offres jobs_partners au seuil de candidatures",
+  "Scan et envoi des candidatures",
+  "Ramasse des batchs Mistral classification jobs_partners",
+])
+
+const restrictToSandbox = (crons: Record<string, CronDef>): Record<string, CronDef> =>
+  config.env === "sandbox" ? Object.fromEntries(Object.entries(crons).filter(([name]) => SANDBOX_CRONS.has(name))) : crons
+
+// Une seule réplique en sandbox : elle prend les crons des deux tags.
+export const getWorkerTags = (): string[] => {
+  if (config.env === "sandbox") return ["main", "slave"]
+  return config.worker === "runner-1" ? ["main"] : ["slave"]
+}
+
+export function buildCrons(): Record<string, CronDef> {
+  return restrictToSandbox(
+    ["local", "preview", "pentest"].includes(config.env)
       ? {}
       : {
           ...(config.env === "recette" ? {} : importers),
@@ -196,6 +215,11 @@ export async function setupJobProcessor() {
           "Envoi des mails de relance pour l'expiration des offres à J+1": {
             cron_string: "25 9 * * *",
             handler: async () => recruiterOfferExpirationReminderJob(1),
+          },
+          "Envoi des relances aux recruteurs pour leurs candidatures en attente": {
+            cron_string: "40 9 * * *",
+            handler: recruiterPendingApplicationsReminderJob,
+            maxRuntimeInMinutes: 30,
           },
           [OPCO_REMINDER_JOB_NAME]: {
             cron_string: "30 0 * * 1,3,5",
@@ -424,7 +448,7 @@ export async function setupJobProcessor() {
             tag: "main",
           },
           "Emission des intentions des recruteurs": {
-            cron_string: "*/10 * * * *",
+            cron_string: `*/${SCHEDULED_REPLY_CRON_INTERVAL_MINUTES} * * * *`,
             handler: processRecruiterIntentions,
             tag: "main",
           },
@@ -451,6 +475,10 @@ export async function setupJobProcessor() {
             cron_string: "0 4 * * SAT",
             handler: updateSEO,
           },
+          "Mise à jour des données calculées pour les pages SEO secteur": {
+            cron_string: "0 5 * * *",
+            handler: updateSeoSecteurs,
+          },
           "Traitement des recruteur LBA par la pipeline jobs partners": {
             cron_string: "0 10 * * SUN",
             handler: async () => processRecruteursLba(),
@@ -473,6 +501,12 @@ export async function setupJobProcessor() {
             handler: config.env === "production" ? async () => deactivateClosedSiretAccounts({ maxDurationMinutes: 10 }) : async () => Promise.resolve(0),
             maxRuntimeInMinutes: 20,
           },
+          // 15 janvier et 15 juin (#3316). Production seule : en recette, les SIRET de test absents du Référentiel
+          // désactiveraient les comptes CFA de recette.
+          "Désactivation des CFA absents du Référentiel": {
+            cron_string: "0 6 15 1,6 *",
+            handler: config.env === "production" ? async () => deactivateUnreferencedCfaAccounts() : async () => Promise.resolve(0),
+          },
           "update-handi-engagement": {
             cron_string: "45 4 * * SAT",
             handler: async () => updateHandiEngagement(),
@@ -486,7 +520,17 @@ export async function setupJobProcessor() {
             cron_string: "30 5 * * TUE",
             handler: async () => importReferentielRomeNaf(),
           },
-        },
+        }
+  )
+}
+
+export async function setupJobProcessor() {
+  logger.info("Setup job processor")
+  return initJobProcessor({
+    workerTags: getWorkerTags(),
+    db: getDatabase(),
+    logger: getLoggerWithContext("script"),
+    crons: buildCrons(),
     jobs: {
       "indexes:recreate": {
         handler: async (job) => {
@@ -497,6 +541,9 @@ export async function setupJobProcessor() {
       },
       "closed-siret:deactivate": {
         handler: async (job) => deactivateClosedSiretAccounts(job.payload as any),
+      },
+      "cfa-referentiel:deactivate": {
+        handler: async (job) => deactivateUnreferencedCfaAccounts(job.payload as any),
       },
       "update-handi-engagement:force": {
         // Déclenchement manuel uniquement, cf. UpdateHandiEngagementOptions.force.

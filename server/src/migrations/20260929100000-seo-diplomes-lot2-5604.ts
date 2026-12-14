@@ -32,7 +32,6 @@ export const diplomesData = [
     romes: ["D1101"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Boucher est un diplôme national de niveau 3 (CAP) qui forme à la découpe et à la transformation des viandes en boucherie artisanale ou en rayon boucherie. Cette formation en alternance prépare à réceptionner et stocker les viandes, réaliser des coupes de gros, désosser, parer et ficeler les morceaux, puis élaborer des préparations bouchères crues prêtes à la vente, dans le respect des règles d'hygiène et de traçabilité. Le diplôme permet de travailler comme boucher préparateur ou ouvrier qualifié en rayon boucherie, et de poursuivre ses études en certificat de spécialisation, en brevet professionnel ou en bac pro.",
@@ -82,7 +81,6 @@ export const diplomesData = [
     romes: ["F1603"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Monteur en installations sanitaires (MIS) est un diplôme national de niveau 3 (CAP) qui forme au métier de plombier. Cette formation en alternance prépare à installer les appareils sanitaires, les chauffe-eau et les réseaux d'eau, de gaz et d'évacuation, puis à les mettre en service et à les entretenir, dans les logements, les bureaux ou les bâtiments industriels et agricoles. Il remplace l'ancien CAP Installateur sanitaire. Le diplôme permet de travailler comme plombier ou installateur sanitaire, ou de poursuivre vers le bac pro Installateur en chauffage, climatisation et énergies renouvelables ou le BP Monteur en installations du génie climatique et sanitaire.",
@@ -132,7 +130,6 @@ export const diplomesData = [
     romes: ["A1208", "A1203", "A1202"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP agricole (CAPa) Jardinier paysagiste est un diplôme national de niveau 3 délivré par le ministère de l'Agriculture, qui forme à l'aménagement et à l'entretien des jardins privés et des espaces verts publics. Cette formation en alternance prépare à planter des végétaux, semer des gazons, installer l'arrosage ou de petits ouvrages, entretenir les espaces paysagers et assurer l'entretien courant du matériel, en toute sécurité. Le titulaire travaille le plus souvent dans une entreprise du paysage ou au service espaces verts d'une collectivité. Il peut aussi, sous certaines conditions, poursuivre ses études en certificat de spécialisation, en brevet professionnel ou en bac pro Aménagements paysagers.",
@@ -182,7 +179,6 @@ export const diplomesData = [
     romes: ["G1603", "G1607", "G1803"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Production et service en restaurations (PSR) est un diplôme national de niveau 3 (CAP) qui forme aux métiers de la restauration rapide, de la restauration collective et des cafétérias. Cette formation en alternance prépare à réaliser des préparations alimentaires simples, à approvisionner les espaces de vente, à accueillir, servir et encaisser les clients, et à entretenir les locaux dans le respect des règles d'hygiène. Il a remplacé le CAP Agent polyvalent de restauration. Le titulaire travaille en restauration rapide, en cafétéria ou en cantine, et peut, sous certaines conditions, poursuivre ses études en certificat de spécialisation ou en bac pro.",
@@ -232,7 +228,6 @@ export const diplomesData = [
     romes: ["D1102"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Boulanger est un diplôme national de niveau 3 (CAP) qui forme à la fabrication des pains courants, des pains de tradition française, des viennoiseries et de produits simples de restauration boulangère. Cette formation en alternance prépare à réceptionner et stocker les matières premières, peser, pétrir, façonner et cuire, puis présenter les produits au personnel de vente, dans le respect des règles d'hygiène et de sécurité. Le titulaire travaille en boulangerie artisanale, en grande surface ou dans l'industrie agroalimentaire, et peut poursuivre ses études en certificat de spécialisation, en brevet professionnel ou en bac pro.",
@@ -282,7 +277,6 @@ export const diplomesData = [
     romes: ["M1602", "M1607", "D1401", "M1501"],
     kpis: {
       duration: "2 à 3 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le bac pro Assistance à la gestion des organisations et de leurs activités (AGOrA) est un diplôme national de niveau 4 (bac) qui forme aux métiers de la gestion administrative. Cette formation en alternance prépare à gérer les relations avec les clients, les usagers ou les adhérents, à suivre les stocks et la trésorerie, et à assurer l'administration du personnel. Le bac pro AGOrA a remplacé le bac pro Gestion-Administration. Il permet de travailler dans une PME, un commerce, une association, une collectivité ou une administration, ou de poursuivre ses études en BTS.",
@@ -332,7 +326,6 @@ export const diplomesData = [
     romes: ["D1209"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Fleuriste est un diplôme national de niveau 3 (CAP) qui forme au métier de fleuriste, une activité à la fois artisanale et artistique. Cette formation en alternance prépare à réceptionner, préparer et entretenir les fleurs et les plantes, à réaliser des bouquets et des compositions florales, puis à accueillir, conseiller et fidéliser la clientèle. Le titulaire travaille en boutique de fleurs, en rayon spécialisé d'une grande surface ou d'une jardinerie, ou dans une entreprise de décoration. Il peut poursuivre vers le brevet professionnel (BP) Fleuriste, diplôme national, ou vers le brevet technique des métiers (BTM) Fleuriste, titre des chambres de métiers et de l'artisanat.",
@@ -382,7 +375,6 @@ export const diplomesData = [
     romes: ["H2902", "H2913", "H2914"],
     kpis: {
       duration: "2 à 3 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le bac pro Technicien en chaudronnerie industrielle (TCI) est un diplôme national de niveau 4 (bac) qui forme des spécialistes de la transformation du métal. Cette formation en alternance prépare à fabriquer des ensembles chaudronnés, des pièces de tôlerie, des tuyauteries industrielles et des structures métalliques, surtout en atelier mais aussi sur chantier. Le technicien lit les plans, prépare la fabrication avec des outils numériques, découpe, met en forme, assemble et contrôle les pièces. Le diplôme permet de travailler dans l'aéronautique, le naval, le ferroviaire ou l'énergie, ou, avec un bon dossier, de poursuivre en BTS, par exemple le BTS Conception et réalisation en chaudronnerie industrielle.",
@@ -432,7 +424,6 @@ export const diplomesData = [
     romes: ["D1507", "D1505", "D1106", "D1214", "D1107"],
     kpis: {
       duration: "1 à 2 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le CAP Équipier polyvalent du commerce (EPC) est un diplôme national de niveau 3 (CAP) qui forme aux métiers d'employé de commerce et de vendeur en magasin. Cette formation en alternance prépare à réceptionner et stocker les marchandises, approvisionner les rayons, mettre en valeur les produits, accueillir et conseiller les clients, encaisser leurs achats et leur remettre les commandes passées en ligne. Le CAP EPC a remplacé les anciens CAP Employé de commerce multi-spécialités, Employé de vente spécialisé et Vendeur-magasinier en pièces de rechange et équipements automobiles. Il permet de travailler en supermarché, en commerce de proximité ou chez un grossiste, ou de poursuivre ses études en bac pro.",
@@ -482,7 +473,6 @@ export const diplomesData = [
     romes: ["I1304", "I1310"],
     kpis: {
       duration: "2 à 3 ans",
-      salaire: "504€ - 1 867€",
     },
     description: {
       text: "Le bac pro Maintenance des systèmes de production connectés (MSPC) est un diplôme national de niveau 4 (bac) qui forme des techniciens de maintenance industrielle. Cette formation en alternance prépare à surveiller, dépanner et améliorer des équipements de production qui associent mécanique, électricité, pneumatique et hydraulique, en s'appuyant sur les outils numériques et les données des machines. Il remplace l'ancien bac pro Maintenance des équipements industriels (MEI). Le diplôme permet de travailler comme technicien ou agent de maintenance dans l'industrie, ou, avec un bon dossier, de poursuivre en BTS, par exemple le BTS Maintenance des systèmes.",
@@ -533,7 +523,7 @@ export const up = async () => {
     await collection.updateOne(
       { slug: diplome.slug },
       {
-        $set: { ...diplome, "kpis.duration": kpis.duration, "kpis.salaire": kpis.salaire, "metiers.text": metiers.text, updated_at: now },
+        $set: { ...diplome, "kpis.duration": kpis.duration, "metiers.text": metiers.text, updated_at: now },
         $setOnInsert: { _id: new ObjectId(), "kpis.entreprises": 0, "kpis.offres": 0, "metiers.liste": [], ecoles: [], cards: [], created_at: now },
       },
       { upsert: true }

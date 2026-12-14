@@ -23,6 +23,7 @@ import { zV1JobsRoutes } from "./jobs.routes.js"
 import { zJobsPartnersAdminRoutes } from "./jobs-partners-admin.routes.js"
 import { zJobsPartnersModerationRoutes } from "./jobs-partners-moderation.routes.js"
 import { zLoginRoutes } from "./login.routes.js"
+import { zNewslettersRoutes } from "./newsletters.routes.js"
 import { zPartnersRoutes } from "./partners.routes.js"
 import { zRecruiterRoutes } from "./recruiters.routes.js"
 import { zReportedCompanyRoutes } from "./reported-company.routes.js"
@@ -37,6 +38,7 @@ import { zUserRecruteurRoutes } from "./user.routes.js"
 import { zApplicationRoutesV2 } from "./v2/application.routes.v2.js"
 import { zAppointmentsRouteV2 } from "./v2/appointments.routes.v2.js"
 import { zJobsRoutesV3 } from "./v3/jobs/jobs.routes.v3.js"
+import { zSearchRoutesV3 } from "./v3/search/search.routes.v3.js"
 
 const zRoutesGetP1 = {
   ...zCoreRoutes.get,
@@ -73,10 +75,12 @@ const zRoutesGetP5 = {
   ...zFormulaireRoute.get,
   ...zRecruiterRoutes.get,
   ...zJobsRoutesV3.get,
+  ...zSearchRoutesV3.get,
   ...zSearchRoutes.get,
   ...zJobsPartnersAdminRoutes.get,
   ...zJobsPartnersModerationRoutes.get,
   ...zFeedbackFormsRoutes.get,
+  ...zNewslettersRoutes.get,
   ...zAppointmentsRouteV2.get,
 } as const
 
@@ -114,6 +118,7 @@ const zRoutesPost3 = {
   ...zJobsPartnersAdminRoutes.post,
   ...zJobsPartnersModerationRoutes.post,
   ...zFeedbackFormsRoutes.post,
+  ...zNewslettersRoutes.post,
   ...zRgpdErasureRoutes.post,
   ...zPrivateWebVitalsRoutes.post,
 }
@@ -130,12 +135,14 @@ const zRoutesPut = {
   ...zUpdateLbaCompanyRoutes.put,
   ...zJobsRoutesV3.put,
   ...zFeedbackFormsRoutes.put,
+  ...zNewslettersRoutes.put,
 } as const
 
 const zRoutesDelete = {
   ...zUserRecruteurRoutes.delete,
   ...zFormulaireRoute.delete,
   ...zFeedbackFormsRoutes.delete,
+  ...zNewslettersRoutes.delete,
 } as const
 
 const zRoutesPatch = {

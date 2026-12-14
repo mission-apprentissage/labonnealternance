@@ -9,7 +9,7 @@ import type { ISearchItem } from "shared/models/search-corpus.model"
 import { isGeiqEntreprise } from "shared/services/is-geiq-entreprise"
 import { getJobCompanyDisplayName, getWorkplaceDisplayName } from "shared/utils/company-display-name"
 import { logger } from "@/common/logger"
-import { getDbCollection } from "@/common/utils/mongodb-utils"
+import { getDbCollection, isSearchDisabled } from "@/common/utils/mongodb-utils"
 import { sentryCaptureException } from "@/common/utils/sentry-utils"
 import { notifyToSlack } from "@/common/utils/slack-utils"
 import { sanitizeTextField, sanitizeToPlainText } from "@/common/utils/string-utils"
@@ -72,6 +72,7 @@ export const jobsProjection: Partial<Record<keyof IJobsPartnersOfferPrivate, 1>>
   contract_start_type: 1,
   contract_start_is_flexible: 1,
   contract_is_disabled_elligible: 1,
+  offer_multicast: 1,
 }
 
 type ProjectedJobFields =
@@ -99,6 +100,7 @@ type ProjectedJobFields =
   | "contract_start_type"
   | "contract_start_is_flexible"
   | "contract_is_disabled_elligible"
+  | "offer_multicast"
 
 /** Offre jobs_partners projetée + champs dérivés des lookups (batch et sync incrémentale). */
 export type IJobPartnerForSearchItem = Pick<IJobsPartnersOfferPrivate, ProjectedJobFields> & {
@@ -140,6 +142,28 @@ export const loadRomeLabelByCode = async (): Promise<Map<string, string>> => {
     if (code && intitule) map.set(code, intitule)
   }
   return map
+}
+
+// Une heure : importReferentielRome vide la collection puis la remplit fiche par fiche, depuis un
+// autre process que l'API. Une lecture pendant l'import met en cache un référentiel tronqué.
+const ROME_LABELS_CACHE_TTL_MS = 60 * 60 * 1000
+let romeLabelsCache: { value: Promise<Map<string, string>>; expiresAt: number } | null = null
+
+/** loadRomeLabelByCode mis en cache, pour les chemins de requête. */
+export const getCachedRomeLabelByCode = (): Promise<Map<string, string>> => {
+  if (!romeLabelsCache || romeLabelsCache.expiresAt <= Date.now()) {
+    const value = loadRomeLabelByCode()
+    romeLabelsCache = { value, expiresAt: Date.now() + ROME_LABELS_CACHE_TTL_MS }
+    // Un échec de chargement ne doit pas rester en cache.
+    value.catch(() => {
+      if (romeLabelsCache?.value === value) romeLabelsCache = null
+    })
+  }
+  return romeLabelsCache.value
+}
+
+export const resetRomeLabelByCodeCache = () => {
+  romeLabelsCache = null
 }
 
 /** Résout des codes ROME en intitulés uniques (ignore les codes inconnus / vides). */
@@ -345,6 +369,7 @@ const buildFormationSearchItemFrom = (formation: IFormationForSearchItem, point:
   is_start_flexible: null,
   is_algo_company: false,
   is_formation_included: null,
+  is_multicast: null,
   smart_apply: null,
   application_count: null,
   title: dedupeRepeatedTitle(formation.intitule_rco || ""),
@@ -400,6 +425,7 @@ export const buildJobOfferSearchItem = (job: IJobPartnerForSearchItem, ctx: Sear
   is_start_flexible: job.contract_start_is_flexible ?? null,
   is_algo_company: false,
   is_formation_included: isFormationIncluded(job),
+  is_multicast: job.offer_multicast === true,
   smart_apply: job.apply_email ? true : false,
   application_count: job.application_count,
   title: dedupeRepeatedTitle(job.offer_title || ""),
@@ -446,6 +472,7 @@ export const buildRecruteurSearchItem = (job: IJobPartnerForSearchItem, ctx: Sea
     is_algo_company: true,
     // Entreprise, pas une offre : ni CFA ni GEIQ au sens « formation incluse ».
     is_formation_included: false,
+    is_multicast: job.offer_multicast === true,
     smart_apply: job.apply_email ? true : false,
     application_count: job.application_count,
     title: organizationName,
@@ -622,6 +649,9 @@ const DELTA_CHUNK_SIZE = 500
  * complète, garde le chargement frais.
  */
 export const syncJobPartnersToSearchItemsInChunks = async (ids: ObjectId[]): Promise<{ upserted: number; removed: number }> => {
+  // Corpus absent en sandbox (cf. isSearchDisabled), comme pour la reconstruction fillSearchItemsCollection.
+  if (isSearchDisabled()) return { upserted: 0, removed: 0 }
+
   const ctx = ids.length ? await getSearchItemBuildContext() : undefined
 
   let upserted = 0

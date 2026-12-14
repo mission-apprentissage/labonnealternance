@@ -58,9 +58,12 @@ paths = [
   '''\.infra/env.production\.yml''',
   '''\.infra/env.recette\.yml''',
   '''\.infra/env.preview\.yml''',
+  '''\.infra/env.sandbox\.yml''',
   '''\.infra/env.local\.yml''',
   '''gitleaks-fingerprints-baseline.txt''',
   # Uniquement le doc contenant des exemples de credentials factices — pas tout docs/
   # (un vrai secret collé dans une doc future doit rester détectable).
-  '''docs/infrastructure/mongodb-local\.md'''
+  '''docs/infrastructure/mongodb-local\.md''',
+  # URI MongoDB et secrets fictifs des cas du test des contrôles du vault sandbox.
+  '''\.infra/tests/ansible/sandbox_checks\.sh'''
 ]

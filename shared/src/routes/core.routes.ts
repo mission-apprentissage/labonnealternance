@@ -7,7 +7,7 @@ const zResponse = z.strictObject({
   name: z.string(),
   version: z.string(),
   commitHash: z.string(),
-  env: z.enum(["local", "recette", "pentest", "production", "preview"]),
+  env: z.enum(["local", "recette", "pentest", "production", "preview", "sandbox"]),
   mongo: z.boolean(),
   error: z.boolean(),
   processor: z.unknown().optional(),

@@ -10,7 +10,6 @@ const ZSeoDiplomeKpis = z.object({
   duration: z.string(),
   entreprises: z.number(),
   offres: z.number(),
-  salaire: z.string(),
 })
 
 const ZSeoDiplomeProgrammeSections = z.object({

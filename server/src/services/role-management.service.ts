@@ -10,6 +10,7 @@ import { getLastStatusEvent, getSortedStatusEvents } from "shared/utils/get-last
 import { parseEnum, parseEnumOrError } from "shared/utils/index"
 
 import { asyncForEach } from "@/common/utils/async-utils"
+import { getEmailLogos } from "@/common/utils/email-logos"
 import { getStaticFilePath } from "@/common/utils/get-static-file-path"
 import { getDbCollection, READ_OWN_WRITES } from "@/common/utils/mongodb-utils"
 import { sanitizeTextField } from "@/common/utils/string-utils"
@@ -58,7 +59,8 @@ const insertRoleIfAbsent = async (role: IRoleManagement): Promise<boolean> => {
 
 export const modifyPermissionToUser = async (
   props: RoleKey & Partial<Pick<IRoleManagement, "handiEngagement">>,
-  eventProps: Pick<IRoleManagementEvent, "reason" | "validation_type" | "granted_by" | "status">
+  eventProps: Pick<IRoleManagementEvent, "reason" | "validation_type" | "granted_by" | "status">,
+  { recordReasonChange = false }: { recordReasonChange?: boolean } = {}
 ): Promise<IRoleManagement> => {
   const now = new Date()
   const event: IRoleManagementEvent = {
@@ -86,7 +88,10 @@ export const modifyPermissionToUser = async (
   }
 
   const lastEvent = getLastStatusEvent(role.status)
-  if (lastEvent?.status === eventProps.status) {
+  // recordReasonChange : l'inscription crée le rôle en attente avant la validation automatique, dont le motif (refus, source indisponible) arrive donc à statut égal.
+  // Le motif posé par un admin ou un OPCO reste le dernier : un rejeu de la validation automatique ne le recouvre pas.
+  const isNewAutoReason = recordReasonChange && lastEvent?.validation_type === VALIDATION_UTILISATEUR.AUTO && lastEvent.reason !== eventProps.reason
+  if (lastEvent?.status === eventProps.status && !isNewAutoReason) {
     return role
   }
   const updatedRole = await getDbCollection("rolemanagements").findOneAndUpdate(
@@ -341,10 +346,7 @@ export const sendDeactivatedRecruteurMail = async ({
     subject: "Mise à jour de votre compte sur La bonne alternance",
     template: getStaticFilePath("./templates/mail-compte-desactive.mjml.ejs"),
     data: {
-      images: {
-        logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-        logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
-      },
+      images: getEmailLogos(),
       last_name: sanitizeTextField(last_name),
       first_name: sanitizeTextField(first_name),
       reason: sanitizeTextField(errorMessage),

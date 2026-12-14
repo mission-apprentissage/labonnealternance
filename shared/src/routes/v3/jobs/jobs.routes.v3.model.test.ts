@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest"
 import type { z } from "zod"
 
 import { OPCOS_LABEL, TRAINING_REMOTE_TYPE } from "../../../constants/recruteur.js"
+import { generateJobsPartnersOfferPrivate } from "../../../fixtures/job-partners.fixture.js"
 import { JOB_START_TYPE, JOB_STATUS_ENGLISH, type JOB_STATUS_ENGLISH_PUBLIC } from "../../../models/job.model.js"
 import type { IJobsPartnersOfferApi } from "../../../models/jobs-partners.model.js"
 import type { IJobOfferApiReadV3, zJobOfferApiReadV3, zJobRecruiterApiReadV3 } from "./jobs.routes.v3.model.js"
@@ -49,6 +50,7 @@ type IJobOfferExpected = {
     partner_label: string
     partner_job_id: string
   }
+  lba_url: string
   workplace: IJobRecruiterExpected["workplace"]
   apply: IJobRecruiterExpected["apply"]
   contract: {
@@ -61,6 +63,7 @@ type IJobOfferExpected = {
   }
   offer: {
     title: string
+    multicast: boolean
     rome_codes: string[]
     description: string
     target_diploma: {
@@ -592,7 +595,10 @@ describe("convertToJobOfferApiReadV3", () => {
   const id1 = new ObjectId()
 
   it("should convert job partner response from LBA to API format", () => {
-    const jobPartner: IJobsPartnersOfferApi = {
+    const lbaUrl = `https://labonnealternance.apprentissage.beta.gouv.fr/emploi/offres_emploi_lba/${id1}/operations-administratives`
+    const jobPartner: IJobsPartnersOfferApi & { offer_multicast: boolean; lba_url: string } = {
+      lba_url: lbaUrl,
+      offer_multicast: true,
       _id: id1,
       apply_phone: "0300000000",
       apply_url: "https://postler.com",
@@ -656,6 +662,7 @@ describe("convertToJobOfferApiReadV3", () => {
         partner_label: "La bonne alternance",
         partner_job_id: "partner_job_id",
       },
+      lba_url: lbaUrl,
       workplace: {
         siret: "11000001500013",
         brand: "Brand",
@@ -695,6 +702,7 @@ describe("convertToJobOfferApiReadV3", () => {
       },
       offer: {
         title: "Opérations administratives",
+        multicast: true,
         rome_codes: ["M1602"],
         description: "Exécute des travaux administratifs courants",
         target_diploma: {
@@ -722,5 +730,19 @@ describe("convertToJobOfferApiReadV3", () => {
     expect(jobsRouteApiv3Converters.convertToJobOfferApiReadV3(jobPartner)).toEqual(expected)
     // Une offre en modération sélectionnée par erreur ne doit pas sortir avec un statut hors contrat.
     expect(() => jobsRouteApiv3Converters.convertToJobOfferApiReadV3({ ...jobPartner, offer_status: JOB_STATUS_ENGLISH.EN_MODERATION })).toThrow()
+  })
+
+  it.each([
+    ["false", { offer_multicast: false }],
+    ["absent", { offer_multicast: undefined }],
+    ["null", { offer_multicast: null }],
+  ])("renvoie offer.multicast à false quand offer_multicast est %s", (_label, override) => {
+    const jobPartner = {
+      ...generateJobsPartnersOfferPrivate({ _id: id1, offer_status: JOB_STATUS_ENGLISH.ACTIVE }),
+      apply_url: "https://postler.com",
+      lba_url: "https://labonnealternance.apprentissage.beta.gouv.fr/emploi/offres_emploi_partenaires/x/y",
+      ...override,
+    }
+    expect(jobsRouteApiv3Converters.convertToJobOfferApiReadV3(jobPartner).offer.multicast).toBe(false)
   })
 })

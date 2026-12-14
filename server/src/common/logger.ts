@@ -5,11 +5,10 @@ import type { ResSerializerReply } from "fastify/types/logger"
 import type { Logger, LoggerOptions } from "pino"
 import pino from "pino"
 
+import { REDACTED, redactUrlQueryParams } from "@/common/utils/redact-url"
 import config from "@/config"
 
 const SENSIBLE_KEYS = new Set(["authorization", "password", "applicant_file_content", "apikey", "cookie", "set-cookie"])
-
-const REDACTED = "[Filtered]"
 
 // Recherche en texte libre de l'admin : nom ou e-mail d'un compte, masquée dans les logs et dans Sentry. Classement de
 // tous les paramètres déclarés : cf. QUERY_PARAMS_MASKED dans sentry.test.ts.
@@ -20,34 +19,9 @@ const isSensibleQueryParam = (key: string): boolean => {
   return lower.includes("token") || lower === "email" || PERSONAL_QUERY_PARAMS.has(lower) || SENSIBLE_KEYS.has(lower) || SENSIBLE_KEYS.has(lower.replace(/[-_]/g, ""))
 }
 
-/**
- * Le masquage par nom de clé ne voit pas un secret porté dans la valeur d'une URL : lien magique en
- * query string du referer, route qui lit son jeton dans la query. On masque ces paramètres (et
- * l'email) au niveau de la chaîne, sans parser l'URL : chemin, ordre et encodage restent intacts.
- */
-const redactUrl = (value: unknown): unknown => {
-  if (typeof value !== "string") return value
-  const queryStart = value.indexOf("?")
-  if (queryStart === -1) return value
-  const hashStart = value.indexOf("#", queryStart)
-  const query = value.slice(queryStart + 1, hashStart === -1 ? undefined : hashStart)
-  const redactedQuery = query
-    .split("&")
-    .map((pair) => {
-      const separator = pair.indexOf("=")
-      if (separator === -1) return pair
-      const rawKey = pair.slice(0, separator)
-      let key = rawKey
-      try {
-        key = decodeURIComponent(rawKey)
-      } catch {
-        // clé mal encodée : on la compare telle quelle
-      }
-      return isSensibleQueryParam(key) ? `${rawKey}=${REDACTED}` : pair
-    })
-    .join("&")
-  return value.slice(0, queryStart + 1) + redactedQuery + (hashStart === -1 ? "" : value.slice(hashStart))
-}
+// Le masquage par nom de clé ne voit pas un secret porté dans la valeur d'une URL : lien magique en query string
+// du referer, route qui lit son jeton dans la query.
+const redactUrl = (value: unknown): unknown => (typeof value === "string" ? redactUrlQueryParams(value, isSensibleQueryParam) : value)
 
 const withRedactedQueryParams = (query: unknown): unknown => {
   if (query == null || typeof query !== "object") return query

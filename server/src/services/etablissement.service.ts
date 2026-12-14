@@ -19,8 +19,10 @@ import { getLastStatusEvent, getSortedStatusEvents } from "shared/utils/get-last
 import { isTrainingOrganizationNafCode, normalizeNafCode, normalizeNafLabel } from "shared/utils/naf-utils"
 import { getEtablissementFromGouvSafe } from "@/common/apis/api-entreprise/api-entreprise.client"
 import { FCGetOpcoInfos } from "@/common/apis/france-competences/france-competences-client"
+import { REFERENTIEL_ORGANISMES_API_URL } from "@/common/apis/referentiel-organismes/referentiel-organismes.client"
 import { logger } from "@/common/logger"
 import { asyncForEach } from "@/common/utils/async-utils"
+import { getEmailLogos } from "@/common/utils/email-logos"
 import { getStaticFilePath } from "@/common/utils/get-static-file-path"
 import { getHttpClient } from "@/common/utils/http-utils"
 import { isEmailFromPrivateCompany, isEmailSameDomain } from "@/common/utils/mail-utils"
@@ -82,7 +84,7 @@ export const getEtablissementFromGouv = async (siret: string): Promise<IEtabliss
 }
 const getEtablissementFromReferentiel = async (siret: string): Promise<IReferentiel | null> => {
   try {
-    const { data } = await getHttpClient().get<IReferentiel>(`https://referentiel.apprentissage.beta.gouv.fr/api/v1/organismes/${siret}`)
+    const { data } = await getHttpClient().get<IReferentiel>(`${REFERENTIEL_ORGANISMES_API_URL}/organismes/${encodeURIComponent(siret)}`)
     return data
   } catch (error: any) {
     if (error?.response?.status === 404) {
@@ -468,6 +470,7 @@ export const entrepriseOnboardingWorkflow = {
       first_name,
       last_name,
       phone,
+      phone_hidden,
       siret,
       origin,
       opco,
@@ -479,6 +482,7 @@ export const entrepriseOnboardingWorkflow = {
       last_name: string
       first_name: string
       phone?: string
+      phone_hidden?: boolean
       email: string
       origin?: string | null
       opco: OPCOS_LABEL
@@ -514,7 +518,7 @@ export const entrepriseOnboardingWorkflow = {
     let validated = false
     // handiEngagement déclaré ici, appliqué au passage à GRANTED (cf. applyPendingHandiEngagementIfGranted)
     const { user: managingUser } = await createOrganizationUser({
-      userFields: { first_name, last_name, phone: phone ?? "", origin, email: formatedEmail, last_action_date: new Date() },
+      userFields: { first_name, last_name, phone: phone ?? "", phone_hidden, origin, email: formatedEmail, last_action_date: new Date() },
       is_email_checked: false,
       organization: { type: ENTREPRISE, entreprise },
       handiEngagement,
@@ -662,10 +666,7 @@ export const sendUserConfirmationEmail = async (user: IUserWithAccount) => {
     subject: "Confirmez votre adresse mail",
     template: getStaticFilePath("./templates/mail-confirmation-email.mjml.ejs"),
     data: {
-      images: {
-        logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-        logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
-      },
+      images: getEmailLogos(),
       last_name: sanitizeTextField(user.last_name),
       first_name: sanitizeTextField(user.first_name),
       confirmation_url: url,
@@ -696,7 +697,7 @@ export const sendEmailConfirmationEntreprise = async (userId: ObjectId, accessSt
       subject: "Confirmez votre adresse mail",
       template: getStaticFilePath("./templates/mail-nouvelle-offre-depot-simplifie.mjml.ejs"),
       data: {
-        images: { logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`, logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true` },
+        images: getEmailLogos(),
         last_name: sanitizeTextField(user.last_name),
         first_name: sanitizeTextField(user.first_name),
         email: sanitizeTextField(user.email),
@@ -732,8 +733,7 @@ export const sendMailCfaPremiumStart = async (etablissement: IEtablissement, typ
     data: {
       ...(type === "affelnet" ? { isAffelnet: true } : type === "parcoursup" ? { isParcoursup: true } : {}),
       images: {
-        logoLba: `${config.publicUrl}/images/emails/logo_LBA.png?raw=true`,
-        logoRf: `${config.publicUrl}/images/emails/logo_rf.png?raw=true`,
+        ...getEmailLogos(),
         logoParcoursup: `${config.publicUrl}/images/emails/logo_parcoursup.png`,
       },
       etablissement: {

@@ -43,6 +43,11 @@ export const PAGES = {
       title: "À propos",
       index: false,
     },
+    laLettreDeLAlternance: {
+      getPath: () => `/a-propos/la-lettre-de-l-alternance` as string,
+      title: "La lettre de l'alternance",
+      index: true,
+    },
     cgu: {
       getPath: () => `/conditions-generales-utilisation` as string,
       title: "Conditions générales d'utilisation",
@@ -71,6 +76,11 @@ export const PAGES = {
     alternanceMetiers: {
       getPath: () => `/alternance/metiers` as string,
       title: "Métiers en alternance",
+      index: true,
+    },
+    alternanceSecteurs: {
+      getPath: () => `/alternance/secteurs` as string,
+      title: "Secteurs en alternance",
       index: true,
     },
     alternanceVilles: {
@@ -307,6 +317,10 @@ export const PAGES = {
     backAdminFeedbackForms: {
       getPath: () => `/espace-pro/administration/formulaires-feedback` as string,
       title: "Formulaires de feedback",
+    },
+    backAdminNewsletters: {
+      getPath: () => `/espace-pro/administration/infolettres` as string,
+      title: "Infolettres",
     },
     backAdminFeedbackFormCreation: {
       getPath: () => `/espace-pro/administration/formulaires-feedback/creation` as string,
@@ -686,6 +700,10 @@ export const PAGES = {
     seoMetier: (metierSlug: string, metierLabel?: string): IPage => ({
       getPath: () => `/alternance/metier/${metierSlug}`,
       title: metierLabel ?? `Trouver une alternance en ${metierSlug}`,
+    }),
+    seoSecteur: (secteurSlug: string, secteurLabel?: string): IPage => ({
+      getPath: () => `/alternance/secteur/${secteurSlug}`,
+      title: secteurLabel ?? `Alternance ${secteurSlug}`,
     }),
     seoDiplome: (diplomeSlug: string, diplomeLabel?: string): IPage => ({
       getPath: () => `/alternance/diplome/${diplomeSlug}`,

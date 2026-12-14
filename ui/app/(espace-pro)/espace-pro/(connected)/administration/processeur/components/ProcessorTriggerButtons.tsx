@@ -16,6 +16,7 @@ type TriggerableJob =
   | "importCatalogueFormationJob"
   | "updateHandiEngagementForce"
   | "processSuggestionsNafLast24h"
+  | "recruiterPendingApplicationsReminderWithoutDelaysJob"
 
 const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hiddenInProduction?: boolean }[] = [
   { name: "processApplications", label: "Traitement des candidatures" },
@@ -32,6 +33,14 @@ const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hidd
     label: "Suggestions d'offres sur d'autres secteurs (dernières 24 h)",
     confirmMessage: "Ce job envoie l'email de suggestions aux nouveaux candidats des dernières 24 h qui ne l'ont pas encore reçu. Confirmer l'envoi ?",
     // Refusé en production côté serveur, cf. processSuggestionsNafLast24h
+    hiddenInProduction: true,
+  },
+  {
+    name: "recruiterPendingApplicationsReminderWithoutDelaysJob",
+    label: "Relance des candidatures en attente (sans délais)",
+    confirmMessage:
+      "Ce job envoie la relance suivante (envoi 1, puis envoi 2) à chaque recruteur ayant au moins 10 candidatures en attente, sans attendre les délais. Confirmer l'envoi ?",
+    // Refusé en production côté serveur, cf. recruiterPendingApplicationsReminderWithoutDelaysJob
     hiddenInProduction: true,
   },
 ]
@@ -81,12 +90,14 @@ function TriggerButton({ name, label, confirmMessage }: { name: TriggerableJob; 
 export function ProcessorTriggerButtons() {
   return (
     <Box sx={{ my: "24px" }}>
-      <Typography variant="h6" gutterBottom>
+      <Typography variant="h6" component="h2" gutterBottom>
         Déclencher un job manuellement
       </Typography>
-      <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <Box component="ul" className="fr-raw-list" sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         {JOBS.filter(({ hiddenInProduction }) => !(hiddenInProduction && publicConfig.env === "production")).map((job) => (
-          <TriggerButton key={job.name} name={job.name} label={job.label} confirmMessage={job.confirmMessage} />
+          <li key={job.name}>
+            <TriggerButton name={job.name} label={job.label} confirmMessage={job.confirmMessage} />
+          </li>
         ))}
       </Box>
     </Box>

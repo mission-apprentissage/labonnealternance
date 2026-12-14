@@ -5,12 +5,13 @@ import { generateSitemapFromUrlEntries } from "shared/utils/sitemap-utils"
 
 import { diplomeData } from "@/app/(editorial)/alternance/_components/diplome_data"
 import { metierData } from "@/app/(editorial)/alternance/_components/metier_data"
+import { secteurData } from "@/app/(editorial)/alternance/_components/secteur_data"
 import { villeData } from "@/app/(editorial)/alternance/_components/ville_data"
 import { getStaticMetiers } from "@/utils/get-static-data"
 import { getHostFromHeader } from "@/utils/request-utils"
 
 // Attention ! Il faut mettre à jour cette date lorsque le sitemap généré par ce fichier change
-export const mainSitemapLastModificationDate = new Date("2026-08-11T00:00:00.000Z")
+export const mainSitemapLastModificationDate = new Date("2026-11-24T00:00:00.000Z")
 
 // Une page référencée à la fois dans le sitemap et dans le llms.txt.
 // `label` et `description` ne servent qu'au llms.txt (le sitemap n'utilise que le path).
@@ -22,6 +23,10 @@ export type SitemapPage = {
 
 // Un groupe de pages partageant la même priorité dans le sitemap et une même section dans le llms.txt.
 // `optional: true` => la section est regroupée sous "## Optional" dans le llms.txt (cf. spec llmstxt.org).
+// `secteursIndexables` : slugs des secteurs qui ont des offres (cf. noindex de la page secteur).
+// Absent quand l'API n'a pas répondu : tous les secteurs sont alors publiés.
+export type SitemapOptions = { secteursIndexables?: string[] }
+
 export type SitemapPageGroup = {
   title: string
   priority: number
@@ -38,7 +43,7 @@ export type SitemapPageGroup = {
  * Attention : l'ordre des groupes définit l'ordre des URLs du sitemap. Ne pas réordonner sans
  * mettre à jour mainSitemapLastModificationDate.
  */
-export function getMainSitemapPageGroups(): SitemapPageGroup[] {
+export function getMainSitemapPageGroups({ secteursIndexables }: SitemapOptions = {}): SitemapPageGroup[] {
   const txtDirectory = path.join(process.cwd(), "config")
   const dataJobs = getStaticMetiers(txtDirectory)
 
@@ -48,6 +53,11 @@ export function getMainSitemapPageGroups(): SitemapPageGroup[] {
       priority: 0.9,
       pages: [
         { path: "/a-propos", label: "À propos", description: "Présentation de La bonne alternance, service public gratuit d'aide à l'alternance." },
+        {
+          path: "/a-propos/la-lettre-de-l-alternance",
+          label: "La lettre de l'alternance",
+          description: "Abonnement à l'infolettre de La bonne alternance sur LinkedIn et dernières éditions.",
+        },
         {
           path: "/barometre",
           label: "Baromètre de l'alternance",
@@ -177,6 +187,11 @@ export function getMainSitemapPageGroups(): SitemapPageGroup[] {
           description: "Trouver une alternance dans les grandes villes françaises : offres, logement, transports et vie d'alternant.",
         },
         {
+          path: "/alternance/secteurs",
+          label: "Secteurs en alternance",
+          description: "L'alternance par secteur : métiers, offres, entreprises qui recrutent, salaires et formations.",
+        },
+        {
           path: "/alternance/diplomes",
           label: "Diplômes en alternance",
           description: "Tous les diplômes accessibles en alternance (CAP, bac pro, BTS, titres pro, licence pro) : programme, durée et débouchés.",
@@ -200,6 +215,17 @@ export function getMainSitemapPageGroups(): SitemapPageGroup[] {
         label: `${metier.metier} en alternance`,
         description: `${metier.metier} : offres d'emploi et formations en alternance pour ce métier.`,
       })),
+    },
+    {
+      title: "L'alternance par secteur",
+      priority: 0.95,
+      pages: secteurData
+        .filter((secteur) => !secteursIndexables || secteursIndexables.includes(secteur.slug))
+        .map((secteur) => ({
+          path: `/alternance/secteur/${secteur.slug}`,
+          label: `Alternance ${secteur.secteur.toLowerCase()}`,
+          description: `Alternance en ${secteur.secteur.toLowerCase()} : métiers, offres, entreprises qui recrutent et formations.`,
+        })),
     },
     {
       title: "L'alternance par diplôme",
@@ -233,9 +259,9 @@ export function getMainSitemapPageGroups(): SitemapPageGroup[] {
   ]
 }
 
-export function generateMainSitemap(request: Request) {
+export function generateMainSitemap(request: Request, options: SitemapOptions = {}) {
   const host = getHostFromHeader(request)
-  const groups = getMainSitemapPageGroups()
+  const groups = getMainSitemapPageGroups(options)
 
   const sitemapEntries: SitemapUrlEntry[] = [
     { loc: host, priority: 1 },

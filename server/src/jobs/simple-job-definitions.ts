@@ -108,6 +108,7 @@ import { resetInvitationDates } from "./rdv/reset-invitation-dates"
 import { syncEtablissementDates } from "./rdv/sync-etablissement-dates"
 import { syncEtablissementsAndFormations } from "./rdv/sync-etablissements-and-formations"
 import { opcoReminderJob } from "./recruiters/opco-reminder-job"
+import { recruiterPendingApplicationsReminderJob, recruiterPendingApplicationsReminderWithoutDelaysJob } from "./recruiters/recruiter-pending-applications-reminder-job"
 import { updateSiretInfosInError } from "./recruiters/update-siret-infos-in-error-job"
 import { importReferentielRome } from "./referentiel-rome/referentiel-rome"
 import { analyzeSearchQueries } from "./search/analyze-search-queries"
@@ -217,6 +218,14 @@ export const simpleJobDefinitions: SimpleJobDefinition[] = [
   {
     fct: purgeModerationTexts,
     description: "Purge les textes et extraits des classifications de plus d'un an",
+  },
+  {
+    fct: recruiterPendingApplicationsReminderJob,
+    description: "Relance les recruteurs ayant au moins 10 candidatures en attente sur leurs offres LBA actives",
+  },
+  {
+    fct: recruiterPendingApplicationsReminderWithoutDelaysJob,
+    description: "Relance des candidatures en attente sans les critères de délai (test manuel, local, recette et preview)",
   },
   {
     fct: opcoReminderJob,

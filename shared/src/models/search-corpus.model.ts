@@ -26,6 +26,8 @@ export const ZSearchItem = z.object({
   is_start_flexible: z.boolean().nullable().describe("Date de démarrage flexible (offres uniquement)"),
   is_algo_company: z.boolean().nullable().describe("Candidature spontanée issue de l'algo recruteurs (tri : reléguées en fin de tri par date)"),
   is_formation_included: z.boolean().nullable().describe("Offre émise par un CFA (délégation) ou un GEIQ : emploi avec formation incluse (null pour les formations)"),
+  // Optionnel, cf. departement_code : un item indexé avant le backfill n'a pas le champ et ne sort pas de /v3/search.
+  is_multicast: z.boolean().nullable().optional().describe("Offre diffusable sur les sites partenaires (offer_multicast de jobs_partners, null pour les formations)"),
   smart_apply: z.boolean().nullable().describe("Indique si la candidature rapide est disponible"),
   application_count: z.number().nullable().describe("Nombre de candidatures reçues"),
   title: z.string().describe("Titre de l'offre"),
@@ -85,6 +87,7 @@ export const SEARCH_ITEM_INDEX_DEFINITION = {
       is_start_flexible: { type: "boolean" },
       is_algo_company: { type: "boolean" },
       is_formation_included: { type: "boolean" },
+      is_multicast: { type: "boolean" },
       location: { type: "geo" },
       departement_code: { type: "token" },
       region_code: { type: "token" },

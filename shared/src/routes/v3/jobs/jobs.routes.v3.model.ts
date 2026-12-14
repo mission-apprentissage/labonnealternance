@@ -52,6 +52,7 @@ export const zJobOfferApiReadV3 = z.object({
     partner_label: ZJobsPartnersOfferApi.shape.partner_label,
     partner_job_id: ZJobsPartnersOfferApi.shape.partner_job_id,
   }),
+  lba_url: z.url().describe("Lien vers la fiche de l'offre sur La bonne alternance"),
   workplace: zJobRecruiterApiReadV3.shape.workplace,
   apply: zJobRecruiterApiReadV3.shape.apply,
   contract: z.object({
@@ -64,6 +65,7 @@ export const zJobOfferApiReadV3 = z.object({
   }),
   offer: z.object({
     title: ZJobsPartnersOfferApi.shape.offer_title,
+    multicast: z.boolean().describe("Indique si l'offre peut être diffusée sur les sites partenaires de La bonne alternance"),
     rome_codes: ZJobsPartnersOfferApi.shape.offer_rome_codes,
     description: ZJobsPartnersOfferApi.shape.offer_description,
     target_diploma: ZJobsPartnersOfferApi.shape.offer_target_diploma,
@@ -254,7 +256,13 @@ export type IJobOfferApiWriteV3 = z.output<typeof zJobOfferApiWriteV3>
 export type IJobOfferApiWriteV3Input = z.input<typeof zJobOfferApiWriteV3>
 
 /** Offre lue en base, dont le statut peut encore être un statut non public (cf. toPublicJobStatus). */
-type IJobsPartnersOfferConvertible = Omit<IJobsPartnersOfferApi, "offer_status"> & { offer_status: JOB_STATUS_ENGLISH }
+type IJobsPartnersOfferConvertible = Omit<IJobsPartnersOfferApi, "offer_status"> & {
+  offer_status: JOB_STATUS_ENGLISH
+  // Champ privé de jobs_partners, absent des documents antérieurs à son ajout : seul `true` vaut diffusable.
+  offer_multicast?: boolean | null
+  // Calculé côté serveur (buildLbaUrlFromJob), qui seul connaît l'URL publique du site.
+  lba_url: string
+}
 
 function convertToJobWorkplaceReadV3(input: IJobsPartnersOfferConvertible | IJobsPartnersRecruiterApi): IJobRecruiterApiReadV3["workplace"] {
   return {
@@ -292,6 +300,7 @@ function convertToJobOfferApiReadV3(input: IJobsPartnersOfferConvertible): IJobO
       partner_label: input.partner_label,
       partner_job_id: input.partner_job_id,
     },
+    lba_url: input.lba_url,
 
     workplace: convertToJobWorkplaceReadV3(input),
     apply: convertToJobApplyReadV3(input),
@@ -307,6 +316,7 @@ function convertToJobOfferApiReadV3(input: IJobsPartnersOfferConvertible): IJobO
 
     offer: {
       title: input.offer_title,
+      multicast: input.offer_multicast === true,
       rome_codes: input.offer_rome_codes,
       description: input.offer_description,
       target_diploma: input.offer_target_diploma,

@@ -48,7 +48,7 @@ describe("migration seo-diplomes-lot1-5539", () => {
     sousTitre: slug,
     intituleLongFormation: "SECRETAIRE MEDICAL",
     romes: ["D1401", "M1609"],
-    kpis: { duration: "12 mois", entreprises: 0, offres: 0, salaire: "751€-980€" },
+    kpis: { duration: "12 mois", entreprises: 0, offres: 0 },
     description: { text: "texte existant", objectifs: [] },
     programme: { text: "programme existant", sections: { enseignements_generaux: [], enseignements_professionnels: [], competences_developpees: [] } },
     ecoles: [],
@@ -74,7 +74,7 @@ describe("migration seo-diplomes-lot1-5539", () => {
       expect.soft(diplome.programme.sections.enseignements_professionnels, diplome.slug).toHaveLength(5)
       expect.soft(diplome.programme.sections.competences_developpees, diplome.slug).toHaveLength(5)
       expect.soft(diplome.romes.length, diplome.slug).toBeGreaterThan(0)
-      expect.soft(diplome.kpis, diplome.slug).toMatchObject({ entreprises: 0, offres: 0, salaire: "504€ - 1 867€" })
+      expect.soft(diplome.kpis, diplome.slug).toMatchObject({ entreprises: 0, offres: 0 })
     }
   })
 
@@ -127,7 +127,6 @@ describe("migration seo-diplomes-lot1-5539", () => {
     const secretaireMedicale = await findBySlug("titre-pro-secretaire-medicale")
     expect.soft(secretaireMedicale?.romes).toEqual(["M1609"])
     expect.soft(secretaireMedicale?.description.text).toBe("texte existant")
-    expect.soft(secretaireMedicale?.kpis.salaire).toBe("751€-980€")
   })
 
   it("est rejouable : aucun doublon, identifiant et date de création conservés", async () => {

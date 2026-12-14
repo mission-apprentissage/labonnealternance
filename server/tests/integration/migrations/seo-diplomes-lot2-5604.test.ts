@@ -58,7 +58,7 @@ describe("migration seo-diplomes-lot2-5604", () => {
       expect.soft(diplome.programme.sections.competences_developpees, diplome.slug).toHaveLength(5)
       expect.soft(diplome.romes.length, diplome.slug).toBeGreaterThan(0)
       expect.soft(diplome.diplomeFormation, diplome.slug).toBeTruthy()
-      expect.soft(diplome.kpis, diplome.slug).toMatchObject({ entreprises: 0, offres: 0, salaire: "504€ - 1 867€" })
+      expect.soft(diplome.kpis, diplome.slug).toMatchObject({ entreprises: 0, offres: 0 })
     }
   })
 

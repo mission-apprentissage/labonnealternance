@@ -216,6 +216,7 @@ const QUERY_PARAMS_KEPT = [
   "limit",
   "longitude",
   "mode",
+  "multicast_only",
   "offer_status",
   "offset",
   "opco",
