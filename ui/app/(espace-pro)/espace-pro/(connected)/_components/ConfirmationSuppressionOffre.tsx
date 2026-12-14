@@ -8,17 +8,19 @@ import { useToast } from "@/app/hooks/useToast"
 import { ModalReadOnly } from "@/components/ModalReadOnly"
 import { cancelOffreFromAdmin } from "@/utils/api"
 import { MATOMO_EVENTS, pushMatomoEvent } from "@/utils/matomo-utils"
+import { refreshOffersTable } from "./refresh-offers-table"
 
 export interface ConfirmationSuppressionOffreProps {
   isOpen: boolean
   onClose: () => void
   offre: { _id: string }
+  initialMotif?: string
 }
 
 export default function ConfirmationSuppressionOffre(props: ConfirmationSuppressionOffreProps) {
   const toast = useToast()
   const client = useQueryClient()
-  const { isOpen, onClose, offre } = props
+  const { isOpen, onClose, offre, initialMotif } = props
   const titleId = useId()
 
   const submit = async (offreId: string, payload: IClotureRecrutementPayload) => {
@@ -29,7 +31,7 @@ export default function ConfirmationSuppressionOffre(props: ConfirmationSuppress
       description: "Votre offre a bien été mise à jour.",
     })
     await Promise.all([
-      client.invalidateQueries({ queryKey: ["offre-liste"] }),
+      refreshOffersTable(client),
       // La page des candidatures lit le statut de l'offre pour masquer ses boutons une fois l'offre clôturée.
       client.invalidateQueries({ queryKey: ["job-applications", offreId] }),
     ])
@@ -38,7 +40,7 @@ export default function ConfirmationSuppressionOffre(props: ConfirmationSuppress
   return (
     <ModalReadOnly isOpen={isOpen} onClose={onClose} ariaLabelledBy={titleId}>
       <Box sx={{ pb: fr.spacing("4v"), px: fr.spacing("4v") }}>
-        <ClotureRecrutementForm titleId={titleId} offreId={offre._id} onSuccess={onClose} onCancel={onClose} submit={submit} />
+        <ClotureRecrutementForm titleId={titleId} offreId={offre._id} initialMotif={initialMotif} onSuccess={onClose} onCancel={onClose} submit={submit} />
       </Box>
     </ModalReadOnly>
   )

@@ -60,6 +60,34 @@ describe("rendu des templates d'e-mails (#5796)", () => {
     expect(errors.map(({ tagName, message }) => `${tagName} : ${message}`)).toMatchSnapshot()
   })
 
+  // Le jeu commun rend toutes les conditions vraies : les variantes J-7 sans candidature et J-1 sont vérifiées à part.
+  it.each([
+    {
+      variant: "J-7 sans candidature",
+      data: { is_relance: false, offre: { applications_count: 0 } },
+      expected: ["Elle n'a pas encore reçu de candidature.", "Avez-vous trouvé votre alternant ou alternante ?"],
+      absent: ["Nous vous avons écrit", "Une dernière question", "candidatures</span> en"],
+    },
+    {
+      variant: "J-1 avec candidatures",
+      data: { is_relance: true, offre: { applications_count: 3, published_months: 4 } },
+      expected: ["3 candidatures</span> en 4 mois.", "Nous vous avons écrit il y a quelques jours", "Une dernière question : avez-vous trouvé votre alternant ou alternante ?"],
+      absent: ["pas encore reçu de candidature"],
+    },
+  ])("mail-expiration-offres.mjml.ejs : variante $variant", async ({ data, expected, absent }) => {
+    const { html, errors } = await render("mail-expiration-offres.mjml.ejs", fakeData({ ...values, publication_months: 2, ...data }))
+    const text = html.replace(/\s+/g, " ")
+
+    for (const fragment of [...expected, "je prolonge mon offre 2 mois de plus", "l'utilité du service et de l'améliorer"]) {
+      expect.soft(text).toContain(fragment)
+    }
+    for (const fragment of absent) {
+      expect.soft(text).not.toContain(fragment)
+    }
+    const describeErrors = (list: typeof errors) => list.map(({ tagName, message }) => `${tagName} : ${message}`)
+    expect.soft(describeErrors(errors)).toEqual(describeErrors((await render("mail-expiration-offres.mjml.ejs")).errors))
+  })
+
   // Le jeu commun rend vrais isParcoursup et isAffelnet à la fois : la variante Affelnet est vérifiée à part.
   const affelnetTemplates = templates.filter((file) => readFileSync(`${templatesDir}/${file}`, "utf8").includes("isAffelnet"))
 

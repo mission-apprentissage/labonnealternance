@@ -103,6 +103,17 @@ export const JOB_CLOSURE_REASON_BY_ORIGIN: Record<JOB_CLOSURE_ORIGIN, JOB_CLOSUR
   [JOB_CLOSURE_ORIGIN.ESPACE_PRO_INDETERMINE]: JOB_CLOSURE_REASON.DESACTIVATION_MANUELLE,
 }
 
+/**
+ * Valeurs du paramètre `motif` d'un lien de clôture envoyé par email : la modale ouvre avec le motif correspondant
+ * présélectionné. Le clic n'enregistre rien, seule la validation de la modale clôture l'offre (#5861).
+ */
+export const CLOSURE_MOTIF_PRESELECTION = {
+  POURVUE_AVEC_LBA: "pourvue-avec-lba",
+  POURVUE_AUTRE_MOYEN: "pourvue-autre-moyen",
+} as const
+
+export type CLOSURE_MOTIF_PRESELECTION = (typeof CLOSURE_MOTIF_PRESELECTION)[keyof typeof CLOSURE_MOTIF_PRESELECTION]
+
 export const JOB_START_TYPE = {
   DES_QUE_POSSIBLE: "des_que_possible",
   PRECISE_DATE: "precise_date",

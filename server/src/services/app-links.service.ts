@@ -1,6 +1,7 @@
 import { CFA, type ENTREPRISE } from "shared"
 import type { ApplicationIntention } from "shared/constants/application"
 import { LBA_ITEM_TYPE } from "shared/constants/lbaitem"
+import type { CLOSURE_MOTIF_PRESELECTION } from "shared/models/job.model"
 import type { IJobsPartnersOfferPrivate } from "shared/models/jobs-partners.model"
 import type { IUserWithAccount } from "shared/models/user-with-account.model"
 import { zRoutes } from "shared/routes/index"
@@ -31,9 +32,20 @@ export function createAuthMagicLink(user: UserForAccessToken) {
   return `${config.publicUrl}/espace-pro/authentification?token=${encodeURIComponent(token)}`
 }
 
-export const createProlongerOffreLink = (
+type DashboardOfferAction = {
+  establishment_id: string
+  jobId: string
+  userType: typeof CFA | typeof ENTREPRISE
+  /** Posés sur la page d'arrivée : la page d'authentification redirige côté serveur, avant que Matomo ne les lise. */
+  utm?: Record<string, string>
+}
+
+/** Lien magique connectant le recruteur puis le redirigeant vers son tableau de bord, une action ouverte sur l'offre. */
+const createDashboardOfferActionLink = (
   user: UserForAccessToken,
-  { establishment_id, jobId, userType }: { establishment_id: string; jobId: string; userType: typeof CFA | typeof ENTREPRISE }
+  { establishment_id, jobId, userType, utm = {} }: DashboardOfferAction,
+  action: "prolonger" | "cloturer",
+  extraParams: Record<string, string> = {}
 ) => {
   const token = generateAccessToken(
     user,
@@ -50,38 +62,20 @@ export const createProlongerOffreLink = (
       expiresIn: "30d",
     }
   )
-  const redirectPath =
-    userType === CFA ? `/espace-pro/cfa/entreprise/${establishment_id}?action=prolonger&jobId=${jobId}` : `/espace-pro/entreprise?action=prolonger&jobId=${jobId}`
+  const dashboardPath = userType === CFA ? `/espace-pro/cfa/entreprise/${establishment_id}` : "/espace-pro/entreprise"
+  const redirectParams = new URLSearchParams({ action, jobId, ...extraParams, ...utm })
+  const redirectPath = `${dashboardPath}?${redirectParams.toString()}`
   return `${config.publicUrl}/espace-pro/authentification?token=${encodeURIComponent(token)}&redirect=${encodeURIComponent(redirectPath)}`
 }
 
+export const createProlongerOffreLink = (user: UserForAccessToken, options: DashboardOfferAction) => createDashboardOfferActionLink(user, options, "prolonger")
+
 /**
- * Lien magique connectant le recruteur puis le redirigeant vers son tableau de bord avec la modale
- * "Clôturer votre recrutement" ouverte sur l'offre concernée (au lieu d'exécuter l'action côté serveur
- * sans passer par la saisie d'un motif).
+ * Lien magique ouvrant la modale "Clôturer votre recrutement" sur l'offre concernée (au lieu d'exécuter l'action côté
+ * serveur sans passer par la saisie d'un motif). `motif` la présélectionne (cf. CLOSURE_MOTIF_PRESELECTION).
  */
-export const createCloturerOffreMagicLink = (
-  user: UserForAccessToken,
-  { establishment_id, jobId, userType }: { establishment_id: string; jobId: string; userType: typeof CFA | typeof ENTREPRISE }
-) => {
-  const token = generateAccessToken(
-    user,
-    [
-      generateScope({
-        schema: zRoutes.post["/login/verification"],
-        options: {
-          params: undefined,
-          querystring: undefined,
-        },
-      }),
-    ],
-    {
-      expiresIn: "30d",
-    }
-  )
-  const redirectPath = userType === CFA ? `/espace-pro/cfa/entreprise/${establishment_id}?action=cloturer&jobId=${jobId}` : `/espace-pro/entreprise?action=cloturer&jobId=${jobId}`
-  return `${config.publicUrl}/espace-pro/authentification?token=${encodeURIComponent(token)}&redirect=${encodeURIComponent(redirectPath)}`
-}
+export const createCloturerOffreMagicLink = (user: UserForAccessToken, { motif, ...options }: DashboardOfferAction & { motif?: CLOSURE_MOTIF_PRESELECTION }) =>
+  createDashboardOfferActionLink(user, options, "cloturer", motif ? { motif } : {})
 
 /**
  * Lien magique valable 30 jours qui connecte le recruteur puis l'envoie sur `redirectPath`, chemin interne

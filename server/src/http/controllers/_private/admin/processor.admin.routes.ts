@@ -11,6 +11,7 @@ import { processSuggestionsNafLast24h } from "@/jobs/cross-naf/process-suggestio
 import { updateHandiEngagement } from "@/jobs/engagement-handicap/update-handi-engagement"
 import { importCatalogueFormationJob } from "@/jobs/formations-catalogue/formations-catalogue"
 import { processJobPartnersForApi } from "@/jobs/offre-partenaire/process-job-partners-for-api"
+import { recruiterOfferExpirationReminderWithoutDelaysJob } from "@/jobs/recruiters/recruiter-offer-expiration-reminder-job"
 import { recruiterPendingApplicationsReminderWithoutDelaysJob } from "@/jobs/recruiters/recruiter-pending-applications-reminder-job"
 
 type TriggerableJob = z.infer<typeof zTriggerableJobs>
@@ -24,6 +25,7 @@ const jobHandlers: Record<TriggerableJob, () => Promise<unknown>> = {
   updateHandiEngagementForce: () => updateHandiEngagement({ force: true }),
   processSuggestionsNafLast24h,
   recruiterPendingApplicationsReminderWithoutDelaysJob,
+  recruiterOfferExpirationReminderWithoutDelaysJob,
 }
 
 // zProcessorStatus (job-processor, dépendance externe déjà à sa dernière version publiée) utilise

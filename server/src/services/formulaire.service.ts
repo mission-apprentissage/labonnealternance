@@ -989,13 +989,16 @@ export const closeOffreWithMotif = async ({
   return { alreadyClosed: found.offer_status !== JOB_STATUS_ENGLISH.ACTIVE && found.offer_status !== JOB_STATUS_ENGLISH.EN_MODERATION }
 }
 
+const PROLONGABLE_OFFER_STATUSES = [JOB_STATUS_ENGLISH.ACTIVE, JOB_STATUS_ENGLISH.EN_ATTENTE]
+
 export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job_start_date" | "job_start_type" | "job_start_date_flexible">): Promise<Date> => {
   const now = new Date()
   const { job_start_date_flexible, job_start_type } = jobFields
   const contractStart = resolveContractStartFromJob(jobFields, now)
   const isAsapStart = job_start_type === JOB_START_TYPE.DES_QUE_POSSIBLE
+  const newExpiration = addExpirationPeriod(dayjs()).toDate()
   const jobPartnersFields: Partial<IJobsPartnersOfferPrivate> = {
-    offer_expiration: addExpirationPeriod(dayjs()).toDate(),
+    offer_expiration: newExpiration,
     job_last_prolongation_date: now,
     relance_mail_expiration_J7: null,
     relance_mail_expiration_J1: null,
@@ -1006,13 +1009,20 @@ export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job
   }
 
   const found = await getDbCollection("jobs_partners").findOneAndUpdate(
-    {
-      _id: id,
-    },
+    // Mêmes statuts que l'action « Prolonger » du tableau des offres : une offre close ou en modération ne se prolonge pas,
+    // la nouvelle date d'expiration ne la republierait pas.
+    { _id: id, offer_status: { $in: PROLONGABLE_OFFER_STATUSES } },
     [
       {
         $set: {
           job_prolongation_count: { $add: [{ $ifNull: ["$job_prolongation_count", 0] }, 1] },
+          // "$offer_expiration" se lit avant le $set de l'étape : c'est la date d'expiration du cycle prolongé (cf. ZOfferExpirationReminder).
+          offer_prolongation_history: {
+            $concatArrays: [
+              { $ifNull: ["$offer_prolongation_history", []] },
+              [{ date: now, previous_expiration: { $ifNull: ["$offer_expiration", null] }, new_expiration: newExpiration }],
+            ],
+          },
           ...jobPartnersFields,
         },
       },
@@ -1022,6 +1032,8 @@ export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job
     }
   )
   if (!found) {
+    const exists = await getDbCollection("jobs_partners").countDocuments({ _id: id }, { limit: 1 })
+    if (exists) throw badRequest("L'offre n'est plus publiée : sa publication ne peut plus être prolongée")
     throw notFound(`could not find lba offer with id=${id}`)
   }
   const { offer_expiration } = found
@@ -1209,8 +1221,10 @@ export const checkForJobActivations = async (userId: ObjectId, entrepriseId: Obj
   return activatedOffers
 }
 
+export const OFFER_PUBLICATION_MONTHS = 2
+
 export function addExpirationPeriod(fromDate: Date | dayjs.Dayjs): dayjs.Dayjs {
-  return dayjs(fromDate).add(2, "months").startOf("day")
+  return dayjs(fromDate).add(OFFER_PUBLICATION_MONTHS, "months").startOf("day")
 }
 
 export const getJobFromRecruiter = (recruiter: IRecruiter, jobId: string): IJob => {

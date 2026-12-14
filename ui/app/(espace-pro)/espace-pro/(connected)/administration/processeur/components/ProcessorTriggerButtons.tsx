@@ -17,6 +17,7 @@ type TriggerableJob =
   | "updateHandiEngagementForce"
   | "processSuggestionsNafLast24h"
   | "recruiterPendingApplicationsReminderWithoutDelaysJob"
+  | "recruiterOfferExpirationReminderWithoutDelaysJob"
 
 const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hiddenInProduction?: boolean }[] = [
   { name: "processApplications", label: "Traitement des candidatures" },
@@ -41,6 +42,13 @@ const JOBS: { name: TriggerableJob; label: string; confirmMessage?: string; hidd
     confirmMessage:
       "Ce job envoie la relance suivante (envoi 1, puis envoi 2) à chaque recruteur ayant au moins 10 candidatures en attente, sans attendre les délais. Confirmer l'envoi ?",
     // Refusé en production côté serveur, cf. recruiterPendingApplicationsReminderWithoutDelaysJob
+    hiddenInProduction: true,
+  },
+  {
+    name: "recruiterOfferExpirationReminderWithoutDelaysJob",
+    label: "Relance avant expiration des offres (sans délais)",
+    confirmMessage: "Ce job envoie les emails J-7 et J-1 avant expiration pour les 3 offres LBA actives les plus récentes, sans attendre l'échéance. Confirmer l'envoi ?",
+    // Refusé en production côté serveur, cf. recruiterOfferExpirationReminderWithoutDelaysJob
     hiddenInProduction: true,
   },
 ]
