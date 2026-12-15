@@ -2,7 +2,7 @@
 
 import { fr } from "@codegouvfr/react-dsfr"
 import Button from "@codegouvfr/react-dsfr/Button"
-import { Box, CircularProgress, Typography } from "@mui/material"
+import { CircularProgress } from "@mui/material"
 import { Formik } from "formik"
 import { useParams, useRouter } from "next/navigation"
 import { useRef } from "react"
@@ -15,9 +15,11 @@ import { AccountFormHeading, FormSection } from "@/app/_components/FormSection"
 import { createSubmitWithFocusOnError, useServerFieldErrors } from "@/app/_components/submit-with-focus-on-error"
 import { TwoColumnFormLayout } from "@/app/_components/TwoColumnFormLayout"
 import InformationLegaleEntreprise from "@/app/(espace-pro)/espace-pro/(connected)/_components/InformationLegaleEntreprise"
+import { PartnerContactNotice } from "@/app/(espace-pro)/espace-pro/(connected)/_components/PartnerContactNotice"
+import { getContactSameAsCfaFieldErrors, partnerContactValidationSchema } from "@/app/(espace-pro)/espace-pro/(connected)/_components/partner-contact"
 import { useConnectedSessionClient } from "@/app/(espace-pro)/espace-pro/contexts/userContext"
 import { useToast } from "@/app/hooks/useToast"
-import { emailValidation, frenchPhoneValidation, personNameValidation, toSubmittedPhone } from "@/common/validation/field-validations"
+import { toSubmittedPhone } from "@/common/validation/field-validations"
 import { apiPost } from "@/utils/api.utils"
 import { PAGES } from "@/utils/routes.utils"
 
@@ -40,8 +42,9 @@ const Formulaire = ({ siret: establishment_siret }: { siret: string }) => {
         router.push(PAGES.dynamic.backCfaEntrepriseCreationOffre(data.establishment_id).getPath())
       })
       .catch((err) => {
-        if (err.message.includes("phone")) {
-          serverFieldErrors.setServerFieldError(setFieldError, "phone", phone, err.message)
+        const contactErrors = getContactSameAsCfaFieldErrors(err, { ...values, phone })
+        if (contactErrors) {
+          serverFieldErrors.setServerFieldErrors(setFieldError, contactErrors)
         } else {
           serverFieldErrors.setServerFieldError(setFieldError, "email", values.email, err.message)
         }
@@ -60,10 +63,7 @@ const Formulaire = ({ siret: establishment_siret }: { siret: string }) => {
         isDeclarationExact: false,
       }}
       validationSchema={Yup.object().shape({
-        email: emailValidation().required("champ obligatoire"),
-        last_name: personNameValidation().required("champ obligatoire"),
-        first_name: personNameValidation().required("champ obligatoire"),
-        phone: frenchPhoneValidation().required("champ obligatoire"),
+        ...partnerContactValidationSchema,
         isDeclarationExact: Yup.boolean().oneOf([true], "Vous devez certifier l'exactitude des informations"),
       })}
       validate={serverFieldErrors.validate}
@@ -79,9 +79,7 @@ const Formulaire = ({ siret: establishment_siret }: { siret: string }) => {
               aside={<InformationLegaleEntreprise siret={establishment_siret} type={ENTREPRISE} />}
               content={
                 <FormSection title="1. Informations de contact de l'entreprise partenaire">
-                  <Typography sx={{ mb: fr.spacing("6v") }}>
-                    Il s’agit des informations de contact de votre entreprise partenaire. Ces informations ne seront pas visibles sur l’offre.
-                  </Typography>
+                  <PartnerContactNotice />
                   <ContactInfoFields thirdParty variant="partenaire" showRequiredMention={false} />
                   <DeclarationExactCheckbox />
                 </FormSection>

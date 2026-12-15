@@ -47,7 +47,7 @@ describe("DetailEntreprise", () => {
 
     expect(html).not.toContain("ACCOUNT_REVIEW")
     expect(html).toContain("BLOC_ENTREPRISE type=ENTREPRISE")
-    expect(html).toContain("ces informations restent confidentielles")
+    expect(html).toContain("pas celles de votre CFA")
     expect(html).toContain('type="checkbox"')
     expect(html).not.toContain("<select")
   })
@@ -57,7 +57,7 @@ describe("DetailEntreprise", () => {
 
     expect(html).not.toContain("ACCOUNT_REVIEW")
     expect(html).toContain("BLOC_ENTREPRISE type=ENTREPRISE")
-    expect(html).not.toContain("confidentielles")
+    expect(html).not.toContain("pas celles de votre CFA")
     expect(html).not.toContain('type="checkbox"')
   })
 })

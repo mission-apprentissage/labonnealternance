@@ -122,18 +122,42 @@ export const setFieldErrorAndFocus = (setFieldError: (field: string, message: st
  * et la même valeur ne peut pas être soumise à nouveau.
  */
 export const useServerFieldErrors = () => {
-  const rejected = useRef(new Map<string, { value: unknown; message: string }>())
+  const rejected = useRef(new Map<string, { rejectedValues: Record<string, unknown>; message: string }>())
 
   const validate = useCallback(
     (values: Record<string, unknown>) =>
-      Object.fromEntries([...rejected.current].filter(([name, { value }]) => values[name] === value).map(([name, { message }]) => [name, message])),
+      Object.fromEntries(
+        [...rejected.current]
+          .filter(([, { rejectedValues }]) => Object.entries(rejectedValues).every(([field, value]) => values[field] === value))
+          .map(([name, { message }]) => [name, message])
+      ),
     []
   )
 
-  const setServerFieldError = useCallback((setFieldError: (field: string, message: string) => void, name: string, value: unknown, message: string) => {
-    rejected.current.set(name, { value, message })
-    setFieldErrorAndFocus(setFieldError, name, message)
-  }, [])
+  /**
+   * Plusieurs erreurs d'une même réponse : le focus va au premier champ en erreur dans l'ordre du DOM. `rejectedValues` liste
+   * les valeurs dont dépend le refus (nom et prénom refusés ensemble) : l'erreur tombe dès que l'une d'elles change.
+   */
+  const setServerFieldErrors = useCallback(
+    (setFieldError: (field: string, message: string) => void, errors: { name: string; message: string; rejectedValues: Record<string, unknown> }[]) => {
+      for (const { name, message, rejectedValues } of errors) {
+        rejected.current.set(name, { rejectedValues, message })
+      }
+      flushSync(() => {
+        for (const { name, message } of errors) {
+          setFieldError(name, message)
+        }
+      })
+      focusFirstInvalidField(errors.map(({ name }) => name))
+    },
+    []
+  )
 
-  return { validate, setServerFieldError }
+  const setServerFieldError = useCallback(
+    (setFieldError: (field: string, message: string) => void, name: string, value: unknown, message: string) =>
+      setServerFieldErrors(setFieldError, [{ name, message, rejectedValues: { [name]: value } }]),
+    [setServerFieldErrors]
+  )
+
+  return { validate, setServerFieldError, setServerFieldErrors }
 }

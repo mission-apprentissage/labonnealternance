@@ -8,7 +8,7 @@ import { useMutation } from "@tanstack/react-query"
 import { Formik } from "formik"
 import { useRouter } from "next/navigation"
 import { useRef } from "react"
-import { BusinessErrorCodes, EntrepriseErrorCodes } from "shared/constants/error-codes"
+import { BusinessErrorCodes } from "shared/constants/error-codes"
 import type { OPCOS_LABEL } from "shared/constants/recruteur"
 import { AUTHTYPE, ENTREPRISE } from "shared/constants/recruteur"
 import * as Yup from "yup"
@@ -30,6 +30,8 @@ import { EMAIL_ALREADY_USED_ERROR } from "@/utils/validation-messages"
 import { AccountReview } from "./account-review/AccountReview"
 import InformationLegaleEntreprise from "./InformationLegaleEntreprise"
 import { OffresTabs } from "./OffresTabs"
+import { PartnerContactNotice } from "./PartnerContactNotice"
+import { getContactSameAsCfaFieldErrors, partnerContactValidationSchema } from "./partner-contact"
 
 type Variables = { values: { email: string; first_name: string; last_name: string; phone: string }; setFieldError: (field: string, message: string) => void }
 
@@ -56,7 +58,6 @@ export default function DetailEntreprise({
   const { user } = useConnectedSessionClient()
   const isCfaUser = user.type === AUTHTYPE.CFA
   const isDeclarationExactField = isCfaUser ? { isDeclarationExact: true } : {}
-  const isDeclarationExactValidation = isCfaUser ? { isDeclarationExact: Yup.boolean().oneOf([true], "Vous devez certifier l'exactitude des informations") } : {}
   // Une entreprise gérée par un CFA n'a pas de compte utilisateur propre : ses informations de contact,
   // son statut et son historique proviennent en réalité du CFA gestionnaire, pas de l'entreprise elle-même.
   const showAccountLifecycle = user.type !== AUTHTYPE.CFA && !isCfaManagedEntreprise
@@ -73,10 +74,9 @@ export default function DetailEntreprise({
           title: "Mise à jour enregistrée avec succès",
         })
       } catch (err: any) {
-        if (err.message === EntrepriseErrorCodes.PHONE_SAME_AS_CFA) {
-          serverFieldErrors.setServerFieldError(setFieldError, "phone", values.phone, err.message)
-        } else if (err.message === EntrepriseErrorCodes.EMAIL_SAME_AS_CFA) {
-          serverFieldErrors.setServerFieldError(setFieldError, "email", values.email, err.message)
+        const contactErrors = getContactSameAsCfaFieldErrors(err, values)
+        if (contactErrors) {
+          serverFieldErrors.setServerFieldErrors(setFieldError, contactErrors)
         } else if (err instanceof ApiError && err.context.errorData?.error === BusinessErrorCodes.EMAIL_ALREADY_EXISTS) {
           serverFieldErrors.setServerFieldError(setFieldError, "email", values.email, EMAIL_ALREADY_USED_ERROR)
         } else {
@@ -180,13 +180,16 @@ export default function DetailEntreprise({
             email: userRecruteur.email,
             ...isDeclarationExactField,
           }}
-          validationSchema={Yup.object().shape({
-            last_name: Yup.string().required("champ obligatoire"),
-            first_name: Yup.string().required("champ obligatoire"),
-            phone: frenchPhoneValidation().required("champ obligatoire"),
-            email: emailValidation().required("champ obligatoire"),
-            ...isDeclarationExactValidation,
-          })}
+          validationSchema={Yup.object().shape(
+            isCfaUser
+              ? { ...partnerContactValidationSchema, isDeclarationExact: Yup.boolean().oneOf([true], "Vous devez certifier l'exactitude des informations") }
+              : {
+                  last_name: Yup.string().required("champ obligatoire"),
+                  first_name: Yup.string().required("champ obligatoire"),
+                  phone: frenchPhoneValidation().required("champ obligatoire"),
+                  email: emailValidation().required("champ obligatoire"),
+                }
+          )}
           validate={serverFieldErrors.validate}
           onSubmit={async (values, { setFieldError, setFieldValue, setSubmitting }) => {
             setSubmitting(true)
@@ -219,11 +222,7 @@ export default function DetailEntreprise({
                     content={
                       <>
                         <FormSection title="1. Informations de contact de l'entreprise partenaire">
-                          {isCfaUser && (
-                            <Typography sx={{ mb: fr.spacing("6v") }}>
-                              Il s’agit des informations de contact de votre entreprise partenaire. Ces informations ne seront pas visibles sur l’offre.
-                            </Typography>
-                          )}
+                          {isCfaUser && <PartnerContactNotice />}
                           <ContactInfoFields thirdParty variant={isCfaUser ? "partenaire" : "default"} showRequiredMention={false} />
                           {isCfaUser && <DeclarationExactCheckbox />}
                         </FormSection>

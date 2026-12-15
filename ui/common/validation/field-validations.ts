@@ -17,17 +17,17 @@ export const phoneValidation = () => {
 }
 
 // Accepte les écritures usuelles d'un numéro français (espaces, points, +33…) : toSubmittedPhone le ramène à 10 chiffres
-export const frenchPhoneValidation = () => {
-  return Yup.string().test("french-phone", PHONE_FORMAT_ERROR, (phone) => !phone || toFrenchNationalPhone(phone) !== null)
+export const frenchPhoneValidation = (message = PHONE_FORMAT_ERROR) => {
+  return Yup.string().test("french-phone", message, (phone) => !phone || toFrenchNationalPhone(phone) !== null)
 }
 
 // Formik transmet à onSubmit les valeurs saisies, pas la sortie du schéma : la normalisation se fait à l'envoi
 export const toSubmittedPhone = (phone: string | undefined) => (phone ? (toFrenchNationalPhone(phone) ?? phone) : "")
 
-export const personNameValidation = () => {
+export const personNameValidation = (message = PERSON_NAME_VALIDATION_MESSAGE) => {
   return Yup.string()
     .trim()
-    .test("valid-person-name", PERSON_NAME_VALIDATION_MESSAGE, (value) => !value || validatePersonName(value))
+    .test("valid-person-name", message, (value) => !value || validatePersonName(value))
 }
 
 export const SIRETValidation = () => {

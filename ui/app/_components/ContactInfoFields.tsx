@@ -55,13 +55,9 @@ const VARIANTS = {
     phoneHiddenLabel: undefined,
     phoneHint: PHONE_FIXE_HINT,
     phoneMention: undefined,
-    emailHint: "Privilégiez l'adresse e-mail professionnelle, par exemple marie.dupond@mon-entreprise.fr",
-    emailMention: (
-      <>
-        <b>Important</b> : ces informations restent confidentielles et ne sont pas visibles par les candidats. Elles sont uniquement utilisées par nos équipes à des fins de
-        contrôle.
-      </>
-    ),
+    emailHint: "Privilégiez l’adresse e-mail professionnelle, par exemple marie.dupond@mon-entreprise.fr",
+    // Finalité des coordonnées expliquée au-dessus des champs : cf. PartnerContactNotice
+    emailMention: undefined,
   },
 } satisfies Record<
   string,

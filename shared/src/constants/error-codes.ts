@@ -25,6 +25,16 @@ export enum BusinessErrorCodes {
 }
 
 export enum EntrepriseErrorCodes {
-  PHONE_SAME_AS_CFA = "Veuillez renseigner le numéro de téléphone de la personne en charge des recrutements au sein de l’entreprise. Ce numéro ne peut être identique à celui de votre organisme de formation",
-  EMAIL_SAME_AS_CFA = "Veuillez renseigner l’email de la personne en charge des recrutements au sein de l’entreprise. L’email renseigné ne peut être identique à celui de l’organisme de formation.",
+  CONTACT_SAME_AS_CFA = "CONTACT_SAME_AS_CFA",
+  NAME_SAME_AS_CFA = "NAME_SAME_AS_CFA",
+  PHONE_SAME_AS_CFA = "PHONE_SAME_AS_CFA",
+  EMAIL_SAME_AS_CFA = "EMAIL_SAME_AS_CFA",
+}
+
+export type CfaManagedContactField = "last_name" | "first_name" | "phone" | "email"
+
+/** `data` d'une 400 `CONTACT_SAME_AS_CFA` : le code de refus de chaque champ du contact d'une entreprise partenaire (#6171). */
+export type IContactSameAsCfaErrorData = {
+  error: EntrepriseErrorCodes.CONTACT_SAME_AS_CFA
+  fields: Partial<Record<CfaManagedContactField, EntrepriseErrorCodes>>
 }
