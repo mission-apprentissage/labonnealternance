@@ -6,7 +6,7 @@ import Image from "next/image"
 import { DsfrLink } from "@/components/dsfr/DsfrLink"
 import { MATOMO_EVENTS, pushMatomoEvent } from "@/utils/matomo-utils"
 
-const CONSEILLERS_ENTREPRISES_URL = "https://conseillers-entreprises.service-public.gouv.fr/"
+const CONSEILLERS_ENTREPRISES_URL = "https://conseillers-entreprises.service-public.gouv.fr/?mtm_campaign=orientation-partenaire&mtm_kwd=la-bonne-alternance"
 
 export const ConseillersEntreprises = () => (
   <Box
