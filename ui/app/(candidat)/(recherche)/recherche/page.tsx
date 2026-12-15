@@ -1,3 +1,5 @@
+import { fr } from "@codegouvfr/react-dsfr"
+import { Box } from "@mui/material"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { RechercheSeoContent } from "./_components/RechercheSeoContent"
@@ -25,7 +27,9 @@ export default async function RecherchePage({ searchParams }: Props) {
   return (
     <>
       <RechercheSeoContent params={params} />
-      <Suspense>
+      {/* Le fallback reprend la hauteur et le fond de SearchPageClient : vide, il laisserait le footer
+          du layout remonter sous le header, puis être chassé à l'arrivée des résultats (CLS). */}
+      <Suspense fallback={<Box sx={{ minHeight: "100dvh", backgroundColor: fr.colors.decisions.background.alt.grey.default }} />}>
         <SearchPageClient initialParams={params} />
       </Suspense>
     </>
