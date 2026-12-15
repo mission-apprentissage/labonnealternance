@@ -52,9 +52,11 @@ export function RateLimitedNotice({ retrying, onRetry }: { retrying: boolean; on
   )
 }
 
+// Marge haute égale au `my` de SearchHitCard : elle se reporte sur le conteneur des résultats (fusion des
+// marges), qui bougerait d'un bloc au remplacement des squelettes (CLS).
 function LoadingSkeletons() {
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: fr.spacing("3v"), mt: fr.spacing("4v") }}>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: fr.spacing("3v"), mt: fr.spacing("2v") }}>
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} variant="rectangular" height={120} sx={{ borderRadius: "4px" }} />
       ))}
