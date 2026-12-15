@@ -6,6 +6,7 @@ import { setupZodErrorMap } from "shared/helpers/zod-helpers/setup-zod-error-map
 import { HeadLaBonneAlternance } from "@/components/head"
 import { publicConfig } from "@/config.public"
 import { Matomo } from "@/tracking/trackingMatomo"
+import { WIDGET_FRAME_SCRIPT } from "@/utils/is-widget.utils"
 import { getRobotsMetadata } from "@/utils/robots.utils"
 import RootTemplate from "./client_only_providers"
 import { DsfrProvider, StartDsfrOnHydration } from "./dsfr-setup"
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: PropsWithChildren) {
     <html {...getHtmlAttributes({ lang })}>
       <head>
         <HeadLaBonneAlternance />
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: WIDGET_FRAME_SCRIPT }} />
         {/* Marianne-Medium est aussi préchargée : sans elle, la police n'est découverte
             qu'après le parse du CSS DSFR et devient la plus longue chaîne critique (~1,3 s mobile) */}
         <DsfrHead preloadFonts={["Marianne-Regular", "Marianne-Medium", "Marianne-Bold"]} doDisableFavicon={true} />

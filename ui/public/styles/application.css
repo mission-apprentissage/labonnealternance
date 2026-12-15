@@ -85,6 +85,11 @@ le remplissage automatique portent sur l'input interne.
   -webkit-text-fill-color: var(--text-default-grey);
 }
 
+/* cf. WIDGET_FRAME_SCRIPT */
+html[data-lba-widget] .lba-hidden-in-widget {
+  display: none;
+}
+
 /**
 PAGE NOTION
 */
