@@ -99,6 +99,7 @@ const ItemDetailLoading = ({ type }: Props) => {
                   "@keyframes item-detail-progress": { from: { transform: "translateX(-100%)" }, to: { transform: "translateX(250%)" } },
                   "& .MuiLinearProgress-bar1": { right: "auto", width: "40%", animation: "item-detail-progress 1.6s ease-in-out infinite" },
                   "& .MuiLinearProgress-bar2": { display: "none" },
+                  "@media (prefers-reduced-motion: reduce)": { "& .MuiLinearProgress-bar1": { animation: "none", width: "100%" } },
                 }}
               />
             </Box>

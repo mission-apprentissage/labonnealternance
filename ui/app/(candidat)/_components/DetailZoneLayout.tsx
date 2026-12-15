@@ -31,13 +31,23 @@ export function DetailZoneLayout({ zone, children }: PropsWithChildren<{ zone: Z
           ...(isWidget ? [] : [{ label: "Pied de page", anchor: `#${footerId(zone)}` }]),
         ]}
       />
-      {!isWidget && <PublicHeaderStatic zone={zone} />}
+      {/* Classe : en widget, cache l'en-tête et le pied de page dès le premier rendu, avant la détection
+          (cf. WIDGET_FRAME_SCRIPT). */}
+      {!isWidget && (
+        <div className="lba-hidden-in-widget">
+          <PublicHeaderStatic zone={zone} />
+        </div>
+      )}
       {/* Un écran au moins : l'attente (loading.tsx) est plus courte que la fiche, le pied de page visible
           serait chassé à l'arrivée du contenu (CLS). */}
       <Box component="main" role="main" id={mainId(zone)} tabIndex={-1} sx={{ minHeight: "100dvh" }}>
         {children}
       </Box>
-      {!isWidget && <Footer zone={zone} />}
+      {!isWidget && (
+        <div className="lba-hidden-in-widget">
+          <Footer zone={zone} />
+        </div>
+      )}
     </>
   )
 }
