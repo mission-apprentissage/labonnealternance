@@ -32,7 +32,9 @@ export function DetailZoneLayout({ zone, children }: PropsWithChildren<{ zone: Z
         ]}
       />
       {!isWidget && <PublicHeaderStatic zone={zone} />}
-      <Box component="main" role="main" id={mainId(zone)} tabIndex={-1}>
+      {/* Un écran au moins : l'attente (loading.tsx) est plus courte que la fiche, le pied de page visible
+          serait chassé à l'arrivée du contenu (CLS). */}
+      <Box component="main" role="main" id={mainId(zone)} tabIndex={-1} sx={{ minHeight: "100dvh" }}>
         {children}
       </Box>
       {!isWidget && <Footer zone={zone} />}

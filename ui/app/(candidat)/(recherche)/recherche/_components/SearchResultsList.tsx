@@ -54,10 +54,10 @@ export function RateLimitedNotice({ retrying, onRetry }: { retrying: boolean; on
 
 // Marge haute égale au `my` de SearchHitCard : elle se reporte sur le conteneur des résultats (fusion des
 // marges), qui bougerait d'un bloc au remplacement des squelettes (CLS).
-function LoadingSkeletons() {
+function LoadingSkeletons({ count = 3 }: { count?: number }) {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: fr.spacing("3v"), mt: fr.spacing("2v") }}>
-      {[0, 1, 2].map((i) => (
+      {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} variant="rectangular" height={120} sx={{ borderRadius: "4px" }} />
       ))}
     </Box>
@@ -212,6 +212,15 @@ export function SearchResultsList({ result, params, scrollToHitId, emploisFallba
       {errorDisplay === "rate_limited_after_results" && (
         <Box sx={{ mt: fr.spacing("4v") }}>
           <Alert severity="warning" small role={undefined} description={RATE_LIMITED_MESSAGE} />
+        </Box>
+      )}
+
+      {/* Dès le clic, au moins un écran de squelettes : le pied de page sort de l'écran dans les 500 ms
+          que le CLS ignore après une interaction. Poussé à l'arrivée de la page (souvent plus tard), il
+          compterait. */}
+      {isFetchingNextPage && (
+        <Box aria-hidden="true" sx={{ minHeight: "100dvh" }}>
+          <LoadingSkeletons count={6} />
         </Box>
       )}
 
