@@ -14,7 +14,9 @@ import { getFormulaire, getFormulaireByToken } from "@/utils/api"
 import { MATOMO_EVENTS, pushMatomoEvent } from "@/utils/matomo-utils"
 import { useSearchParamsRecord } from "@/utils/use-search-params-record"
 
-const FT_ELIGIBLE_ZIP_PREFIXES = ["08", "10", "51", "52", "54", "55", "57", "67", "68", "88", "44", "49", "53", "72", "85"]
+// XP France Travail en pause (#6158) : liste vide, l'étape 4 n'est jamais proposée. Pour la relancer, remettre les préfixes des territoires d'XP :
+// ["08", "10", "51", "52", "54", "55", "57", "67", "68", "88", "44", "49", "53", "72", "85"]
+const FT_ELIGIBLE_ZIP_PREFIXES: string[] = []
 
 const FRENCH_ZIP_CODE_REGEX = /\b(\d{5})\b/g
 
