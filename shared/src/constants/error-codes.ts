@@ -33,8 +33,11 @@ export enum EntrepriseErrorCodes {
 
 export type CfaManagedContactField = "last_name" | "first_name" | "phone" | "email"
 
+/** Code de refus d'un champ : CONTACT_SAME_AS_CFA ne qualifie que la réponse entière. */
+export type CfaManagedContactFieldErrorCode = Exclude<EntrepriseErrorCodes, EntrepriseErrorCodes.CONTACT_SAME_AS_CFA>
+
 /** `data` d'une 400 `CONTACT_SAME_AS_CFA` : le code de refus de chaque champ du contact d'une entreprise partenaire (#6171). */
 export type IContactSameAsCfaErrorData = {
   error: EntrepriseErrorCodes.CONTACT_SAME_AS_CFA
-  fields: Partial<Record<CfaManagedContactField, EntrepriseErrorCodes>>
+  fields: Partial<Record<CfaManagedContactField, CfaManagedContactFieldErrorCode>>
 }

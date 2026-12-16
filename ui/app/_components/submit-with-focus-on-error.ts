@@ -1,6 +1,6 @@
 import type { FormikErrors, FormikProps, FormikTouched } from "formik"
 import { setIn } from "formik"
-import { type RefObject, useCallback, useRef } from "react"
+import { type RefObject, useState } from "react"
 import { flushSync } from "react-dom"
 
 /**
@@ -115,49 +115,46 @@ export const setFieldErrorAndFocus = (setFieldError: (field: string, message: st
   focusFirstInvalidField([name])
 }
 
+type ISetFieldError = (field: string, message: string) => void
+type IServerFieldError = { name: string; message: string; rejectedValues: Record<string, unknown> }
+
 /**
  * Erreur API rattachée à un champ et maintenue tant que la valeur rejetée n'a pas changé : un setFieldError seul
  * est écrasé à la validation suivante (dès la sortie du champ), ce qui rend le lien du message (« Connexion »)
  * inatteignable au clavier. `validate` se passe à <Formik> en plus de validationSchema : Formik fusionne les deux,
  * et la même valeur ne peut pas être soumise à nouveau.
  */
-export const useServerFieldErrors = () => {
-  const rejected = useRef(new Map<string, { rejectedValues: Record<string, unknown>; message: string }>())
+export const createServerFieldErrors = () => {
+  const rejected = new Map<string, { rejectedValues: Record<string, unknown>; message: string }>()
 
-  const validate = useCallback(
-    (values: Record<string, unknown>) =>
-      Object.fromEntries(
-        [...rejected.current]
-          .filter(([, { rejectedValues }]) => Object.entries(rejectedValues).every(([field, value]) => values[field] === value))
-          .map(([name, { message }]) => [name, message])
-      ),
-    []
-  )
+  const validate = (values: Record<string, unknown>) =>
+    Object.fromEntries(
+      [...rejected]
+        .filter(([, { rejectedValues }]) => Object.entries(rejectedValues).every(([field, value]) => values[field] === value))
+        .map(([name, { message }]) => [name, message])
+    )
 
   /**
    * Plusieurs erreurs d'une même réponse : le focus va au premier champ en erreur dans l'ordre du DOM. `rejectedValues` liste
    * les valeurs dont dépend le refus (nom et prénom refusés ensemble) : l'erreur tombe dès que l'une d'elles change.
    */
-  const setServerFieldErrors = useCallback(
-    (setFieldError: (field: string, message: string) => void, errors: { name: string; message: string; rejectedValues: Record<string, unknown> }[]) => {
-      for (const { name, message, rejectedValues } of errors) {
-        rejected.current.set(name, { rejectedValues, message })
+  const setServerFieldErrors = (setFieldError: ISetFieldError, errors: IServerFieldError[]) => {
+    for (const { name, message, rejectedValues } of errors) {
+      rejected.set(name, { rejectedValues, message })
+    }
+    flushSync(() => {
+      for (const { name, message } of errors) {
+        setFieldError(name, message)
       }
-      flushSync(() => {
-        for (const { name, message } of errors) {
-          setFieldError(name, message)
-        }
-      })
-      focusFirstInvalidField(errors.map(({ name }) => name))
-    },
-    []
-  )
+    })
+    focusFirstInvalidField(errors.map(({ name }) => name))
+  }
 
-  const setServerFieldError = useCallback(
-    (setFieldError: (field: string, message: string) => void, name: string, value: unknown, message: string) =>
-      setServerFieldErrors(setFieldError, [{ name, message, rejectedValues: { [name]: value } }]),
-    [setServerFieldErrors]
-  )
+  const setServerFieldError = (setFieldError: ISetFieldError, name: string, value: unknown, message: string) =>
+    setServerFieldErrors(setFieldError, [{ name, message, rejectedValues: { [name]: value } }])
 
   return { validate, setServerFieldError, setServerFieldErrors }
 }
+
+/** createServerFieldErrors, une instance par formulaire monté : fonctions stables d'un rendu à l'autre. */
+export const useServerFieldErrors = () => useState(createServerFieldErrors)[0]

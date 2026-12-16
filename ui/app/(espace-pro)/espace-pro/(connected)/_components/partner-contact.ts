@@ -1,4 +1,4 @@
-import type { CfaManagedContactField, IContactSameAsCfaErrorData } from "shared/constants/error-codes"
+import type { CfaManagedContactField, CfaManagedContactFieldErrorCode, IContactSameAsCfaErrorData } from "shared/constants/error-codes"
 import { EntrepriseErrorCodes } from "shared/constants/error-codes"
 import * as Yup from "yup"
 import { emailValidation, frenchPhoneValidation, personNameValidation } from "@/common/validation/field-validations"
@@ -15,7 +15,7 @@ export const partnerContactValidationSchema = {
   email: emailValidation(EMAIL_ERROR).required(EMAIL_ERROR),
 }
 
-const SAME_AS_CFA_MESSAGES: Partial<Record<EntrepriseErrorCodes, string>> = {
+const SAME_AS_CFA_MESSAGES: Record<CfaManagedContactFieldErrorCode, string> = {
   [EntrepriseErrorCodes.NAME_SAME_AS_CFA]: "Ce nom et ce prénom sont ceux de votre compte CFA. Indiquez une personne de l’entreprise.",
   [EntrepriseErrorCodes.PHONE_SAME_AS_CFA]: "Ce numéro est celui de votre compte CFA. Indiquez celui de l’entreprise.",
   [EntrepriseErrorCodes.EMAIL_SAME_AS_CFA]: "Cet e-mail est celui de votre compte CFA. Indiquez celui de l’entreprise.",

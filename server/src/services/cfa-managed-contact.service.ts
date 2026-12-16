@@ -1,6 +1,6 @@
 import { badRequest } from "@hapi/boom"
 import { removeAccents } from "shared"
-import type { CfaManagedContactField, IContactSameAsCfaErrorData } from "shared/constants/error-codes"
+import type { IContactSameAsCfaErrorData } from "shared/constants/error-codes"
 import { EntrepriseErrorCodes } from "shared/constants/error-codes"
 import { toFrenchNationalPhone } from "shared/validators/phone-validator"
 import { isEmailFromPrivateCompany, isEmailSameDomain } from "@/common/utils/mail-utils"
@@ -27,7 +27,7 @@ const isSame = (a: string | null | undefined, b: string | null | undefined, norm
  * sur le même domaine que celui du CFA, sauf webmail grand public.
  */
 export const findContactFieldsSameAsCfa = (cfa: IContact, contact: IContact): IContactSameAsCfaErrorData["fields"] => {
-  const fields: Partial<Record<CfaManagedContactField, EntrepriseErrorCodes>> = {}
+  const fields: IContactSameAsCfaErrorData["fields"] = {}
   if (isSame(cfa.last_name, contact.last_name, normalizeName) && isSame(cfa.first_name, contact.first_name, normalizeName)) {
     fields.last_name = EntrepriseErrorCodes.NAME_SAME_AS_CFA
     fields.first_name = EntrepriseErrorCodes.NAME_SAME_AS_CFA
