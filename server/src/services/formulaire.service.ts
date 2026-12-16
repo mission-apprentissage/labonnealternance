@@ -184,6 +184,7 @@ export const createJob = async ({
   source?: ITrackingCookies
   origin?: string
 }): Promise<IJobsPartnersOfferPrivate> => {
+  job = withoutSubmittedRomeCertifications(job)
   await validateFieldsFromReferentielRome(job)
 
   // Modération systématique des champs de description libre (correction + PII, cf #5006),
@@ -806,6 +807,7 @@ const resolveContractStartFromJob = (job: Pick<PatchOffreBody, "job_start_type" 
 }
 
 export const patchOffre = async (id: ObjectId, payload: PatchOffreBody): Promise<void> => {
+  payload = withoutSubmittedRomeCertifications(payload)
   await validateFieldsFromReferentielRome(payload)
 
   const existingJob = await getDbCollection("jobs_partners").findOne({ _id: id })
@@ -1268,6 +1270,10 @@ const filterRomeDetails = (romeDetails, competencesRome) => {
   return filteredRome
 }
 
+/** Un formulaire ouvert avant le déploiement de #6195 peut encore envoyer la catégorie, que le référentiel ne sert plus (cf. getRomeDetailsFromDB). */
+const withoutSubmittedRomeCertifications = <T extends { competences_rome?: IJob["competences_rome"] }>(job: T): T =>
+  job.competences_rome ? { ...job, competences_rome: withoutRomeCertifications(job.competences_rome) } : job
+
 const validateFieldsFromReferentielRome = async (job: IJobCreate | Partial<IJob>) => {
   const { competences_rome, rome_code, rome_appellation_label, rome_label } = job
   const firstRomeCode = rome_code?.at(0)
@@ -1306,10 +1312,8 @@ const validateFieldsFromReferentielRome = async (job: IJobCreate | Partial<IJob>
     throw badRequest(`L'appellation du code ROME ne correspond pas au référentiel : reçu ${removeAccents(rome_appellation_label.toLowerCase())}`)
   }
 
-  // un formulaire chargé avant le retrait des certifications peut encore les envoyer (cf. getRomeContentFields)
-  const competencesRome = withoutRomeCertifications(competences_rome)
-  const filteredRome = filterRomeDetails(competences, competencesRome)
-  const isValid = equal(filteredRome, competencesRome)
+  const filteredRome = filterRomeDetails(competences, competences_rome)
+  const isValid = equal(filteredRome, competences_rome)
 
   if (!isValid) {
     throw badRequest("compétences invalides")
@@ -1430,8 +1434,7 @@ const getRomeContentFields = ({
       romeDetails?.competences?.savoir_etre_professionnel?.map((savoirEtre) => savoirEtre.libelle) ??
       [],
     offer_to_be_acquired_skills: getSkillsFromRome(competences_rome?.savoir_faire, romeDetails?.competences?.savoir_faire),
-    // romeDetails est déjà filtré par getRomeDetailsFromDB
-    offer_to_be_acquired_knowledge: getSkillsFromRome(competences_rome && withoutRomeCertifications(competences_rome).savoirs, romeDetails?.competences?.savoirs),
+    offer_to_be_acquired_knowledge: getSkillsFromRome(competences_rome?.savoirs, romeDetails?.competences?.savoirs),
     offer_access_conditions: romeDetails?.acces_metier ? [romeDetails.acces_metier] : [],
   }
 }

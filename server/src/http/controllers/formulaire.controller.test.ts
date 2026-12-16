@@ -296,6 +296,7 @@ describe("formulaire.controller", () => {
       competences: { ...referentielRome.competences, savoirs: [...(referentielRome.competences.savoirs ?? []), certifications] },
     }
     const savoirsLibelles = (savoirs: { libelle: string }[] | null | undefined) => (savoirs ?? []).map(({ libelle }) => libelle)
+    const expectedKnowledge = (referentielRome.competences.savoirs ?? []).flatMap(({ libelle, items }) => items.map((item) => `${libelle}\t${item.libelle}`))
 
     beforeEach(async () => {
       await getDbCollection("referentielromes").updateOne({ "rome.code_rome": romeCode }, { $push: { "competences.savoirs": certifications } })
@@ -303,7 +304,7 @@ describe("formulaire.controller", () => {
 
     const createOffer = async () => {
       const { cookies, formulaire } = await entrepriseSdkInstance.createAndGetConnectedUser()
-      // formulaire chargé avant le retrait : il renvoie encore les certifications
+      // formulaire ouvert avant le déploiement de #6195 : il envoie encore les certifications
       const response = await entrepriseSdkInstance.createOffer({
         establishment_id: formulaire!.establishment_id,
         cookies,
@@ -325,8 +326,7 @@ describe("formulaire.controller", () => {
       const { jobId } = await createOffer()
 
       const job = await getDbCollection("jobs_partners").findOne({ _id: new ObjectId(jobId) })
-      expect.soft(job?.offer_to_be_acquired_knowledge).not.toContain(certificationKnowledge)
-      expect.soft(job?.offer_to_be_acquired_knowledge).toHaveLength(referentielRome.competences.savoirs!.length)
+      expect.soft(job?.offer_to_be_acquired_knowledge).toEqual(expectedKnowledge)
     })
 
     it("ne les renvoie pas à l'édition d'une offre qui les porte, et l'enregistre sans elles", async () => {
@@ -334,14 +334,29 @@ describe("formulaire.controller", () => {
       await getDbCollection("jobs_partners").updateOne({ _id: new ObjectId(jobId) }, { $push: { offer_to_be_acquired_knowledge: certificationKnowledge } })
 
       const job = (await entrepriseSdkInstance.getOffer({ jobId, cookies })).json() as GetOfferResponse
-      expect.soft(savoirsLibelles(job.competences_rome?.savoirs)).not.toContain(certifications.libelle)
-      expect.soft(savoirsLibelles(job.rome_detail?.competences.savoirs)).not.toContain(certifications.libelle)
+      expect.soft(savoirsLibelles(job.competences_rome?.savoirs)).toEqual(savoirsLibelles(referentielRome.competences.savoirs))
+      expect.soft(savoirsLibelles(job.rome_detail?.competences.savoirs)).toEqual(savoirsLibelles(referentielRome.competences.savoirs))
 
       const response = await entrepriseSdkInstance.updateOffer({ jobId, cookies, body: jobToJobPatch(job) })
 
       expect.soft(response.statusCode).toBe(200)
       const updatedJob = await getDbCollection("jobs_partners").findOne({ _id: new ObjectId(jobId) })
-      expect.soft(updatedJob?.offer_to_be_acquired_knowledge).not.toContain(certificationKnowledge)
+      expect.soft(updatedJob?.offer_to_be_acquired_knowledge).toEqual(expectedKnowledge)
+    })
+
+    it("ignore les certifications envoyées à l'édition par un formulaire ouvert avant le déploiement", async () => {
+      const { cookies, jobId } = await createOffer()
+      const job = (await entrepriseSdkInstance.getOffer({ jobId, cookies })).json() as GetOfferResponse
+
+      const response = await entrepriseSdkInstance.updateOffer({
+        jobId,
+        cookies,
+        body: { ...jobToJobPatch(job), competences_rome: referentielWithCertifications.competences },
+      })
+
+      expect.soft(response.statusCode).toBe(200)
+      const updatedJob = await getDbCollection("jobs_partners").findOne({ _id: new ObjectId(jobId) })
+      expect.soft(updatedJob?.offer_to_be_acquired_knowledge).toEqual(expectedKnowledge)
     })
   })
 

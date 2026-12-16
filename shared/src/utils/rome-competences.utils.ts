@@ -4,11 +4,8 @@
  */
 export const ROME_SAVOIRS_CERTIFICATIONS_LIBELLE = "Certifications et habilitations"
 
-export const withoutRomeCertificationsSavoirs = <T extends { libelle: string }>(savoirs: T[]): T[] =>
-  savoirs.filter(({ libelle }) => libelle !== ROME_SAVOIRS_CERTIFICATIONS_LIBELLE)
-
 export const withoutRomeCertifications = <T extends { savoirs?: { libelle: string }[] | null }>(competences: T): T =>
-  competences.savoirs ? { ...competences, savoirs: withoutRomeCertificationsSavoirs(competences.savoirs) } : competences
+  competences.savoirs ? { ...competences, savoirs: competences.savoirs.filter(({ libelle }) => libelle !== ROME_SAVOIRS_CERTIFICATIONS_LIBELLE) } : competences
 
 /** Pour offer_to_be_acquired_knowledge, dont chaque valeur vaut `catégorie\titem` (cf. getSkillsFromRome). */
 export const isRomeCertificationKnowledge = (knowledge: string): boolean => knowledge.startsWith(`${ROME_SAVOIRS_CERTIFICATIONS_LIBELLE}\t`)
