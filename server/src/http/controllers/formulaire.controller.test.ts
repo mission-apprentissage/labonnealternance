@@ -641,6 +641,70 @@ describe("formulaire.controller", () => {
         .soft(extended?.offer_prolongation_history)
         .toEqual([{ date: extended?.job_last_prolongation_date, previous_expiration: previousExpiration, new_expiration: extended?.offer_expiration }])
     })
+
+    describe("nouvelle date d'expiration (#6251)", () => {
+      const givenOffersExpiringOn = async (...expirations: Date[]) => {
+        const { cookies, formulaire } = await entrepriseSdkInstance.createAndGetConnectedUser()
+        const offers: { jobId: ObjectId; cookies: Record<string, string> }[] = []
+        for (const offer_expiration of expirations) {
+          const createOfferResponse = await entrepriseSdkInstance.createOffer({
+            establishment_id: formulaire!.establishment_id,
+            cookies,
+            job: buildCreateJobDataFromReferentiel(referentielRome),
+          })
+          const jobId = new ObjectId((createOfferResponse.json() as OfferCreationResponse)._id.toString())
+          await getDbCollection("jobs_partners").updateOne({ _id: jobId }, { $set: { offer_expiration } })
+          offers.push({ jobId, cookies })
+        }
+        return offers
+      }
+      const extend = async ({ jobId, cookies }: { jobId: ObjectId; cookies: Record<string, string> }) => {
+        const response = await entrepriseSdkInstance.extendOffer({ jobId: jobId.toString(), cookies })
+        expect.soft(response.statusCode).toBe(200)
+        const stored = await getDbCollection("jobs_partners").findOne({ _id: jobId })
+        expect.soft(response.json().job_expiration_date).toBe(stored?.offer_expiration?.toISOString())
+        return stored
+      }
+
+      it("ajoute 2 mois à la date d'expiration actuelle : deux offres prolongées le même jour gardent des dates différentes", async () => {
+        const firstExpiration = dayjs().add(10, "days").startOf("day")
+        const secondExpiration = dayjs().add(30, "days").startOf("day")
+        const [first, second] = await givenOffersExpiringOn(firstExpiration.toDate(), secondExpiration.toDate())
+
+        expect.soft((await extend(first))?.offer_expiration).toEqual(firstExpiration.add(2, "months").toDate())
+        expect.soft((await extend(second))?.offer_expiration).toEqual(secondExpiration.add(2, "months").toDate())
+      })
+
+      it.each([
+        ["2030-12-29", "2031-02-28"],
+        ["2030-12-31", "2031-02-28"],
+        ["2031-12-31", "2032-02-29"],
+      ])("prend le dernier jour du mois d'arrivée quand le jour n'y existe pas : %s → %s", async (expiration, expected) => {
+        const [offer] = await givenOffersExpiringOn(dayjs(expiration).startOf("day").toDate())
+
+        expect.soft(dayjs((await extend(offer))?.offer_expiration).format("YYYY-MM-DD")).toBe(expected)
+      })
+
+      it("repart de la date du jour pour une offre déjà expirée", async () => {
+        const [offer] = await givenOffersExpiringOn(dayjs().subtract(5, "days").startOf("day").toDate())
+
+        expect.soft((await extend(offer))?.offer_expiration).toEqual(dayjs().add(2, "months").startOf("day").toDate())
+      })
+
+      it("n'ajoute pas 2 mois de plus sur un double envoi", async () => {
+        const expiration = dayjs().add(10, "days").startOf("day")
+        const [{ jobId, cookies }] = await givenOffersExpiringOn(expiration.toDate())
+
+        const responses = await Promise.all([1, 2].map(() => entrepriseSdkInstance.extendOffer({ jobId: jobId.toString(), cookies })))
+
+        const expected = expiration.add(2, "months").toDate()
+        expect.soft(responses.map((response) => response.statusCode)).toEqual([200, 200])
+        expect.soft(responses.map((response) => response.json().job_expiration_date)).toEqual([expected.toISOString(), expected.toISOString()])
+        const stored = await getDbCollection("jobs_partners").findOne({ _id: jobId })
+        expect.soft(stored?.offer_expiration).toEqual(expected)
+        expect.soft(stored?.job_prolongation_count).toBe(1)
+      })
+    })
   })
 
   describe("POST /formulaire/:establishment_id/informations", () => {
