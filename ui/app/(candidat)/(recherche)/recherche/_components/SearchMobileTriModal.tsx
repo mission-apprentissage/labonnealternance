@@ -5,6 +5,7 @@ import Button from "@codegouvfr/react-dsfr/Button"
 import RadioButtons from "@codegouvfr/react-dsfr/RadioButtons"
 import { Box } from "@mui/material"
 import { useState } from "react"
+import { createPortal } from "react-dom"
 
 import { useDialogA11y } from "../_hooks/use-dialog-a11y"
 import { useLockBodyScroll } from "../_hooks/use-lock-body-scroll"
@@ -20,7 +21,7 @@ interface SearchMobileTriModalProps {
 /**
  * Modale Tri mobile : bottom-sheet (backdrop sombre + panneau ancré en bas) avec radios.
  * Contrairement au desktop, l'application est DIFFÉRÉE : le tri choisi ne s'applique
- * qu'au clic sur « Appliquer ».
+ * qu'au clic sur « Appliquer ». Rendu dans <body>, cf. SearchMobilePanel.
  */
 export function SearchMobileTriModal({ params, onNavigate, onClose }: SearchMobileTriModalProps) {
   useLockBodyScroll()
@@ -35,7 +36,7 @@ export function SearchMobileTriModal({ params, onNavigate, onClose }: SearchMobi
     onClose()
   }
 
-  return (
+  return createPortal(
     <Box sx={{ position: "fixed", inset: 0, zIndex: 1250, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       {/* Backdrop décoratif (clic = fermer) — la fermeture clavier passe par Escape et le bouton Fermer. */}
       <Box onClick={onClose} sx={{ position: "absolute", inset: 0, backgroundColor: "rgba(22,22,22,0.64)" }} aria-hidden="true" />
@@ -83,6 +84,7 @@ export function SearchMobileTriModal({ params, onNavigate, onClose }: SearchMobi
           Appliquer
         </Button>
       </Box>
-    </Box>
+    </Box>,
+    document.body
   )
 }

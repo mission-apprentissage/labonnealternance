@@ -4,6 +4,7 @@ import { fr } from "@codegouvfr/react-dsfr"
 import Button from "@codegouvfr/react-dsfr/Button"
 import { Box } from "@mui/material"
 import type { ReactNode } from "react"
+import { createPortal } from "react-dom"
 
 import { useDialogA11y } from "../_hooks/use-dialog-a11y"
 import { useLockBodyScroll } from "../_hooks/use-lock-body-scroll"
@@ -27,14 +28,16 @@ interface SearchMobilePanelProps {
 
 /**
  * Panneau mobile plein écran (recherche / filtres) : head titre + croix, body scrollable,
- * footer sticky optionnel.
+ * footer sticky optionnel. Rendu dans <body> : sous un ancêtre isolé (hero de HomePage), son
+ * z-index resterait sous celui du header (issue #6186). `createPortal` plutôt que `Portal` de MUI,
+ * qui monte un rendu plus tard et laisserait la ref de useDialogA11y vide à son effet.
  */
 export function SearchMobilePanel({ title, ariaLabel, hideHeader = false, onClose, children, footer }: SearchMobilePanelProps) {
   useLockBodyScroll()
   const dialogRef = useDialogA11y(onClose)
   const viewport = useVisualViewportSize()
 
-  return (
+  return createPortal(
     <Box
       ref={dialogRef}
       role="dialog"
@@ -102,6 +105,7 @@ export function SearchMobilePanel({ title, ariaLabel, hideHeader = false, onClos
           {footer}
         </Box>
       )}
-    </Box>
+    </Box>,
+    document.body
   )
 }
