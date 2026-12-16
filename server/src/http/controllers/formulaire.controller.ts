@@ -7,6 +7,7 @@ import { getDbCollection } from "@/common/utils/mongodb-utils"
 import type { Server } from "@/http/server"
 import { getUserFromRequest } from "@/security/authentication.service"
 import { generateOffreToken } from "@/services/app-links.service"
+import { validateCfaManagedContact } from "@/services/cfa-managed-contact.service"
 import { buildEstablishmentId, entrepriseOnboardingWorkflow, establishmentIdToUserIdAndSiret } from "@/services/etablissement.service"
 import {
   archiveFormulaireByEstablishmentId,
@@ -21,7 +22,6 @@ import {
   patchOffre,
   updateCfaManagedRecruiter,
   updateJobDelegation,
-  validateDelegatedCompanyPhoneAndEmail,
   validateUserEmailFromJobId,
 } from "@/services/formulaire.service"
 import { resolveEspaceProClosureOrigin } from "@/services/job-partner-status.service"
@@ -100,7 +100,10 @@ export default (server: Server) => {
       if (!userRecruteurOpt.establishment_siret) {
         throw internal("unexpected: userRecruteur without establishment_siret")
       }
-      validateDelegatedCompanyPhoneAndEmail(userRecruteurOpt, phone, email)
+      if (!email) {
+        throw badRequest("L'e-mail du contact est obligatoire")
+      }
+      validateCfaManagedContact(userRecruteurOpt, { last_name, first_name, phone, email })
 
       const response = await entrepriseOnboardingWorkflow.createFromCFA({
         email,
@@ -276,16 +279,6 @@ export default (server: Server) => {
     },
     async (req, res) => {
       const { establishment_id } = req.params
-      const { email, phone } = req.body
-
-      const { userId: cfaUserId } = establishmentIdToUserIdAndSiret(establishment_id)
-      const cfaUser = await getDbCollection("userswithaccounts").findOne({ _id: cfaUserId })
-      if (!cfaUser) {
-        throw internal(`inattendu: aucun utilisateur CFA trouvé pour establishment_id=${establishment_id}`)
-      }
-
-      validateDelegatedCompanyPhoneAndEmail(cfaUser, phone, email)
-
       await updateCfaManagedRecruiter(establishment_id, req.body)
 
       return res.status(200).send({ ok: true })

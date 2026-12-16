@@ -14,11 +14,9 @@ import type {
   IReferentielRome,
   IRoleManagement,
   ITrackingCookies,
-  IUserRecruteur,
   zRoutes,
 } from "shared"
 import { assertUnreachable, JOB_CLOSURE_ORIGIN, JOB_CLOSURE_REASON_BY_ORIGIN, JOB_START_TYPE, JOB_STATUS, JOB_STATUS_ENGLISH, OFFER_DESCRIPTION_MODE, removeAccents } from "shared"
-import { EntrepriseErrorCodes } from "shared/constants/error-codes"
 import { LBA_ITEM_TYPE, UNKNOWN_COMPANY } from "shared/constants/lbaitem"
 import { CFA, NIVEAUX_POUR_LBA, RECRUITER_STATUS, TRAINING_CONTRACT_TYPE } from "shared/constants/recruteur"
 import dayjs from "shared/helpers/dayjs"
@@ -42,7 +40,6 @@ import { deduplicate } from "@/common/utils/array"
 import { asyncForEach } from "@/common/utils/async-utils"
 import { getEmailLogos } from "@/common/utils/email-logos"
 import { getStaticFilePath } from "@/common/utils/get-static-file-path"
-import { isEmailFromPrivateCompany, isEmailSameDomain } from "@/common/utils/mail-utils"
 import { maskPersonalData } from "@/common/utils/mask-personal-data"
 import { getDbCollection, READ_OWN_WRITES } from "@/common/utils/mongodb-utils"
 import { sentryCaptureException } from "@/common/utils/sentry-utils"
@@ -50,6 +47,7 @@ import { sanitizeTextField, sanitizeToPlainText } from "@/common/utils/string-ut
 import config from "@/config"
 import { getUserManagingOffer } from "./application.service"
 import { getCatalogueFormations } from "./catalogue.service"
+import { validateCfaManagedContact } from "./cfa-managed-contact.service"
 import { buildEstablishmentId, establishmentIdToUserIdAndSiret, getEntrepriseDataFromSiret } from "./etablissement.service"
 import { sendDelegationMailToCFA, sendMailNouvelleOffre } from "./formulaire-notifications.service"
 import { buildJobStatusChangeUpdate, changeJobsPartnersStatus, JOB_AUTO_CLOSURE_ORIGIN, JOB_PENDING_EXPIRATION_ORIGIN } from "./job-partner-status.service"
@@ -1321,20 +1319,15 @@ export const validateUserEmailFromJobId = async (jobId: ObjectId) => {
   }
 }
 
-export const validateDelegatedCompanyPhoneAndEmail = (user: IUserWithAccount | IUserRecruteur, phone?: string, email?: string) => {
-  if (user.phone === phone) {
-    throw badRequest(EntrepriseErrorCodes.PHONE_SAME_AS_CFA)
-  }
-  if (!email || user.email?.toLocaleLowerCase() === email?.toLocaleLowerCase() || (isEmailFromPrivateCompany(email) && isEmailSameDomain(user.email, email))) {
-    throw badRequest(EntrepriseErrorCodes.EMAIL_SAME_AS_CFA)
-  }
-}
-
 type UpdateCfaManagedBody = z.output<(typeof zRoutes.post)["/formulaire/:establishment_id/informations"]["body"]>
 export const updateCfaManagedRecruiter = async (establishment_id: string, payload: UpdateCfaManagedBody) => {
   // Le compte CFA gestionnaire est celui encodé dans establishment_id, pas nécessairement l'appelant
   // (un admin peut modifier ces informations pour le compte du CFA).
   const { userId: cfaUserId, siret } = establishmentIdToUserIdAndSiret(establishment_id)
+  const cfaUser = await getDbCollection("userswithaccounts").findOne({ _id: cfaUserId })
+  if (!cfaUser) {
+    throw internal(`inattendu: aucun utilisateur CFA trouvé pour establishment_id=${establishment_id}`)
+  }
   const mainRole = await getMainRoleManagement(cfaUserId)
   if (mainRole?.authorized_type !== AccessEntityType.CFA) {
     throw new Error(`inattendu: mainRole doit être de type CFA pour le user id=${cfaUserId}`)
@@ -1344,6 +1337,17 @@ export const updateCfaManagedRecruiter = async (establishment_id: string, payloa
   if (!entreprise) {
     throw new Error(`inattendu: entreprise non trouvée pour l'establishment_id=${establishment_id}`)
   }
+  const current = await getDbCollection("entreprise_managed_by_cfa").findOne({ entreprise_id: entreprise._id, cfa_id: cfaId })
+  if (!current) {
+    throw new Error(`inattendu: entreprise non gérée par le CFA pour l'establishment_id=${establishment_id}`)
+  }
+  // Le body est partiel : le contrôle porte sur le contact tel qu'il sera enregistré, pour qu'un envoi champ par champ ne le contourne pas.
+  validateCfaManagedContact(cfaUser, {
+    last_name: payload.last_name ?? current.last_name,
+    first_name: payload.first_name ?? current.first_name,
+    phone: payload.phone ?? current.phone,
+    email: payload.email ?? current.email,
+  })
   await getDbCollection("entreprise_managed_by_cfa").updateOne(
     { entreprise_id: entreprise._id, cfa_id: cfaId },
     {

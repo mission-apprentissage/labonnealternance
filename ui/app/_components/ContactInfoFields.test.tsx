@@ -77,11 +77,11 @@ describe("ContactInfoFields", () => {
     expect(textOf(ids[2])).toContain("Nos équipes")
   })
 
-  it("variante partenaire : mention de confidentialité sous l'e-mail, aucune sous le téléphone", () => {
-    const { describedIds, textOf } = render({ variant: "partenaire" })
+  it("variante partenaire : aide seule sous le téléphone et l'e-mail, finalité expliquée au-dessus des champs (#5438)", () => {
+    const { describedIds } = render({ variant: "partenaire" })
 
     expect(describedIds("phone")).toHaveLength(1)
-    expect(describedIds("email").map(textOf).join(" ")).toContain("<b>Important</b> : ces informations restent confidentielles")
+    expect(describedIds("email")).toHaveLength(1)
   })
 
   describe("option de masquage du téléphone (#5886)", () => {

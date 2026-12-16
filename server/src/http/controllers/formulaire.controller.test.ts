@@ -8,6 +8,7 @@ import { saveAdminUserTest, saveCfaUserTest, validatedUserStatus } from "@tests/
 import { ObjectId } from "bson"
 import type { IJob } from "shared"
 import { JOB_STATUS } from "shared"
+import { EntrepriseErrorCodes } from "shared/constants/error-codes"
 import { TRAINING_CONTRACT_TYPE } from "shared/constants/index"
 import { generateJobFixture } from "shared/fixtures/recruiter.fixture"
 import { generateReferentielRome } from "shared/fixtures/rome.fixture"
@@ -693,6 +694,114 @@ describe("formulaire.controller", () => {
       const entrepriseManagedByCfa = await getDbCollection("entreprise_managed_by_cfa").findOne({ cfa_id: cfa._id, entreprise_id: entreprise._id })
       expect.soft(entrepriseManagedByCfa?.email).toBe(newContactInfo.email)
       expect.soft(entrepriseManagedByCfa?.phone).toBe(newContactInfo.phone)
+    })
+
+    describe("coordonnées du compte CFA (#6171)", () => {
+      const cfaUserProps = { email: "jean.dupont@cfa-domain.fr", phone: "0145678912", first_name: "Jean", last_name: "Dupont", status: validatedUserStatus }
+
+      it("refuse chaque champ repris du compte CFA et n'enregistre rien", async () => {
+        // given
+        const { user: cfaUser, cfa, entreprise, entrepriseManagedByCfa } = await saveCfaUserTest(cfaUserProps)
+        const { cookies } = await getConnectedInfos(cfaUser.email)
+        const establishment_id = buildEstablishmentId(cfaUser._id, entreprise.siret)
+
+        // when
+        const response = await httpClient().inject({
+          method: "POST",
+          path: `/api/formulaire/${establishment_id}/informations`,
+          cookies,
+          body: { email: "JEAN.DUPONT@cfa-domain.fr", phone: "01 45 67 89 12", first_name: "jean", last_name: "DUPONT" },
+        })
+
+        // then
+        expect.soft(response.statusCode).toBe(400)
+        expect.soft(response.json().data).toEqual({
+          error: EntrepriseErrorCodes.CONTACT_SAME_AS_CFA,
+          fields: {
+            last_name: EntrepriseErrorCodes.NAME_SAME_AS_CFA,
+            first_name: EntrepriseErrorCodes.NAME_SAME_AS_CFA,
+            phone: EntrepriseErrorCodes.PHONE_SAME_AS_CFA,
+            email: EntrepriseErrorCodes.EMAIL_SAME_AS_CFA,
+          },
+        })
+        const stored = await getDbCollection("entreprise_managed_by_cfa").findOne({ cfa_id: cfa._id, entreprise_id: entreprise._id })
+        expect.soft(stored?.email).toBe(entrepriseManagedByCfa.email)
+      })
+
+      it("refuse un body partiel qui complète un contact déjà enregistré avec le nom du compte CFA", async () => {
+        // given
+        const { user: cfaUser, entreprise } = await saveCfaUserTest(cfaUserProps)
+        await getDbCollection("entreprise_managed_by_cfa").updateOne({ entreprise_id: entreprise._id }, { $set: { first_name: "Jean" } })
+        const { cookies } = await getConnectedInfos(cfaUser.email)
+        const establishment_id = buildEstablishmentId(cfaUser._id, entreprise.siret)
+
+        // when
+        const response = await httpClient().inject({
+          method: "POST",
+          path: `/api/formulaire/${establishment_id}/informations`,
+          cookies,
+          body: { last_name: "Dupont" },
+        })
+
+        // then
+        expect.soft(response.statusCode).toBe(400)
+        expect.soft(response.json().data?.fields).toEqual({ last_name: EntrepriseErrorCodes.NAME_SAME_AS_CFA, first_name: EntrepriseErrorCodes.NAME_SAME_AS_CFA })
+      })
+
+      it("applique la règle quand un admin modifie le contact pour le compte du CFA", async () => {
+        // given
+        const { user: cfaUser, entreprise } = await saveCfaUserTest(cfaUserProps)
+        const { user: adminUser } = await saveAdminUserTest({ status: validatedUserStatus })
+        const { cookies } = await getConnectedInfos(adminUser.email)
+        const establishment_id = buildEstablishmentId(cfaUser._id, entreprise.siret)
+
+        // when
+        const response = await httpClient().inject({
+          method: "POST",
+          path: `/api/formulaire/${establishment_id}/informations`,
+          cookies,
+          body: { ...newContactInfo, first_name: "Marie", last_name: "Martin", phone: cfaUserProps.phone },
+        })
+
+        // then
+        expect.soft(response.statusCode).toBe(400)
+        expect.soft(response.json().data?.fields).toEqual({ phone: EntrepriseErrorCodes.PHONE_SAME_AS_CFA })
+      })
+    })
+  })
+
+  describe("POST /user/:userId/formulaire", () => {
+    it("refuse la création d'une entreprise partenaire avec les coordonnées du compte CFA (#6171)", async () => {
+      // given
+      const { user: cfaUser } = await saveCfaUserTest({
+        email: "jean.dupont@cfa-domain.fr",
+        phone: "0145678912",
+        first_name: "Jean",
+        last_name: "Dupont",
+        status: validatedUserStatus,
+      })
+      const { cookies } = await getConnectedInfos(cfaUser.email)
+      const entreprisesBefore = await getDbCollection("entreprises").countDocuments()
+
+      // when
+      const response = await httpClient().inject({
+        method: "POST",
+        path: `/api/user/${cfaUser._id}/formulaire`,
+        cookies,
+        body: { establishment_siret: "13002526500013", email: "contact@entreprise-partenaire.fr", phone: "+33 1 45 67 89 12", first_name: "Jean", last_name: "Dupont" },
+      })
+
+      // then
+      expect.soft(response.statusCode).toBe(400)
+      expect.soft(response.json().data).toEqual({
+        error: EntrepriseErrorCodes.CONTACT_SAME_AS_CFA,
+        fields: {
+          last_name: EntrepriseErrorCodes.NAME_SAME_AS_CFA,
+          first_name: EntrepriseErrorCodes.NAME_SAME_AS_CFA,
+          phone: EntrepriseErrorCodes.PHONE_SAME_AS_CFA,
+        },
+      })
+      expect.soft(await getDbCollection("entreprises").countDocuments()).toBe(entreprisesBefore)
     })
   })
 
