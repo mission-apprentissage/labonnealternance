@@ -20,10 +20,10 @@ const page = (from: number, count: number, nbHits: number) => ({
   nbHits,
 })
 
-const render = (pages: ReturnType<typeof page>[], hasNextPage: boolean) =>
+const render = (pages: ReturnType<typeof page>[], hasNextPage: boolean, isFetchingNextPage = false) =>
   renderToStaticMarkup(
     <SearchResultsList
-      result={{ data: { pages, pageParams: pages.map((_, i) => i) }, isLoading: false, isError: false, fetchNextPage: vi.fn(), hasNextPage, isFetchingNextPage: false } as never}
+      result={{ data: { pages, pageParams: pages.map((_, i) => i) }, isLoading: false, isError: false, fetchNextPage: vi.fn(), hasNextPage, isFetchingNextPage } as never}
       params={{ radius: 30 } as ISearchPageParams}
     />
   )
@@ -55,6 +55,27 @@ describe("SearchResultsList, structure de la liste", () => {
     const html = render([page(0, 3, 3)], false)
     expect(html).toContain('<ul class="fr-raw-list')
     expect(html.match(/<li><article><\/article><\/li>/g)).toHaveLength(3)
+  })
+})
+
+describe("SearchResultsList, chargement de « Voir plus de résultats »", () => {
+  const skeletons = (html: string) => html.match(/<span class="MuiSkeleton-root/g)?.length ?? 0
+
+  it("insère dès le clic, avant le bouton, un écran de squelettes masqué aux technologies d'assistance", () => {
+    const html = render([page(0, 20, 1140)], true, true)
+    const hiddenBlock = html.slice(html.indexOf('aria-hidden="true"'), html.indexOf("<button"))
+    expect(skeletons(hiddenBlock)).toBe(6)
+    expect(skeletons(html)).toBe(6)
+    expect(html).toContain("min-height:100dvh")
+  })
+
+  it("garde le bouton monté, en aria-disabled, pour conserver le focus", () => {
+    const html = render([page(0, 20, 1140)], true, true)
+    expect(html).toMatch(/<button[^>]*aria-disabled="true"[^>]*>Chargement…<\/button>/)
+  })
+
+  it("n'affiche aucun squelette hors chargement", () => {
+    expect(skeletons(render([page(0, 20, 1140)], true))).toBe(0)
   })
 })
 

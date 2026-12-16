@@ -14,8 +14,7 @@ export function useIsWidget() {
 }
 
 export function RechercheLayoutClient({ header, children }: { header: ReactNode; children: ReactNode }) {
-  // initialValue=true : la recherche est majoritairement embarquée en widget, on évite d'afficher brièvement la nav.
-  const isWidget = useDetectWidget(true)
+  const isWidget = useDetectWidget()
 
   // En widget, le header (et donc son id) n'est pas rendu : le lien "Menu" ciblerait une ancre inexistante.
   const menuLink = isWidget ? [] : [{ label: "Menu", anchor: `#${headerId("recherche")}` }]
@@ -49,7 +48,9 @@ export function RechercheLayoutClient({ header, children }: { header: ReactNode;
       </Box>
 
       <IsWidgetContext.Provider value={isWidget}>
-        {!isWidget && header}
+        {/* Rendu par défaut : le masquer jusqu'à la détection décalerait toute la page hors widget. En
+            widget, la classe le cache dès le premier rendu (cf. WIDGET_FRAME_SCRIPT). */}
+        {!isWidget && <div className="lba-hidden-in-widget">{header}</div>}
         {children}
       </IsWidgetContext.Provider>
     </>

@@ -146,6 +146,7 @@ export function SearchHitCard({ hit, currentParams, position, cardRef, isHighlig
     <Box
       ref={cardRef}
       sx={{
+        // Repris par LoadingSkeletons (SearchResultsList).
         my: fr.spacing("2v"),
         borderRadius: "8px",
         // Halo de la carte consultée au retour d'une fiche détail (cf. SearchResultsList) :

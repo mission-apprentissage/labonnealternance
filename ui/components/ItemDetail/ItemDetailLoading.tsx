@@ -43,7 +43,6 @@ const ItemDetailLoading = ({ type }: Props) => {
     color: "#666666",
     fontWeight: 700,
     fontSize: "18px",
-    marginTop: { xs: 0, md: fr.spacing("4v") },
   }
 
   return (
@@ -95,6 +94,12 @@ const ItemDetailLoading = ({ type }: Props) => {
                   "& .MuiLinearProgress-bar": {
                     borderRadius: "20px",
                   },
+                  // L'animation indéterminée de MUI déplace les barres par left/right : un layout shift à
+                  // chaque image tant que la fiche charge (CLS). Même mouvement par transform, qui n'en crée pas.
+                  "@keyframes item-detail-progress": { from: { transform: "translateX(-100%)" }, to: { transform: "translateX(250%)" } },
+                  "& .MuiLinearProgress-bar1": { right: "auto", width: "40%", animation: "item-detail-progress 1.6s ease-in-out infinite" },
+                  "& .MuiLinearProgress-bar2": { display: "none" },
+                  "@media (prefers-reduced-motion: reduce)": { "& .MuiLinearProgress-bar1": { animation: "none", width: "100%" } },
                 }}
               />
             </Box>

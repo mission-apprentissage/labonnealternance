@@ -45,9 +45,11 @@ export function SearchMobilePanel({ title, ariaLabel, hideHeader = false, onClos
       aria-label={title ?? ariaLabel}
       sx={{
         position: "fixed",
-        // Suivi du viewport visuel plutôt que `inset: 0` (cf. useVisualViewportSize). Décalage
-        // via `top` et non `transform`, déjà utilisé par l'animation d'ouverture.
-        top: viewport.offsetTop ? `${viewport.offsetTop}px` : 0,
+        // Suivi du viewport visuel plutôt que `inset: 0` (cf. useVisualViewportSize). Décalage par
+        // `translate`, qui se compose avec le `transform` de l'animation d'ouverture : par `top`, chaque
+        // image d'un défilement du viewport visuel déplacerait la modale dans la mise en page (CLS).
+        top: 0,
+        translate: viewport.offsetTop ? `0 ${viewport.offsetTop}px` : "none",
         left: 0,
         right: 0,
         height: viewport.height !== null ? `${viewport.height}px` : "100%",

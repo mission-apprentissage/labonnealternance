@@ -22,6 +22,7 @@ import { ACTIVE_HIT_PARAM, buildSearchUrl } from "../_utils/search.params.utils"
 import type { FilterChange, SortChange } from "../_utils/search.tracking.utils"
 import { claimFallbackDisplay, createSearchKeyTracker, diffFilterChanges, diffSortChange, isSearchDisplaySettled, searchTypeChangedEvent } from "../_utils/search.tracking.utils"
 import { parseSearchPageParamsWithLegacy } from "../_utils/search-legacy-utils"
+import { SEARCH_PAGE_ROOT_SX } from "../_utils/search-page.styles"
 import { searchResultsErrorDisplay } from "../_utils/search-results-error"
 import { isResultsStatusWaiting, searchResultsStatus } from "../_utils/search-results-status"
 import { SearchBar } from "./SearchBar"
@@ -311,7 +312,7 @@ export function SearchPageClient({ initialParams }: SearchPageClientProps) {
     <>
       {/* Panneau mobile ouvert (aria-modal) : il porte sa propre annonce, celle-ci se tait. */}
       <LiveStatus message={panel ? "" : resultsStatus} />
-      <Box sx={{ display: "flex", flexDirection: "column", backgroundColor: fr.colors.decisions.background.alt.grey.default, minHeight: "100dvh" }}>
+      <Box sx={{ display: "flex", flexDirection: "column", ...SEARCH_PAGE_ROOT_SX }}>
         {/* Desktop : bandeau de recherche + liste mono-colonne (affichage piloté par CSS pour éviter le flash d'hydratation).
             overflow-x clip : le fond blanc 100vw du bandeau collé inclut la scrollbar — clip
             évite le débordement horizontal sans créer de scroll container (sticky préservé). */}
