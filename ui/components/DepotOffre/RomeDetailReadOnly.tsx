@@ -75,7 +75,7 @@ export const RomeDetailReadOnly = ({
           ))}
         </Accordion>
       )}
-      {competences?.savoirs && (
+      {competences?.savoirs?.length ? (
         <Accordion titleAs="h4" id="techniques" label="Domaines et techniques de travail">
           {competences.savoirs.map(({ libelle, items = [] }) => (
             <CompetencesGroupDiv key={libelle}>
@@ -90,7 +90,7 @@ export const RomeDetailReadOnly = ({
             </CompetencesGroupDiv>
           ))}
         </Accordion>
-      )}
+      ) : null}
 
       <Accordion titleAs="h4" id="accessibilite" label="À qui ce métier est-il accessible ?">
         <Typography>{acces_metier}</Typography>

@@ -15,6 +15,7 @@ import dayjs from "shared/helpers/dayjs"
 import type { IReferentielRome } from "shared/models/index"
 import { AccessEntityType, JOB_STATUS_ENGLISH } from "shared/models/index"
 import { JOB_DESCRIPTION_MAX_LENGTH, JOB_EMPLOYER_DESCRIPTION_MAX_LENGTH, JOB_START_TYPE, OFFER_DESCRIPTION_MODE } from "shared/models/job.model"
+import { ROME_SAVOIRS_CERTIFICATIONS_LIBELLE } from "shared/utils/rome-competences.utils"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 import config from "@/config"
@@ -281,6 +282,66 @@ describe("formulaire.controller", () => {
       for (const field of romeFields(updatedJob)) {
         expect.soft(field?.length).toBeGreaterThan(0)
       }
+    })
+  })
+
+  describe("certifications et habilitations de la fiche ROME (#6195)", () => {
+    const certifications = {
+      libelle: ROME_SAVOIRS_CERTIFICATIONS_LIBELLE,
+      items: [{ libelle: "Certificat d'Aptitude Professionnelle (CAP)", code_ogr: "999001", coeur_metier: null }],
+    }
+    const certificationKnowledge = `${certifications.libelle}\t${certifications.items[0].libelle}`
+    const referentielWithCertifications: IReferentielRome = {
+      ...referentielRome,
+      competences: { ...referentielRome.competences, savoirs: [...(referentielRome.competences.savoirs ?? []), certifications] },
+    }
+    const savoirsLibelles = (savoirs: { libelle: string }[] | null | undefined) => (savoirs ?? []).map(({ libelle }) => libelle)
+
+    beforeEach(async () => {
+      await getDbCollection("referentielromes").updateOne({ "rome.code_rome": romeCode }, { $push: { "competences.savoirs": certifications } })
+    })
+
+    const createOffer = async () => {
+      const { cookies, formulaire } = await entrepriseSdkInstance.createAndGetConnectedUser()
+      // formulaire chargé avant le retrait : il renvoie encore les certifications
+      const response = await entrepriseSdkInstance.createOffer({
+        establishment_id: formulaire!.establishment_id,
+        cookies,
+        job: buildCreateJobDataFromReferentiel(referentielWithCertifications),
+      })
+      expect(response.statusCode).toBe(200)
+      return { cookies, jobId: (response.json() as OfferCreationResponse)._id.toString() }
+    }
+
+    it("ne les renvoie pas dans la fiche ROME du formulaire", async () => {
+      const response = await httpClient().inject({ method: "GET", path: `/api/rome/detail/${romeCode}` })
+
+      expect.soft(response.statusCode).toBe(200)
+      const { competences } = response.json() as IReferentielRome
+      expect.soft(savoirsLibelles(competences.savoirs)).toEqual(savoirsLibelles(referentielRome.competences.savoirs))
+    })
+
+    it("ne les enregistre pas dans une nouvelle offre, en gardant les autres savoirs", async () => {
+      const { jobId } = await createOffer()
+
+      const job = await getDbCollection("jobs_partners").findOne({ _id: new ObjectId(jobId) })
+      expect.soft(job?.offer_to_be_acquired_knowledge).not.toContain(certificationKnowledge)
+      expect.soft(job?.offer_to_be_acquired_knowledge).toHaveLength(referentielRome.competences.savoirs!.length)
+    })
+
+    it("ne les renvoie pas à l'édition d'une offre qui les porte, et l'enregistre sans elles", async () => {
+      const { cookies, jobId } = await createOffer()
+      await getDbCollection("jobs_partners").updateOne({ _id: new ObjectId(jobId) }, { $push: { offer_to_be_acquired_knowledge: certificationKnowledge } })
+
+      const job = (await entrepriseSdkInstance.getOffer({ jobId, cookies })).json() as GetOfferResponse
+      expect.soft(savoirsLibelles(job.competences_rome?.savoirs)).not.toContain(certifications.libelle)
+      expect.soft(savoirsLibelles(job.rome_detail?.competences.savoirs)).not.toContain(certifications.libelle)
+
+      const response = await entrepriseSdkInstance.updateOffer({ jobId, cookies, body: jobToJobPatch(job) })
+
+      expect.soft(response.statusCode).toBe(200)
+      const updatedJob = await getDbCollection("jobs_partners").findOne({ _id: new ObjectId(jobId) })
+      expect.soft(updatedJob?.offer_to_be_acquired_knowledge).not.toContain(certificationKnowledge)
     })
   })
 

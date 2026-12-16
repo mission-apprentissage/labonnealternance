@@ -3,11 +3,13 @@ import Accordion from "@codegouvfr/react-dsfr/Accordion"
 import { Box, Typography } from "@mui/material"
 import { Fragment, useMemo } from "react"
 import type { ILbaItemPartnerJobJson } from "shared"
+import { isRomeCertificationKnowledge } from "shared/utils/rome-competences.utils"
 
 const LbaJobTechniques = ({ job }: { job: ILbaItemPartnerJobJson }) => {
   const groupedSkills = useMemo(() => {
     const groups: { group: string; skills: string[] }[] = []
-    for (const competence of job.job.offer_to_be_acquired_knowledge ?? []) {
+    // offres déposées avant #6195, qui portent encore les certifications de la fiche ROME
+    for (const competence of (job.job.offer_to_be_acquired_knowledge ?? []).filter((knowledge) => !isRomeCertificationKnowledge(knowledge))) {
       const [group, skill] = competence.split("\t")
       const last = groups.at(-1)
       if (last?.group === group) last.skills.push(skill)

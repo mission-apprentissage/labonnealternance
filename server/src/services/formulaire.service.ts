@@ -37,6 +37,7 @@ import { getApplicationsConsultation, getOfferClosure } from "shared/utils/appli
 import { getLastStatusEvent } from "shared/utils/get-last-status-event"
 import { isRecruiterWrittenDescription } from "shared/utils/job-description.utils"
 import { normalizeNafCode, normalizeNafLabel } from "shared/utils/naf-utils"
+import { withoutRomeCertifications } from "shared/utils/rome-competences.utils"
 import type z from "zod"
 import { deduplicate } from "@/common/utils/array"
 import { asyncForEach } from "@/common/utils/async-utils"
@@ -1305,8 +1306,10 @@ const validateFieldsFromReferentielRome = async (job: IJobCreate | Partial<IJob>
     throw badRequest(`L'appellation du code ROME ne correspond pas au référentiel : reçu ${removeAccents(rome_appellation_label.toLowerCase())}`)
   }
 
-  const filteredRome = filterRomeDetails(competences, competences_rome)
-  const isValid = equal(filteredRome, competences_rome)
+  // un formulaire chargé avant le retrait des certifications peut encore les envoyer (cf. getRomeContentFields)
+  const competencesRome = withoutRomeCertifications(competences_rome)
+  const filteredRome = filterRomeDetails(competences, competencesRome)
+  const isValid = equal(filteredRome, competencesRome)
 
   if (!isValid) {
     throw badRequest("compétences invalides")
@@ -1427,7 +1430,8 @@ const getRomeContentFields = ({
       romeDetails?.competences?.savoir_etre_professionnel?.map((savoirEtre) => savoirEtre.libelle) ??
       [],
     offer_to_be_acquired_skills: getSkillsFromRome(competences_rome?.savoir_faire, romeDetails?.competences?.savoir_faire),
-    offer_to_be_acquired_knowledge: getSkillsFromRome(competences_rome?.savoirs, romeDetails?.competences?.savoirs),
+    // romeDetails est déjà filtré par getRomeDetailsFromDB
+    offer_to_be_acquired_knowledge: getSkillsFromRome(competences_rome && withoutRomeCertifications(competences_rome).savoirs, romeDetails?.competences?.savoirs),
     offer_access_conditions: romeDetails?.acces_metier ? [romeDetails.acces_metier] : [],
   }
 }
@@ -1455,7 +1459,7 @@ function getStringBefore(text: string, separator: string): readonly [string, str
 }
 
 export function getCompetencesRomeFromPartnerJob(jobPartner: IJobsPartnersOfferPrivate & { rome_detail?: IReferentielRome | null }): IJob["competences_rome"] {
-  const competences = jobPartner.rome_detail?.competences
+  const competences = jobPartner.rome_detail?.competences && withoutRomeCertifications(jobPartner.rome_detail.competences)
   if (!competences) {
     return null
   }
@@ -1704,7 +1708,7 @@ export function jobPartnersToRecruiter(
       job_description: isCustomDescription ? jobPartner.offer_description : null,
       job_employer_description: jobPartner.workplace_description,
       rome_code: jobPartner.offer_rome_codes ?? [],
-      rome_detail: jobPartner.rome_detail,
+      rome_detail: jobPartner.rome_detail && { ...jobPartner.rome_detail, competences: withoutRomeCertifications(jobPartner.rome_detail.competences) },
       job_creation_date: jobPartner.offer_creation ?? jobPartner.created_at,
       job_expiration_date: jobPartner.offer_expiration,
       job_update_date: jobPartner.updated_at,
