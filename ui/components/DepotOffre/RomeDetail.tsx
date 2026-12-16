@@ -118,7 +118,7 @@ const RomeDetailContent = memo(function RomeDetailContent({ romeReferentiel: { d
           isSelected={isSelected("savoir_faire")}
         />
       )}
-      {competences?.savoirs && (
+      {competences?.savoirs?.length ? (
         <RequiredCompetenceAccordion
           id="techniques"
           title="Domaines et techniques de travail"
@@ -126,7 +126,7 @@ const RomeDetailContent = memo(function RomeDetailContent({ romeReferentiel: { d
           onChange={(competence, newValue) => onChange("savoirs", competence, newValue)}
           isSelected={isSelected("savoirs")}
         />
-      )}
+      ) : null}
       <Accordion style={{ marginBottom: fr.spacing("4v") }} id="accessibilite" titleAs="h5" label="À qui ce métier est-il accessible ?">
         <Typography>{acces_metier}</Typography>
       </Accordion>

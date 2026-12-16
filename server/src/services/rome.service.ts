@@ -1,4 +1,5 @@
 import fs from "node:fs/promises"
+import { withoutRomeCertifications } from "shared/utils/rome-competences.utils"
 import z from "zod"
 import { logger } from "@/common/logger"
 import { asyncForEach } from "@/common/utils/async-utils"
@@ -6,8 +7,8 @@ import { parseCsvContent } from "@/common/utils/file-utils"
 import { getStaticFilePath } from "@/common/utils/get-static-file-path"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
 
-export const getRomeDetailsFromDB = async (romeCode: string) =>
-  getDbCollection("referentielromes").findOne(
+export const getRomeDetailsFromDB = async (romeCode: string) => {
+  const romeDetails = await getDbCollection("referentielromes").findOne(
     { "rome.code_rome": romeCode },
     {
       projection: {
@@ -16,6 +17,8 @@ export const getRomeDetailsFromDB = async (romeCode: string) =>
       },
     }
   )
+  return romeDetails && { ...romeDetails, competences: withoutRomeCertifications(romeDetails.competences) }
+}
 // let romeV4toV3: Record<string, string> = {}
 let romeV3toV4: Record<string, string[]> = {}
 let isMappingInitialized = false

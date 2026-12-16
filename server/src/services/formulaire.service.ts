@@ -35,6 +35,7 @@ import { getApplicationsConsultation, getOfferClosure } from "shared/utils/appli
 import { getLastStatusEvent } from "shared/utils/get-last-status-event"
 import { isRecruiterWrittenDescription } from "shared/utils/job-description.utils"
 import { normalizeNafCode, normalizeNafLabel } from "shared/utils/naf-utils"
+import { withoutRomeCertifications } from "shared/utils/rome-competences.utils"
 import type z from "zod"
 import { deduplicate } from "@/common/utils/array"
 import { asyncForEach } from "@/common/utils/async-utils"
@@ -181,6 +182,7 @@ export const createJob = async ({
   source?: ITrackingCookies
   origin?: string
 }): Promise<IJobsPartnersOfferPrivate> => {
+  job = withoutSubmittedRomeCertifications(job)
   await validateFieldsFromReferentielRome(job)
 
   // Modération systématique des champs de description libre (correction + PII, cf #5006),
@@ -803,6 +805,7 @@ const resolveContractStartFromJob = (job: Pick<PatchOffreBody, "job_start_type" 
 }
 
 export const patchOffre = async (id: ObjectId, payload: PatchOffreBody): Promise<void> => {
+  payload = withoutSubmittedRomeCertifications(payload)
   await validateFieldsFromReferentielRome(payload)
 
   const existingJob = await getDbCollection("jobs_partners").findOne({ _id: id })
@@ -1265,6 +1268,10 @@ const filterRomeDetails = (romeDetails, competencesRome) => {
   return filteredRome
 }
 
+/** Un formulaire ouvert avant le déploiement de #6195 peut encore envoyer la catégorie, que le référentiel ne sert plus (cf. getRomeDetailsFromDB). */
+const withoutSubmittedRomeCertifications = <T extends { competences_rome?: IJob["competences_rome"] }>(job: T): T =>
+  job.competences_rome ? { ...job, competences_rome: withoutRomeCertifications(job.competences_rome) } : job
+
 const validateFieldsFromReferentielRome = async (job: IJobCreate | Partial<IJob>) => {
   const { competences_rome, rome_code, rome_appellation_label, rome_label } = job
   const firstRomeCode = rome_code?.at(0)
@@ -1459,7 +1466,7 @@ function getStringBefore(text: string, separator: string): readonly [string, str
 }
 
 export function getCompetencesRomeFromPartnerJob(jobPartner: IJobsPartnersOfferPrivate & { rome_detail?: IReferentielRome | null }): IJob["competences_rome"] {
-  const competences = jobPartner.rome_detail?.competences
+  const competences = jobPartner.rome_detail?.competences && withoutRomeCertifications(jobPartner.rome_detail.competences)
   if (!competences) {
     return null
   }
@@ -1708,7 +1715,7 @@ export function jobPartnersToRecruiter(
       job_description: isCustomDescription ? jobPartner.offer_description : null,
       job_employer_description: jobPartner.workplace_description,
       rome_code: jobPartner.offer_rome_codes ?? [],
-      rome_detail: jobPartner.rome_detail,
+      rome_detail: jobPartner.rome_detail && { ...jobPartner.rome_detail, competences: withoutRomeCertifications(jobPartner.rome_detail.competences) },
       job_creation_date: jobPartner.offer_creation ?? jobPartner.created_at,
       job_expiration_date: jobPartner.offer_expiration,
       job_update_date: jobPartner.updated_at,
