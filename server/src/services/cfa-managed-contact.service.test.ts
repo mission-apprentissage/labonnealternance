@@ -18,8 +18,19 @@ describe("findContactFieldsSameAsCfa", () => {
   })
 
   it.each([
+    ["à l'identique", { last_name: "Jean-Éric", first_name: "Dupont" }],
+    ["avec casse et accents différents", { last_name: "JEAN ERIC", first_name: "dupont" }],
+  ])("refuse nom et prénom du compte CFA intervertis %s", (_, override) => {
+    expect(findContactFieldsSameAsCfa(cfa, { ...contactEntreprise, ...override })).toEqual({
+      last_name: EntrepriseErrorCodes.NAME_SAME_AS_CFA,
+      first_name: EntrepriseErrorCodes.NAME_SAME_AS_CFA,
+    })
+  })
+
+  it.each([
     ["le nom", { last_name: "Dupont" }],
     ["le prénom", { first_name: "Jean-Éric" }],
+    ["le nom, saisi comme prénom", { first_name: "Dupont" }],
   ])("accepte un contact qui n'a que %s en commun avec le compte CFA", (_, override) => {
     expect(findContactFieldsSameAsCfa(cfa, { ...contactEntreprise, ...override })).toEqual({})
   })

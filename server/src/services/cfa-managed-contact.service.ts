@@ -21,14 +21,18 @@ const isSame = (a: string | null | undefined, b: string | null | undefined, norm
   return normalized !== "" && normalized === normalize(b)
 }
 
+const isSameName = (cfa: IContact, contact: IContact) =>
+  (isSame(cfa.last_name, contact.last_name, normalizeName) && isSame(cfa.first_name, contact.first_name, normalizeName)) ||
+  (isSame(cfa.last_name, contact.first_name, normalizeName) && isSame(cfa.first_name, contact.last_name, normalizeName))
+
 /**
  * Champs du contact d'une entreprise partenaire repris du compte CFA qui la gère (#6171). Nom et prénom ne
- * sont refusés qu'ensemble : un seul des deux en commun reste un homonyme possible. L'e-mail est aussi refusé
+ * sont refusés qu'ensemble, y compris intervertis : un seul des deux en commun reste un homonyme possible. L'e-mail est aussi refusé
  * sur le même domaine que celui du CFA, sauf webmail grand public.
  */
 export const findContactFieldsSameAsCfa = (cfa: IContact, contact: IContact): IContactSameAsCfaErrorData["fields"] => {
   const fields: IContactSameAsCfaErrorData["fields"] = {}
-  if (isSame(cfa.last_name, contact.last_name, normalizeName) && isSame(cfa.first_name, contact.first_name, normalizeName)) {
+  if (isSameName(cfa, contact)) {
     fields.last_name = EntrepriseErrorCodes.NAME_SAME_AS_CFA
     fields.first_name = EntrepriseErrorCodes.NAME_SAME_AS_CFA
   }
