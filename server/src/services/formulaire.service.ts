@@ -991,13 +991,20 @@ export const closeOffreWithMotif = async ({
 }
 
 const PROLONGABLE_OFFER_STATUSES = [JOB_STATUS_ENGLISH.ACTIVE, JOB_STATUS_ENGLISH.EN_ATTENTE]
+const OFFER_NOT_PROLONGABLE_MESSAGE = "L'offre n'est plus publiée : sa publication ne peut plus être prolongée"
 
 export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job_start_date" | "job_start_type" | "job_start_date_flexible">): Promise<Date> => {
   const now = new Date()
   const { job_start_date_flexible, job_start_type } = jobFields
   const contractStart = resolveContractStartFromJob(jobFields, now)
   const isAsapStart = job_start_type === JOB_START_TYPE.DES_QUE_POSSIBLE
-  const newExpiration = addExpirationPeriod(dayjs()).toDate()
+
+  const current = await getDbCollection("jobs_partners").findOne({ _id: id }, { projection: { offer_status: 1, offer_expiration: 1 } })
+  if (!current) throw notFound(`could not find lba offer with id=${id}`)
+  if (!PROLONGABLE_OFFER_STATUSES.includes(current.offer_status)) throw badRequest(OFFER_NOT_PROLONGABLE_MESSAGE)
+  const previousExpiration = current.offer_expiration ?? null
+  // La prolongation s'ajoute à la durée restante (#6251) ; une offre déjà expirée repart de la date du jour.
+  const newExpiration = addExpirationPeriod(previousExpiration && previousExpiration > now ? previousExpiration : now).toDate()
   const jobPartnersFields: Partial<IJobsPartnersOfferPrivate> = {
     offer_expiration: newExpiration,
     job_last_prolongation_date: now,
@@ -1011,8 +1018,9 @@ export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job
 
   const found = await getDbCollection("jobs_partners").findOneAndUpdate(
     // Mêmes statuts que l'action « Prolonger » du tableau des offres : une offre close ou en modération ne se prolonge pas,
-    // la nouvelle date d'expiration ne la republierait pas.
-    { _id: id, offer_status: { $in: PROLONGABLE_OFFER_STATUSES } },
+    // la nouvelle date d'expiration ne la republierait pas. Le filtre sur offer_expiration écarte une prolongation simultanée
+    // (deux requêtes lues avant la première écriture) ; une prolongation postérieure à cette écriture ajoute bien 2 mois de plus.
+    { _id: id, offer_status: { $in: PROLONGABLE_OFFER_STATUSES }, offer_expiration: previousExpiration },
     [
       {
         $set: {
@@ -1033,9 +1041,10 @@ export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job
     }
   )
   if (!found) {
-    const exists = await getDbCollection("jobs_partners").countDocuments({ _id: id }, { limit: 1 })
-    if (exists) throw badRequest("L'offre n'est plus publiée : sa publication ne peut plus être prolongée")
-    throw notFound(`could not find lba offer with id=${id}`)
+    const latest = await getDbCollection("jobs_partners").findOne({ _id: id }, { projection: { offer_status: 1, offer_expiration: 1 } })
+    if (!latest) throw notFound(`could not find lba offer with id=${id}`)
+    if (!PROLONGABLE_OFFER_STATUSES.includes(latest.offer_status) || !latest.offer_expiration) throw badRequest(OFFER_NOT_PROLONGABLE_MESSAGE)
+    return latest.offer_expiration
   }
   const { offer_expiration } = found
   if (!offer_expiration) {

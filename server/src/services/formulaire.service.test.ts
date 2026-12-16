@@ -36,6 +36,7 @@ import {
   closeOffreWithMotif,
   createJob,
   createJobDelegations,
+  extendOffre,
   getCompetencesRomeFromPartnerJob,
   getFormulairesForCfaManagedEnterprises,
   getFormulaireWithRomeDetail,
@@ -1186,5 +1187,40 @@ describe("getFormulaireWithRomeDetailAndApplicationCount", () => {
 
     const counts = Object.fromEntries((recruiter?.jobs ?? []).map((j) => [j._id.toString(), [j.candidatures, j.candidatures_en_attente]]))
     expect(counts).toEqual({ [job._id.toString()]: [4, 2], [autreOffre._id.toString()]: [0, 0] })
+  })
+})
+
+describe("extendOffre", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("n'applique qu'une prolongation quand une autre s'écrit entre sa lecture et son écriture (#6251)", async () => {
+    const expiration = dayjs().add(10, "days").startOf("day")
+    const offer = generateJobsPartnersOfferPrivate({ offer_status: JOB_STATUS_ENGLISH.ACTIVE, offer_expiration: expiration.toDate() })
+    await getDbCollection("jobs_partners").insertOne(offer)
+    const jobFields = { job_start_date: dayjs().add(1, "month").toDate(), job_start_type: JOB_START_TYPE.PRECISE_DATE, job_start_date_flexible: false }
+
+    const realFindOne = Collection.prototype.findOne
+    let concurrentExtension: Promise<Date> | undefined
+    vi.spyOn(Collection.prototype, "findOne").mockImplementation(async function (this: Collection, ...args: Parameters<Collection["findOne"]>) {
+      const read = await realFindOne.apply(this, args)
+      // Première lecture de l'offre : une autre prolongation s'écrit avant que celle-ci n'écrive à son tour.
+      if (this.collectionName === "jobs_partners" && !concurrentExtension) {
+        concurrentExtension = Promise.resolve().then(() => extendOffre(offer._id, jobFields))
+        await concurrentExtension
+      }
+      return read
+    } as Collection["findOne"])
+
+    const returned = await extendOffre(offer._id, jobFields)
+
+    const expected = expiration.add(2, "months").toDate()
+    expect.soft(await concurrentExtension).toEqual(expected)
+    expect.soft(returned).toEqual(expected)
+    const stored = await getDbCollection("jobs_partners").findOne({ _id: offer._id })
+    expect.soft(stored?.offer_expiration).toEqual(expected)
+    expect.soft(stored?.job_prolongation_count).toBe(1)
+    expect.soft(stored?.offer_prolongation_history).toHaveLength(1)
   })
 })
