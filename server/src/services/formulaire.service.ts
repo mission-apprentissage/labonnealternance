@@ -1015,8 +1015,8 @@ export const extendOffre = async (id: ObjectId, jobFields: Pick<IJobCreate, "job
 
   const found = await getDbCollection("jobs_partners").findOneAndUpdate(
     // Mêmes statuts que l'action « Prolonger » du tableau des offres : une offre close ou en modération ne se prolonge pas,
-    // la nouvelle date d'expiration ne la republierait pas. Le filtre sur offer_expiration écarte une prolongation concurrente
-    // (double envoi), qui ajouterait 2 mois de plus.
+    // la nouvelle date d'expiration ne la republierait pas. Le filtre sur offer_expiration écarte une prolongation simultanée
+    // (deux requêtes lues avant la première écriture) ; une prolongation postérieure à cette écriture ajoute bien 2 mois de plus.
     { _id: id, offer_status: { $in: PROLONGABLE_OFFER_STATUSES }, offer_expiration: previousExpiration },
     [
       {
