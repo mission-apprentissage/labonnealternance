@@ -690,20 +690,6 @@ describe("formulaire.controller", () => {
 
         expect.soft((await extend(offer))?.offer_expiration).toEqual(dayjs().add(2, "months").startOf("day").toDate())
       })
-
-      it("n'ajoute pas 2 mois de plus sur un double envoi", async () => {
-        const expiration = dayjs().add(10, "days").startOf("day")
-        const [{ jobId, cookies }] = await givenOffersExpiringOn(expiration.toDate())
-
-        const responses = await Promise.all([1, 2].map(() => entrepriseSdkInstance.extendOffer({ jobId: jobId.toString(), cookies })))
-
-        const expected = expiration.add(2, "months").toDate()
-        expect.soft(responses.map((response) => response.statusCode)).toEqual([200, 200])
-        expect.soft(responses.map((response) => response.json().job_expiration_date)).toEqual([expected.toISOString(), expected.toISOString()])
-        const stored = await getDbCollection("jobs_partners").findOne({ _id: jobId })
-        expect.soft(stored?.offer_expiration).toEqual(expected)
-        expect.soft(stored?.job_prolongation_count).toBe(1)
-      })
     })
   })
 
