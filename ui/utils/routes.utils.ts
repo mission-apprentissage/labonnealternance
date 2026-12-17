@@ -356,6 +356,11 @@ export const PAGES = {
       title: "Déclaration d'accessibilité",
       index: true,
     },
+    grilleAccessibilite: {
+      getPath: () => `/grille-accessibilite` as string,
+      title: "Grille d'accessibilité",
+      index: true,
+    },
     planDuSite: {
       getPath: () => `/plan-du-site` as string,
       title: "Plan du site",

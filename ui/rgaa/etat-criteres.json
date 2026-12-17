@@ -1,0 +1,3602 @@
+{
+  "referentiel": {
+    "nom": "RGAA",
+    "version": "4.1.2",
+    "source": "https://github.com/DISIC/accessibilite.numerique.gouv.fr/blob/v4.1.2/RGAA/criteres.json"
+  },
+  "miseAJour": "2026-11-30",
+  "perimetre": {
+    "dateInventaire": "2026-11-30",
+    "pagesControlees": 128,
+    "pagesComptees": 101,
+    "etats": 11
+  },
+  "synthese": {
+    "conformes": 50,
+    "nonConformes": 11,
+    "nonApplicables": 45,
+    "nonEvalues": 0,
+    "tauxConformite": 81.97
+  },
+  "thematiques": [
+    {
+      "numero": 1,
+      "intitule": "Images",
+      "criteres": [
+        {
+          "numero": "1.1",
+          "intitule": "Chaque image porteuse d’information a-t-elle une alternative textuelle ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "1.1.1",
+              "intitule": "Chaque image (balise `<img>` ou balise possédant l’attribut WAI-ARIA `role=\"img\"`) porteuse d’information a-t-elle une alternative textuelle ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.1.2",
+              "intitule": "Chaque zone d’une image réactive (balise `<area>`) porteuse d’information a-t-elle une alternative textuelle ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.1.3",
+              "intitule": "Chaque bouton de type `image` (balise `<input>` avec l’attribut `type=\"image\"`) a-t-il une alternative textuelle ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.1.4",
+              "intitule": "Chaque zone cliquable d’une image réactive côté serveur est-elle doublée d’un mécanisme utilisable quel que soit le dispositif de pointage utilisé et permettant d’accéder à la même destination ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.1.5",
+              "intitule": "Chaque image vectorielle (balise `<svg>`) porteuse d’information, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La balise `<svg>` possède un attribut WAI-ARIA `role=\"img\"` ;",
+                "La balise `<svg>` a une alternative textuelle."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.1.6",
+              "intitule": "Chaque image objet (balise `<object>` avec l’attribut `type=\"image/…\"`) porteuse d’information, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La balise `<object>` possède une alternative textuelle et un attribut `role=\"img\"` ;",
+                "L’élément `<object>` est immédiatement suivi d’un lien ou bouton adjacent permettant d’accéder à un contenu alternatif ;",
+                "Un mécanisme permet à l’utilisateur de remplacer l’élément `<object>` par un contenu alternatif."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.1.7",
+              "intitule": "Chaque image embarquée (balise `<embed>` avec l’attribut `type=\"image/…\"`) porteuse d’information, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La balise `<embed>` possède une alternative textuelle et un attribut `role=\"img\"` ;",
+                "L’élément `<embed>` est immédiatement suivi d’un lien ou bouton adjacent permettant d’accéder à un contenu alternatif ;",
+                "Un mécanisme permet à l’utilisateur de remplacer l’élément `<embed>` par un contenu alternatif."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.1.8",
+              "intitule": "Chaque image bitmap (balise `<canvas>`) porteuse d’information, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La balise `<canvas>` possède une alternative textuelle et un attribut `role=\"img\"` ;",
+                "Un contenu alternatif est présent entre les balises `<canvas>` et `</canvas>` ;",
+                "L’élément `<canvas>` est immédiatement suivi d’un lien ou bouton adjacent permettant d’accéder à un contenu alternatif ;",
+                "Un mécanisme permet à l’utilisateur de remplacer l’élément `<canvas>` par un contenu alternatif."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "1.2",
+          "intitule": "Chaque image de décoration est-elle correctement ignorée par les technologies d’assistance ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "1.2.1",
+              "intitule": "Chaque image (balise `<img>`) de décoration, sans légende, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La balise `<img>` possède un attribut `alt` vide (`alt=\"\"`) et est dépourvue de tout autre attribut permettant de fournir une alternative textuelle ;",
+                "La balise `<img>` possède un attribut WAI-ARIA `aria-hidden=\"true\"` ou `role=\"presentation\"`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.2.2",
+              "intitule": "Chaque zone non cliquable (balise `<area>` sans attribut `href`) de décoration, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La balise `<area>` possède un attribut `alt` vide (`alt=\"\"`) et est dépourvue de tout autre attribut permettant de fournir une alternative textuelle ;",
+                "La balise `<area>` possède un attribut WAI-ARIA `aria-hidden=\"true\"` ou `role=\"presentation\"`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.2.3",
+              "intitule": "Chaque image objet (balise `<object>` avec l’attribut `type=\"image/…\"`) de décoration, sans légende, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La balise `<object>` possède un attribut WAI-ARIA `aria-hidden=\"true\"` ;",
+                "La balise `<object>` est dépourvue d’alternative textuelle ;",
+                "Il n’y a aucun texte faisant office d’alternative textuelle entre `<object>` et `</object>`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.2.4",
+              "intitule": "Chaque image vectorielle (balise `<svg>`) de décoration, sans légende, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La balise `<svg>` possède un attribut WAI-ARIA `aria-hidden=\"true\"` ;",
+                "La balise `<svg>` et ses enfants sont dépourvus d’alternative textuelle ;",
+                "Les balises `<title>` et `<desc>` sont absentes ou vides ;",
+                "La balise `<svg>` et ses enfants sont dépourvus d’attribut `title`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.2.5",
+              "intitule": "Chaque image bitmap (balise `<canvas>`) de décoration, sans légende, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La balise `<canvas>` possède un attribut WAI-ARIA `aria-hidden=\"true\"` ;",
+                "La balise `<canvas>` et ses enfants sont dépourvus d’alternative textuelle ;",
+                "Il n’y a aucun texte faisant office d’alternative textuelle entre `<canvas>` et `</canvas>`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.2.6",
+              "intitule": "Chaque image embarquée (balise `<embed>` avec l’attribut `type=\"image/…\"`) de décoration, sans légende, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La balise `<embed>` possède un attribut WAI-ARIA `aria-hidden=\"true\"` ;",
+                "La balise `<embed>` et ses enfants sont dépourvus d’alternative textuelle."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "1.3",
+          "intitule": "Pour chaque image porteuse d’information ayant une alternative textuelle, cette alternative est-elle pertinente (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "1.3.1",
+              "intitule": "Chaque image (balise `<img>` ou balise possédant l’attribut WAI-ARIA `role=\"img\"`) porteuse d’information, ayant une alternative textuelle, cette alternative est-elle pertinente (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.3.2",
+              "intitule": "Pour chaque zone (balise `<area>`) d’une image réactive porteuse d’information, ayant une alternative textuelle, cette alternative est-elle pertinente (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.3.3",
+              "intitule": "Pour chaque bouton de type `image` (balise `<input>` avec l’attribut `type=\"image\"`), ayant une alternative textuelle, cette alternative est-elle pertinente (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.3.4",
+              "intitule": "Pour chaque image objet (balise `<object>` avec l’attribut `type=\"image/…\"`) porteuse d’information, ayant une alternative textuelle ou un contenu alternatif, cette alternative est-elle pertinente (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent ;",
+                "S’il est présent le contenu alternatif est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.3.5",
+              "intitule": "Pour chaque image embarquée (balise `<embed>` avec l’attribut `type=\"image/…\"`) porteuse d’information, ayant une alternative textuelle ou un contenu alternatif, cette alternative est-elle pertinente (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent ;",
+                "S’il est présent le contenu alternatif est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.3.6",
+              "intitule": "Pour chaque image vectorielle (balise `<svg>`) porteuse d’information, ayant une alternative textuelle, cette alternative est-elle pertinente (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l'élément `<title>` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.3.7",
+              "intitule": "Pour chaque image bitmap (balise `<canvas>`) porteuse d’information, ayant une alternative textuelle ou un contenu alternatif, cette alternative est-elle pertinente (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent ;",
+                "S’il est présent le contenu alternatif est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.3.8",
+              "intitule": "Pour chaque image bitmap (balise `<canvas>`) porteuse d’information et ayant un contenu alternatif entre `<canvas>` et `</canvas>`, ce contenu alternatif est-il correctement restitué par les technologies d’assistance ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.3.9",
+              "intitule": "Pour chaque image porteuse d’information et ayant une alternative textuelle, l’alternative textuelle est-elle courte et concise (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "1.4",
+          "intitule": "Pour chaque image utilisée comme CAPTCHA ou comme image-test, ayant une alternative textuelle, cette alternative permet-elle d’identifier la nature et la fonction de l’image ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "1.4.1",
+              "intitule": "Pour chaque image (balise `<img>`) utilisée comme CAPTCHA ou comme image-test, ayant une alternative textuelle, cette alternative est-elle pertinente ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.4.2",
+              "intitule": "Pour chaque zone (balise `<area>`) d’une image réactive utilisée comme CAPTCHA ou comme image-test, ayant une alternative textuelle, cette alternative est-elle pertinente ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.4.3",
+              "intitule": "Pour chaque bouton de type image (balise `<input>` avec l’attribut `type=\"image\"`) utilisé comme CAPTCHA ou comme image-test, ayant une alternative textuelle, cette alternative est-elle pertinente ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.4.4",
+              "intitule": "Pour chaque image objet (balise `<object>` avec l’attribut `type=\"image/…\"`) utilisée comme CAPTCHA ou comme image-test, ayant une alternative textuelle ou un contenu alternatif, cette alternative est-elle pertinente ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent ;",
+                "S’il est présent le contenu alternatif est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.4.5",
+              "intitule": "Pour chaque image embarquée (balise `<embed>` avec l’attribut `type=\"image/…\"`) utilisée comme CAPTCHA ou comme image-test, ayant une alternative textuelle ou un contenu alternatif, cette alternative est-elle pertinente ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent ;",
+                "S’il est présent le contenu alternatif est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.4.6",
+              "intitule": "Pour chaque image vectorielle (balise `<svg>`) utilisée comme CAPTCHA ou comme image-test, ayant une alternative textuelle, cette alternative est-elle pertinente ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.4.7",
+              "intitule": "Pour chaque image bitmap (balise `<canvas>`) utilisée comme CAPTCHA ou comme image-test, ayant une alternative textuelle ou un contenu alternatif, cette alternative est-elle pertinente ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut `alt` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` est pertinent ;",
+                "S’il est présent le contenu alternatif est pertinent."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "1.5",
+          "intitule": "Pour chaque image utilisée comme CAPTCHA, une solution d’accès alternatif au contenu ou à la fonction du CAPTCHA est-elle présente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "1.5.1",
+              "intitule": "Chaque image (balises `<img>`, `<area>`, `<object>`, `<embed>`, `<svg>`, `<canvas>` ou possédant un attribut WAI-ARIA `role=\"img\"`) utilisée comme CAPTCHA vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "Il existe une autre forme de CAPTCHA non graphique, au moins ;",
+                "Il existe une autre solution d’accès à la fonctionnalité qui est sécurisée par le CAPTCHA."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.5.2",
+              "intitule": "Chaque bouton associé à une image (balise `input` avec l’attribut `type=\"image\"`) utilisée comme CAPTCHA vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "Il existe une autre forme de CAPTCHA non graphique, au moins ;",
+                "Il existe une autre solution d’accès à la fonctionnalité sécurisée par le CAPTCHA."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "1.6",
+          "intitule": "Chaque image porteuse d’information a-t-elle, si nécessaire, une description détaillée ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "1.6.1",
+              "intitule": "Chaque image (balise `<img>`) porteuse d’information, qui nécessite une description détaillée, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "Il existe un attribut `longdesc` qui donne l’adresse (URL) d’une page ou d’un emplacement dans la page contenant la description détaillée ;",
+                "Il existe une alternative textuelle contenant la référence à une description détaillée adjacente à l’image ;",
+                "Il existe un lien ou un bouton adjacent permettant d’accéder à la description détaillée."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.6.2",
+              "intitule": "Chaque image objet (balise `<object>` avec l’attribut `type=\"image/…\"`) porteuse d’information, qui nécessite une description détaillée, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "Il existe un attribut `longdesc` qui donne l’adresse (URL) d’une page ou d’un emplacement dans la page contenant la description détaillée ;",
+                "Il existe une alternative textuelle contenant la référence à une description détaillée adjacente à l’image ;",
+                "Il existe un lien ou un bouton adjacent permettant d’accéder à la description détaillée."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.6.3",
+              "intitule": "Chaque image embarquée (balise `<embed>`) porteuse d’information, qui nécessite une description détaillée, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "Il existe un attribut `longdesc` qui donne l’adresse (URL) d’une page ou d’un emplacement dans la page contenant la description détaillée ;",
+                "Il existe une alternative textuelle contenant la référence à une description détaillée adjacente à l’image ;",
+                "Il existe un lien ou un bouton adjacent permettant d’accéder à la description détaillée."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.6.4",
+              "intitule": "Chaque bouton de type image (balise `<input>` avec l’attribut `type=\"image\"`) porteur d’information, qui nécessite une description détaillée, vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "Il existe un attribut `longdesc` qui donne l’adresse (URL) d’une page ou d’un emplacement dans la page contenant la description détaillée ;",
+                "Il existe une alternative textuelle contenant la référence à une description détaillée adjacente à l’image ;",
+                "Il existe un lien ou un bouton adjacent permettant d’accéder à la description détaillée."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.6.5",
+              "intitule": "Chaque image vectorielle (balise `<svg>`) porteuse d’information, qui nécessite une description détaillée, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "Il existe un attribut WAI-ARIA `aria-label` contenant l’alternative textuelle et une référence à une description détaillée adjacente ;",
+                "Il existe un attribut WAI-ARIA `aria-labelledby` associant un passage de texte faisant office d’alternative textuelle et un autre faisant office de description détaillée ;",
+                "Il existe un attribut WAI-ARIA `aria-describedby` associant un passage de texte faisant office de description détaillée ;",
+                "Il existe un lien ou un bouton adjacent permettant d’accéder à la description détaillée."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.6.6",
+              "intitule": "Pour chaque image vectorielle (balise `<svg>`) porteuse d’information, ayant une description détaillée, la référence éventuelle à la description détaillée dans l’attribut WAI-ARIA `aria-label` et la description détaillée associée par l’attribut WAI-ARIA `aria-labelledby` ou `aria-describedby` sont-elles correctement restituées par les technologies d’assistance ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.6.7",
+              "intitule": "Chaque image bitmap (balise `<canvas>`), porteuse d’information, qui nécessite une description détaillée, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "Il existe un attribut WAI-ARIA `aria-label` contenant l’alternative textuelle et une référence à une description détaillée adjacente ;",
+                "Il existe un attribut WAI-ARIA `aria-labelledby` associant un passage de texte faisant office d’alternative textuelle et un autre faisant office de description détaillée ;",
+                "Il existe un contenu textuel entre `<canvas>` et `</canvas>` faisant référence à une description détaillée adjacente à l’image bitmap ;",
+                "Il existe un contenu textuel entre `<canvas>` et `</canvas>` faisant office de description détaillée ;",
+                "Il existe un lien ou bouton adjacent permettant d’accéder à la description détaillée."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.6.8",
+              "intitule": "Pour chaque image bitmap (balise `<canvas>`) porteuse d’information, qui implémente une référence à une description détaillée adjacente, cette référence est-elle correctement restituée par les technologies d’assistance ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.6.9",
+              "intitule": "Pour chaque image (balise `<img>`, `<input>` avec l’attribut `type=\"image\"`, `<area>`, `<object>`, `<embed>`, `<svg>`, `<canvas>`, ou possédant un attribut WAI-ARIA `role=\"img\"`) porteuse d’information, qui est accompagnée d’une description détaillée et qui utilise un attribut WAI-ARIA `aria-describedby`, l’attribut WAI-ARIA `aria-describedby` associe-t-il la description détaillée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.6.10",
+              "intitule": "Chaque balise possédant un attribut WAI-ARIA `role=\"img\"` porteuse d’information, qui nécessite une description détaillée, vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "Il existe un attribut WAI-ARIA `aria-label` contenant l’alternative textuelle et une référence à une description détaillée adjacente ;",
+                "Il existe un attribut WAI-ARIA `aria-labelledby` associant un passage de texte faisant office d’alternative textuelle et un autre faisant office de description détaillée ;",
+                "Il existe un attribut WAI-ARIA `aria-describedby` associant un passage de texte faisant office de description détaillée ;",
+                "Il existe un lien ou un bouton adjacent permettant d’accéder à la description détaillée."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "1.7",
+          "intitule": "Pour chaque image porteuse d’information ayant une description détaillée, cette description est-elle pertinente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "1.7.1",
+              "intitule": "Chaque image (balise `<img>`) porteuse d’information, ayant une description détaillée, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La description détaillée via l’adresse référencée dans l’attribut `longdesc` est pertinente ;",
+                "La description détaillée dans la page et signalée par l’alternative textuelle est pertinente ;",
+                "La description détaillée via un lien ou un bouton adjacent est pertinente ;",
+                "Le passage de texte associé via l’attribut WAI-ARIA `aria-describedby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.7.2",
+              "intitule": "Chaque bouton de type image (balise `<input>` avec l’attribut `type=\"image\"`) porteur d’information, ayant une description détaillée, vérifie-t-il ces conditions ?",
+              "conditions": [
+                "La description détaillée dans la page et signalée par l’alternative textuelle est pertinente ;",
+                "La description détaillée via un lien ou un bouton adjacent est pertinente ;",
+                "Le passage de texte associé via l’attribut WAI-ARIA `aria-describedby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.7.3",
+              "intitule": "Chaque image objet (balise `<object>` avec l’attribut `type=\"image/…\"`) porteuse d’information, ayant une description détaillée, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La description détaillée dans la page et signalée par l’alternative textuelle est pertinente ;",
+                "La description détaillée adjacente à l’image objet est pertinente ;",
+                "La description détaillée via un lien ou un bouton adjacent est pertinente ;",
+                "Le passage de texte associé via l’attribut WAI-ARIA `aria-describedby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.7.4",
+              "intitule": "Chaque image embarquée (balise `<embed>` avec l’attribut `type=\"image/…\"`) porteuse d’information, ayant une description détaillée, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La description détaillée dans la page et signalée par l’alternative textuelle est pertinente ;",
+                "La description détaillée adjacente à l’image embarquée est pertinente ;",
+                "La description détaillée via un lien ou un bouton adjacent est pertinente ;",
+                "Le passage de texte associé via l’attribut WAI-ARIA `aria-describedby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.7.5",
+              "intitule": "Chaque image vectorielle (balise `<svg>`) porteuse d’information, ayant une description détaillée, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La description détaillée dans la page et signalée par l’alternative textuelle est pertinente ;",
+                "La description détaillée dans la page et signalée par le texte contenu dans la balise `<desc>` ou `<title>` est pertinente ;",
+                "La description détaillée adjacente contenue dans la balise `<desc>` est pertinente ;",
+                "La description détaillée via un lien ou un bouton adjacent est pertinente ;",
+                "Le passage de texte associé via l’attribut WAI-ARIA `aria-describedby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.7.6",
+              "intitule": "Chaque image bitmap (balise `<canvas>`) porteuse d’information, ayant une description détaillée, vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La description détaillée dans la page et signalée par l’alternative textuelle est pertinente ;",
+                "La description détaillée dans la page et signalée par le texte contenu entre `<canvas>` et `</canvas>` est pertinente ;",
+                "La description détaillée contenue entre `<canvas>` et `</canvas>` est pertinente ;",
+                "La description détaillée adjacente à l’image bitmap est pertinente ;",
+                "La description détaillée via un lien ou un bouton adjacent est pertinente ;",
+                "Le passage de texte associé via l’attribut WAI-ARIA `aria-describedby` est pertinent."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "1.8",
+          "intitule": "Chaque image texte porteuse d’information, en l’absence d’un mécanisme de remplacement, doit si possible être remplacée par du texte stylé. Cette règle est-elle respectée (hors cas particuliers) ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "1.8.1",
+              "intitule": "Chaque image texte (balise `<img>` ou possédant un attribut WAI-ARIA `role=\"img\"`) porteuse d’information, en l’absence d’un mécanisme de remplacement, doit si possible être remplacée par du texte stylé. Cette règle est-elle respectée (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.8.2",
+              "intitule": "Chaque bouton « image texte » (balise `<input>` avec l’attribut `type=\"image\"`) porteur d’information, en l’absence d’un mécanisme de remplacement, doit si possible être remplacé par du texte stylé. Cette règle est-elle respectée (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.8.3",
+              "intitule": "Chaque image texte objet (balise `<object>` avec l’attribut `type=\"image/…\"`) porteuse d’information, en l’absence d’un mécanisme de remplacement, doit si possible être remplacée par du texte stylé. Cette règle est-elle respectée (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.8.4",
+              "intitule": "Chaque image texte embarquée (balise `<embed>` avec l’attribut `type=\"image/…\"`) porteuse d’information, en l’absence d’un mécanisme de remplacement, doit si possible être remplacée par du texte stylé. Cette règle est-elle respectée (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.8.5",
+              "intitule": "Chaque image texte bitmap (balise `<canvas>`) porteuse d’information, en l’absence d’un mécanisme de remplacement, doit si possible être remplacée par du texte stylé. Cette règle est-elle respectée (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.8.6",
+              "intitule": "Chaque image texte SVG (balise `<svg>`) porteuse d’information et dont le texte n’est pas complètement structuré au moyen d’éléments `<text>`, en l’absence d’un mécanisme de remplacement, doit si possible être remplacée par du texte stylé. Cette règle est-elle respectée (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "1.9",
+          "intitule": "Chaque légende d’image est-elle, si nécessaire, correctement reliée à l’image correspondante ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "1.9.1",
+              "intitule": "Chaque image pourvue d’une légende (balise `<img>`, `<input>` avec l’attribut `type=\"image\"` ou possédant un attribut WAI-ARIA `role=\"img\"` associée à une légende adjacente), vérifie-t-elle, si nécessaire, ces conditions ?",
+              "conditions": [
+                "L’image (balise `<img>`, `<input>` avec l’attribut `type=\"image\"` ou possédant un attribut WAI-ARIA `role=\"img\"`) et sa légende adjacente sont contenues dans une balise `<figure>` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `role=\"figure\"` ou `role=\"group\"` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `aria-label` dont le contenu est identique au contenu de la légende ;",
+                "La légende est contenue dans une balise `<figcaption>`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.9.2",
+              "intitule": "Chaque image objet pourvue d’une légende (balise `<object>` avec l’attribut `type=\"image/…\"` associée à une légende adjacente), vérifie-t-elle, si nécessaire, ces conditions ?",
+              "conditions": [
+                "L’image objet et sa légende adjacente sont contenues dans une balise `<figure>` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `role=\"figure\"` ou `role=\"group\"` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `aria-label` dont le contenu est identique au contenu de la légende ;",
+                "La légende est contenue dans une balise `<figcaption>`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.9.3",
+              "intitule": "Chaque image embarquée pourvue d’une légende (balise `<embed>` associée à une légende adjacente), vérifie-t-elle, si nécessaire, ces conditions ?",
+              "conditions": [
+                "L’image embarquée (balise `<embed>`) et sa légende adjacente sont contenues dans une balise `<figure>` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `role=\"figure\"` ou `role=\"group\"` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `aria-label` dont le contenu est identique au contenu de la légende ;",
+                "La légende est contenue dans une balise `<figcaption>`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.9.4",
+              "intitule": "Chaque image vectorielle pourvue d’une légende (balise `<svg>` associée à une légende adjacente), vérifie-t-elle, si nécessaire, ces conditions ?",
+              "conditions": [
+                "L’image vectorielle (balise `<svg>`) et sa légende adjacente sont contenues dans une balise `<figure>` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `role=\"figure\"` ou `role=\"group\"` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `aria-label` dont le contenu est identique au contenu de la légende ;",
+                "La légende est contenue dans une balise `<figcaption>`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "1.9.5",
+              "intitule": "Chaque image bitmap pourvue d’une légende (balise `<canvas>` associée à une légende adjacente), vérifie-t-elle, si nécessaire, ces conditions ?",
+              "conditions": [
+                "L’image bitmap (balise `<canvas>`) et sa légende adjacente sont contenues dans une balise `<figure>` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `role=\"figure\"` ou `role=\"group\"` ;",
+                "La balise `<figure>` possède un attribut WAI-ARIA `aria-label` dont le contenu est identique au contenu de la légende ;",
+                "La légende est contenue dans une balise `<figcaption>`."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 2,
+      "intitule": "Cadres",
+      "criteres": [
+        {
+          "numero": "2.1",
+          "intitule": "Chaque cadre a-t-il un titre de cadre ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "2.1.1",
+              "intitule": "Chaque cadre (balise `<iframe>` ou `<frame>`) a-t-il un attribut `title` ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "2.2",
+          "intitule": "Pour chaque cadre ayant un titre de cadre, ce titre de cadre est-il pertinent ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "2.2.1",
+              "intitule": "Pour chaque cadre (balise `<iframe>` ou `<frame>`) ayant un attribut `title`, le contenu de cet attribut est-il pertinent ?",
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 3,
+      "intitule": "Couleurs",
+      "criteres": [
+        {
+          "numero": "3.1",
+          "intitule": "Dans chaque page web, l’information ne doit pas être donnée uniquement par la couleur. Cette règle est-elle respectée ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "3.1.1",
+              "intitule": "Pour chaque mot ou ensemble de mots dont la mise en couleur est porteuse d’information, l’information ne doit pas être donnée uniquement par la couleur. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.1.2",
+              "intitule": "Pour chaque indication de couleur donnée par un texte, l’information ne doit pas être donnée uniquement par la couleur. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.1.3",
+              "intitule": "Pour chaque image véhiculant une information, l’information ne doit pas être donnée uniquement par la couleur. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.1.4",
+              "intitule": "Pour chaque propriété CSS déterminant une couleur et véhiculant une information, l’information ne doit pas être donnée uniquement par la couleur. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.1.5",
+              "intitule": "Pour chaque média temporel véhiculant une information, l’information ne doit pas être donnée uniquement par la couleur. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.1.6",
+              "intitule": "Pour chaque média non temporel véhiculant une information, l’information ne doit pas être donnée uniquement par la couleur. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "3.2",
+          "intitule": "Dans chaque page web, le contraste entre la couleur du texte et la couleur de son arrière-plan est-il suffisamment élevé (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "3.2.1",
+              "intitule": "Dans chaque page web, le texte et le texte en image sans effet de graisse d’une taille restituée inférieure à 24px vérifient-ils une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le rapport de contraste entre le texte et son arrière-plan est de 4.5:1, au moins ;",
+                "Un mécanisme permet à l’utilisateur d’afficher le texte avec un rapport de contraste de 4.5:1, au moins."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.2.2",
+              "intitule": "Dans chaque page web, le texte et le texte en image en gras d’une taille restituée inférieure à 18,5px vérifient-ils une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le rapport de contraste entre le texte et son arrière-plan est de 4.5:1, au moins ;",
+                "Un mécanisme permet à l’utilisateur d’afficher le texte avec un rapport de contraste de 4.5:1, au moins."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.2.3",
+              "intitule": "Dans chaque page web, le texte et le texte en image sans effet de graisse d’une taille restituée supérieure ou égale à 24px vérifient-ils une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le rapport de contraste entre le texte et son arrière-plan est de 3:1, au moins ;",
+                "Un mécanisme permet à l’utilisateur d’afficher le texte avec un rapport de contraste de 3:1, au moins."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.2.4",
+              "intitule": "Dans chaque page web, le texte et le texte en image en gras d’une taille restituée supérieure ou égale à 18,5px vérifient-ils une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le rapport de contraste entre le texte et son arrière-plan est de 3:1, au moins ;",
+                "Un mécanisme permet à l’utilisateur d’afficher le texte avec un rapport de contraste de 3:1, au moins."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.2.5",
+              "intitule": "Dans le mécanisme qui permet d’afficher un rapport de contraste conforme, le rapport de contraste entre le texte et la couleur d’arrière-plan est-il suffisamment élevé ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "3.3",
+          "intitule": "Dans chaque page web, les couleurs utilisées dans les composants d’interface ou les éléments graphiques porteurs d’informations sont-elles suffisamment contrastées (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "3.3.1",
+              "intitule": "Dans chaque page web, le rapport de contraste entre les couleurs d’un composant d’interface dans ses différents états et la couleur d’arrière-plan contiguë vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le rapport de contraste est de 3:1, au moins ;",
+                "Un mécanisme permet un rapport de contraste de 3:1, au moins."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.3.2",
+              "intitule": "Dans chaque page web, le rapport de contraste des différentes couleurs composant un élément graphique, lorsqu’elles sont nécessaires à sa compréhension, et la couleur d’arrière-plan contiguë, vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le rapport de contraste est de 3:1, au moins ;",
+                "Un mécanisme permet un rapport de contraste de 3:1, au moins."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.3.3",
+              "intitule": "Dans chaque page web, le rapport de contraste des différentes couleurs contiguës entre elles d’un élément graphique, lorsqu’elles sont nécessaires à sa compréhension, vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le rapport de contraste est de 3:1, au moins ;",
+                "Un mécanisme permet un rapport de contraste de 3:1, au moins."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "3.3.4",
+              "intitule": "Dans le mécanisme qui permet d’afficher un rapport de contraste conforme, les couleurs du composant ou des éléments graphiques porteurs d’informations qui le composent, sont-elles suffisamment contrastées ?",
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 4,
+      "intitule": "Multimédia",
+      "criteres": [
+        {
+          "numero": "4.1",
+          "intitule": "Chaque média temporel pré-enregistré a-t-il, si nécessaire, une transcription textuelle ou une audiodescription (hors cas particuliers) ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.1.1",
+              "intitule": "Chaque média temporel pré-enregistré seulement audio, vérifie-t-il, si nécessaire, l’une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Il existe une transcription textuelle accessible via un lien ou bouton adjacent ;",
+                "Il existe une transcription textuelle adjacente clairement identifiable."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.1.2",
+              "intitule": "Chaque média temporel pré-enregistré seulement vidéo vérifie-t-il, si nécessaire, l’une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Il existe une version alternative « audio seulement » accessible via un lien ou bouton adjacent ;",
+                "Il existe une version alternative « audio seulement » adjacente clairement identifiable ;",
+                "Il existe une transcription textuelle accessible via un lien ou bouton adjacent ;",
+                "Il existe une transcription textuelle adjacente clairement identifiable ;",
+                "Il existe une audiodescription synchronisée ;",
+                "Il existe une version alternative avec une audiodescription synchronisée accessible via un lien ou bouton adjacent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.1.3",
+              "intitule": "Chaque média temporel synchronisé pré-enregistré vérifie-t-il, si nécessaire, une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Il existe une transcription textuelle accessible via un lien ou bouton adjacent ;",
+                "Il existe une transcription textuelle adjacente clairement identifiable ;",
+                "Il existe une audiodescription synchronisée ;",
+                "Il existe une version alternative avec une audiodescription synchronisée accessible via un lien ou bouton adjacent."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.2",
+          "intitule": "Pour chaque média temporel pré-enregistré ayant une transcription textuelle ou une audiodescription synchronisée, celles-ci sont-elles pertinentes (hors cas particuliers) ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.2.1",
+              "intitule": "Pour chaque média temporel pré-enregistré seulement audio, ayant une transcription textuelle, celle-ci est-elle pertinente (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.2.2",
+              "intitule": "Chaque média temporel pré-enregistré seulement vidéo vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "La transcription textuelle est pertinente ;",
+                "L’audiodescription synchronisée est pertinente ;",
+                "L’audiodescription synchronisée de la version alternative est pertinente ;",
+                "La version alternative audio seulement est pertinente."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.2.3",
+              "intitule": "Chaque média temporel synchronisé pré-enregistré vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "La transcription textuelle est pertinente ;",
+                "L’audiodescription synchronisée est pertinente ;",
+                "L’audiodescription synchronisée de la version alternative est pertinente."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.3",
+          "intitule": "Chaque média temporel synchronisé pré-enregistré a-t-il, si nécessaire, des sous-titres synchronisés (hors cas particuliers) ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.3.1",
+              "intitule": "Chaque média temporel synchronisé pré-enregistré vérifie-t-il, si nécessaire, l’une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le média temporel synchronisé possède des sous-titres synchronisés ;",
+                "Il existe une version alternative possédant des sous-titres synchronisés accessible via un lien ou bouton adjacent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.3.2",
+              "intitule": "Pour chaque média temporel synchronisé pré-enregistré possédant des sous-titres synchronisés diffusés via une balise `<track>`, la balise `<track>` possède-t-elle un attribut `kind=\"captions\"` ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.4",
+          "intitule": "Pour chaque média temporel synchronisé pré-enregistré ayant des sous-titres synchronisés, ces sous-titres sont-ils pertinents ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.4.1",
+              "intitule": "Pour chaque média temporel synchronisé pré-enregistré ayant des sous-titres synchronisés, ces sous-titres sont-ils pertinents ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.5",
+          "intitule": "Chaque média temporel pré-enregistré a-t-il, si nécessaire, une audiodescription synchronisée (hors cas particuliers) ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.5.1",
+              "intitule": "Chaque média temporel pré-enregistré seulement vidéo vérifie-t-il, si nécessaire, une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Il existe une audiodescription synchronisée ;",
+                "Il existe une version alternative avec une audiodescription synchronisée."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.5.2",
+              "intitule": "Chaque média temporel synchronisé pré-enregistré vérifie-t-il, si nécessaire, une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Il existe une audiodescription synchronisée ;",
+                "Il existe une version alternative avec une audiodescription synchronisée."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.6",
+          "intitule": "Pour chaque média temporel pré-enregistré ayant une audiodescription synchronisée, celle-ci est-elle pertinente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.6.1",
+              "intitule": "Pour chaque média temporel pré-enregistré seulement vidéo ayant une audiodescription synchronisée, celle-ci est-elle pertinente ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.6.2",
+              "intitule": "Pour chaque média temporel synchronisé ayant une audiodescription synchronisée, celle-ci est-elle pertinente ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.7",
+          "intitule": "Chaque média temporel est-il clairement identifiable (hors cas particuliers) ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.7.1",
+              "intitule": "Pour chaque média temporel seulement son, seulement vidéo ou synchronisé, le contenu textuel adjacent permet-il d’identifier clairement le média temporel (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.8",
+          "intitule": "Chaque média non temporel a-t-il, si nécessaire, une alternative (hors cas particuliers) ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.8.1",
+              "intitule": "Chaque média non temporel vérifie-t-il, si nécessaire, une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Un lien ou un bouton adjacent, clairement identifiable, permet d’accéder à une page contenant une alternative ;",
+                "Un lien ou un bouton adjacent, clairement identifiable, permet d’accéder à une alternative dans la page."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.8.2",
+              "intitule": "Chaque média non temporel associé à une alternative vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "La page référencée par le lien ou bouton adjacent est accessible ;",
+                "L’alternative dans la page, référencée par le lien ou bouton adjacent, est accessible."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.9",
+          "intitule": "Pour chaque média non temporel ayant une alternative, cette alternative est-elle pertinente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.9.1",
+              "intitule": "Pour chaque média non temporel ayant une alternative, cette alternative permet-elle d’accéder au même contenu et à des fonctionnalités similaires ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.10",
+          "intitule": "Chaque son déclenché automatiquement est-il contrôlable par l’utilisateur ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.10.1",
+              "intitule": "Chaque séquence sonore déclenchée automatiquement via une balise `<object>`, `<video>`, `<audio>`, `<embed>`, `<bgsound>` ou un code JavaScript vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La séquence sonore a une durée inférieure ou égale à 3 secondes ;",
+                "La séquence sonore peut être stoppée sur action de l’utilisateur ;",
+                "Le volume de la séquence sonore peut être contrôlé par l’utilisateur indépendamment du contrôle de volume du système."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.11",
+          "intitule": "La consultation de chaque média temporel est-elle, si nécessaire, contrôlable par le clavier et tout dispositif de pointage ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.11.1",
+              "intitule": "Chaque média temporel a-t-il, si nécessaire, les fonctionnalités de contrôle de sa consultation ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.11.2",
+              "intitule": "Pour chaque média temporel, chaque fonctionnalité vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La fonctionnalité est accessible par le clavier et tout dispositif de pointage ;",
+                "Une fonctionnalité accessible par le clavier et tout dispositif de pointage permettant de réaliser la même action est présente dans la page."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.11.3",
+              "intitule": "Pour chaque média temporel, chaque fonctionnalité vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La fonctionnalité est activable par le clavier et tout dispositif de pointage ;",
+                "Une fonctionnalité activable par le clavier et tout dispositif de pointage permettant de réaliser la même action est présente dans la page."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.12",
+          "intitule": "La consultation de chaque média non temporel est-elle contrôlable par le clavier et tout dispositif de pointage ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.12.1",
+              "intitule": "Pour chaque média non temporel, chaque fonctionnalité vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La fonctionnalité est accessible par le clavier et tout dispositif de pointage ;",
+                "Une fonctionnalité accessible par le clavier et tout dispositif de pointage permettant de réaliser la même action est présente dans la page."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.12.2",
+              "intitule": "Pour chaque média non temporel, chaque fonctionnalité vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La fonctionnalité est activable par le clavier et tout dispositif de pointage ;",
+                "Une fonctionnalité activable par le clavier et tout dispositif de pointage permettant de réaliser la même action est présente dans la page."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "4.13",
+          "intitule": "Chaque média temporel et non temporel est-il compatible avec les technologies d’assistance (hors cas particuliers) ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "4.13.1",
+              "intitule": "Chaque média temporel et non temporel vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le nom, le rôle, la valeur, le paramétrage et les changements d’états des composants d’interfaces sont accessibles aux technologies d’assistance via une API d’accessibilité ;",
+                "Une alternative compatible avec une API d’accessibilité permet d’accéder aux mêmes fonctionnalités."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "4.13.2",
+              "intitule": "Chaque média temporel et non temporel qui possède une alternative compatible avec les technologies d’assistance, vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "L’alternative est adjacente au média temporel ou non temporel ;",
+                "L’alternative est accessible via un lien ou bouton adjacent ;",
+                "Un mécanisme permet de remplacer le média temporel ou non temporel par son alternative."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 5,
+      "intitule": "Tableaux",
+      "criteres": [
+        {
+          "numero": "5.1",
+          "intitule": "Chaque tableau de données complexe a-t-il un résumé ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "5.1.1",
+              "intitule": "Pour chaque tableau de données complexe, un résumé est-il disponible ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "5.2",
+          "intitule": "Pour chaque tableau de données complexe ayant un résumé, celui-ci est-il pertinent ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "5.2.1",
+              "intitule": "Pour chaque tableau de données complexe ayant un résumé, celui-ci est-il pertinent ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "5.3",
+          "intitule": "Pour chaque tableau de mise en forme, le contenu linéarisé reste-t-il compréhensible ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "5.3.1",
+              "intitule": "Chaque tableau de mise en forme vérifie-t-il ces conditions ?",
+              "conditions": [
+                "Le contenu linéarisé reste compréhensible ;",
+                "La balise `<table>` possède un attribut `role=\"presentation\"`."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "5.4",
+          "intitule": "Pour chaque tableau de données ayant un titre, le titre est-il correctement associé au tableau de données ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "5.4.1",
+              "intitule": "Pour chaque tableau de données ayant un titre, le titre est-il correctement associé au tableau de données ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "5.5",
+          "intitule": "Pour chaque tableau de données ayant un titre, celui-ci est-il pertinent ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "5.5.1",
+              "intitule": "Pour chaque tableau de données ayant un titre, ce titre permet-il d’identifier le contenu du tableau de données de manière claire et concise ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "5.6",
+          "intitule": "Pour chaque tableau de données, chaque en-tête de colonne et chaque en-tête de ligne sont-ils correctement déclarés ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "5.6.1",
+              "intitule": "Pour chaque tableau de données, chaque en-tête de colonne s’appliquant à la totalité de la colonne vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "L’en-tête de colonnes est structuré au moyen d’une balise `<th>` ;",
+                "L’en-tête de colonnes est structuré au moyen d’une balise pourvue d’un attribut WAI-ARIA `role=\"columnheader\"`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "5.6.2",
+              "intitule": "Pour chaque tableau de données, chaque en-tête de ligne s’appliquant à la totalité de la ligne vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "L’en-tête de lignes est structuré au moyen d’une balise `<th>` ;",
+                "L’en-tête de lignes est structuré au moyen d’une balise pourvue d’un attribut WAI-ARIA `role=\"rowheader\"`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "5.6.3",
+              "intitule": "Pour chaque tableau de données, chaque en-tête ne s’appliquant pas à la totalité de la ligne ou de la colonne est-il structuré au moyen d’une balise `<th>` ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "5.6.4",
+              "intitule": "Pour chaque tableau de données, chaque cellule associée à plusieurs en-têtes est-elle structurée au moyen d’une balise `<td>` ou `<th>` ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "5.7",
+          "intitule": "Pour chaque tableau de données, la technique appropriée permettant d’associer chaque cellule avec ses en-têtes est-elle utilisée (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "5.7.1",
+              "intitule": "Pour chaque contenu de balise `<th>` s’appliquant à la totalité de la ligne ou de la colonne, la balise `<th>` respecte-t-elle une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "La balise `<th>` possède un attribut `id` unique ;",
+                "La balise `<th>` possède un attribut `scope` ;",
+                "La balise `<th>` possède un attribut WAI-ARIA `role=\"rowheader\"` ou `role=\"columnheader\"`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "5.7.2",
+              "intitule": "Pour chaque contenu de balise `<th>` s’appliquant à la totalité de la ligne ou de la colonne et possédant un attribut `scope`, la balise `<th>` vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La balise `<th>` possède un attribut `scope` avec la valeur `\"row\"` pour les en-têtes de ligne ;",
+                "La balise `<th>` possède un attribut `scope` avec la valeur `\"col\"` pour les en-têtes de colonne."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "5.7.3",
+              "intitule": "Pour chaque contenu de balise `<th>` ne s’appliquant pas à la totalité de la ligne ou de la colonne, la balise `<th>` vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La balise `<th>` ne possède pas d’attribut `scope` ;",
+                "La balise `<th>` ne possède pas d’attribut WAI-ARIA `role=\"rowheader\"` ou `role=\"columnheader\"` ;",
+                "La balise `<th>` possède un attribut `id` unique."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "5.7.4",
+              "intitule": "Pour chaque contenu de balise `<td>` ou `<th>` associée à un ou plusieurs en-têtes possédant un attribut `id`, la balise vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "La balise possède un attribut `headers` ;",
+                "L’attribut `headers` possède la liste des valeurs d’attribut `id` des en-têtes associés."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "5.7.5",
+              "intitule": "Pour chaque balise pourvue d’un attribut WAI-ARIA `role=\"rowheader\"` ou `role=\"columnheader\"` dont le contenu s’applique à la totalité de la ligne ou de la colonne, la balise vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "La balise possède un attribut WAI-ARIA `role=\"rowheader\"` pour les en-têtes de ligne ;",
+                "La balise possède un attribut WAI-ARIA `role=\"columnheader\"` pour les en-têtes de colonne."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "5.8",
+          "intitule": "Chaque tableau de mise en forme ne doit pas utiliser d’éléments propres aux tableaux de données. Cette règle est-elle respectée ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "5.8.1",
+              "intitule": "Chaque tableau de mise en forme (balise `<table>`) vérifie-t-il ces conditions ?",
+              "conditions": [
+                "Le tableau de mise en forme (balise `<table>`) n’a pas d’attribut `summary` (sinon vide) et ne contient pas de balises `<caption>`, `<th>`, `<thead>`, `<tfoot>` ou de balises ayant un attribut WAI-ARIA `role=\"rowheader\"`, `role=\"columnheader\"` ;",
+                "Les cellules du tableau de mise en forme (balises `<td>`) ne possèdent pas d’attributs `scope`, `headers` et `axis`."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 6,
+      "intitule": "Liens",
+      "criteres": [
+        {
+          "numero": "6.1",
+          "intitule": "Chaque lien est-il explicite (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "6.1.1",
+              "intitule": "Chaque lien texte vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’intitulé de lien seul permet d’en comprendre la fonction et la destination ;",
+                "L’intitulé de lien additionné au contexte du lien permet d’en comprendre la fonction et la destination."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "6.1.2",
+              "intitule": "Chaque lien image vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’intitulé de lien seul permet d’en comprendre la fonction et la destination ;",
+                "L’intitulé de lien additionné au contexte du lien permet d’en comprendre la fonction et la destination."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "6.1.3",
+              "intitule": "Chaque lien composite vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’intitulé de lien seul permet d’en comprendre la fonction et la destination ;",
+                "L’intitulé de lien additionné au contexte du lien permet d’en comprendre la fonction et la destination."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "6.1.4",
+              "intitule": "Chaque lien SVG vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’intitulé de lien seul permet d’en comprendre la fonction et la destination ;",
+                "L’intitulé de lien additionné au contexte du lien permet d’en comprendre la fonction et la destination."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "6.1.5",
+              "intitule": "Pour chaque lien ayant un intitulé visible, le nom accessible du lien contient-il au moins l’intitulé visible (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "6.2",
+          "intitule": "Dans chaque page web, chaque lien a-t-il un intitulé ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "6.2.1",
+              "intitule": "Dans chaque page web, chaque lien a-t-il un intitulé entre `<a>` et `</a>` ?",
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 7,
+      "intitule": "Scripts",
+      "criteres": [
+        {
+          "numero": "7.1",
+          "intitule": "Chaque script est-il, si nécessaire, compatible avec les technologies d’assistance ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "7.1.1",
+              "intitule": "Chaque script qui génère ou contrôle un composant d’interface vérifie-t-il, si nécessaire, une de ces conditions ?",
+              "conditions": [
+                "Le nom, le rôle, la valeur, le paramétrage et les changements d’états sont accessibles aux technologies d’assistance via une API d’accessibilité ;",
+                "Un composant d’interface accessible permettant d’accéder aux mêmes fonctionnalités est présent dans la page ;",
+                "Une alternative accessible permet d’accéder aux mêmes fonctionnalités."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "7.1.2",
+              "intitule": "Chaque script qui génère ou contrôle un composant d’interface respecte-t-il une de ces conditions ?",
+              "conditions": [
+                "Le composant d’interface est correctement restitué par les technologies d’assistance ;",
+                "Une alternative accessible permet d’accéder aux mêmes fonctionnalités."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "7.1.3",
+              "intitule": "Chaque script qui génère ou contrôle un composant d’interface vérifie-t-il ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le composant possède un nom pertinent ;",
+                "Le nom accessible du composant contient au moins l’intitulé visible ;",
+                "Le composant possède un rôle pertinent."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "7.2",
+          "intitule": "Pour chaque script ayant une alternative, cette alternative est-elle pertinente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "7.2.1",
+              "intitule": "Chaque script débutant par la balise `<script>` et ayant une alternative vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "L’alternative entre `<noscript>` et `</noscript>` permet d’accéder à des contenus et des fonctionnalités similaires ;",
+                "La page affichée, lorsque JavaScript est désactivé, permet d’accéder à des contenus et des fonctionnalités similaires ;",
+                "La page alternative permet d’accéder à des contenus et des fonctionnalités similaires ;",
+                "Le langage de script côté serveur permet d’accéder à des contenus et des fonctionnalités similaires ;",
+                "L’alternative présente dans la page permet d’accéder à des contenus et des fonctionnalités similaires."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "7.2.2",
+              "intitule": "Chaque élément non textuel mis à jour par un script (dans la page, ou dans un cadre) et ayant une alternative vérifie-t-il ces conditions ?",
+              "conditions": [
+                "L’alternative de l’élément non textuel est mise à jour ;",
+                "L’alternative mise à jour est pertinente."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "7.3",
+          "intitule": "Chaque script est-il contrôlable par le clavier et par tout dispositif de pointage (hors cas particuliers) ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "7.3.1",
+              "intitule": "Chaque élément possédant un gestionnaire d’événement contrôlé par un script vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’élément est accessible par le clavier et tout dispositif de pointage ;",
+                "Un élément accessible par le clavier et tout dispositif de pointage permettant de réaliser la même action est présent dans la page."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "7.3.2",
+              "intitule": "Un script ne doit pas supprimer le focus d’un élément qui le reçoit. Cette règle est-elle respectée (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "7.4",
+          "intitule": "Pour chaque script qui initie un changement de contexte, l’utilisateur est-il averti ou en a-t-il le contrôle ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "7.4.1",
+              "intitule": "Chaque script qui initie un changement de contexte vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "L’utilisateur est averti par un texte de l’action du script et du type de changement avant son déclenchement ;",
+                "Le changement de contexte est initié par un bouton (input de type `submit`, `button` ou `image` ou balise `<button>`) explicite ;",
+                "Le changement de contexte est initié par un lien explicite."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "7.5",
+          "intitule": "Dans chaque page web, les messages de statut sont-ils correctement restitués par les technologies d’assistance ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "7.5.1",
+              "intitule": "Chaque message de statut qui informe de la réussite, du résultat d’une action ou bien de l’état d’une application utilise-t-il l’attribut WAI-ARIA `role=\"status\"` ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "7.5.2",
+              "intitule": "Chaque message de statut qui présente une suggestion, ou avertit de l’existence d’une erreur utilise-t-il l’attribut WAI-ARIA `role=\"alert\"` ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "7.5.3",
+              "intitule": "Chaque message de statut qui indique la progression d’un processus utilise-t-il l’un des attributs WAI-ARIA `role=\"log\"`, `role=\"progressbar\"` ou `role=\"status\"` ?",
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 8,
+      "intitule": "Éléments obligatoires",
+      "criteres": [
+        {
+          "numero": "8.1",
+          "intitule": "Chaque page web est-elle définie par un type de document ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.1.1",
+              "intitule": "Pour chaque page web, le type de document (balise `doctype`) est-il présent ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "8.1.2",
+              "intitule": "Pour chaque page web, le type de document (balise `doctype`) est-il valide ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "8.1.3",
+              "intitule": "Pour chaque page web possédant une déclaration de type de document, celle-ci est-elle située avant la balise `<html>` dans le code source ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "8.2",
+          "intitule": "Pour chaque page web, le code source généré est-il valide selon le type de document spécifié ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.2.1",
+              "intitule": "Pour chaque déclaration de type de document, le code source généré de la page vérifie-t-il ces conditions ?",
+              "conditions": [
+                "Les balises, attributs et valeurs d’attributs respectent les règles d’écriture ;",
+                "L’imbrication des balises est conforme ;",
+                "L’ouverture et la fermeture des balises sont conformes ;",
+                "Les valeurs d’attribut id sont uniques dans la page ;",
+                "Les attributs ne sont pas doublés sur un même élément."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "8.3",
+          "intitule": "Dans chaque page web, la langue par défaut est-elle présente ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.3.1",
+              "intitule": "Pour chaque page web, l’indication de langue par défaut vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "L’indication de la langue de la page (attribut `lang` et/ou `xml:lang`) est donnée pour l’élément `html` ;",
+                "L’indication de la langue de la page (attribut `lang` et/ou `xml:lang`) est donnée sur chaque élément de texte ou sur l’un des éléments parents."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "8.4",
+          "intitule": "Pour chaque page web ayant une langue par défaut, le code de langue est-il pertinent ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.4.1",
+              "intitule": "Pour chaque page web ayant une langue par défaut, le code de langue vérifie-t-il ces conditions ?",
+              "conditions": [
+                "Le code de langue est valide ;",
+                "Le code de langue est pertinent."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "8.5",
+          "intitule": "Chaque page web a-t-elle un titre de page ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.5.1",
+              "intitule": "Chaque page web a-t-elle un titre de page (balise `<title>`) ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "8.6",
+          "intitule": "Pour chaque page web ayant un titre de page, ce titre est-il pertinent ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.6.1",
+              "intitule": "Pour chaque page web ayant un titre de page (balise `<title>`), le contenu de cette balise est-il pertinent ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "8.7",
+          "intitule": "Dans chaque page web, chaque changement de langue est-il indiqué dans le code source (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.7.1",
+              "intitule": "Dans chaque page web, chaque texte écrit dans une langue différente de la langue par défaut vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’indication de langue est donnée sur l’élément contenant le texte (attribut `lang` et/ou `xml:lang`) ;",
+                "L’indication de langue est donnée sur un des éléments parents (attribut `lang` et/ou `xml:lang`)"
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "8.8",
+          "intitule": "Dans chaque page web, le code de langue de chaque changement de langue est-il valide et pertinent ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.8.1",
+              "intitule": "Pour chaque page web, le code de langue de chaque changement de langue vérifie-t-il ces conditions ?",
+              "conditions": [
+                "Le code de langue est valide ;",
+                "Le code de langue est pertinent."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "8.9",
+          "intitule": "Dans chaque page web, les balises ne doivent pas être utilisées uniquement à des fins de présentation. Cette règle est-elle respectée ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.9.1",
+              "intitule": "Dans chaque page web les balises (à l’exception de `<div>`, `<span>` et `<table>`) ne doivent pas être utilisées uniquement à des fins de présentation. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "8.10",
+          "intitule": "Dans chaque page web, les changements du sens de lecture sont-ils signalés ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "8.10.1",
+              "intitule": "Dans chaque page web, chaque texte dont le sens de lecture est différent du sens de lecture par défaut est contenu dans une balise possédant un attribut `dir` ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "8.10.2",
+              "intitule": "Dans chaque page web, chaque changement du sens de lecture (attribut `dir`) vérifie-t-il ces conditions ?",
+              "conditions": [
+                "La valeur de l’attribut `dir` est conforme (`rtl` ou `ltr`) ;",
+                "La valeur de l’attribut `dir` est pertinente."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 9,
+      "intitule": "Structuration de l’information",
+      "criteres": [
+        {
+          "numero": "9.1",
+          "intitule": "Dans chaque page web, l’information est-elle structurée par l’utilisation appropriée de titres ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "9.1.1",
+              "intitule": "Dans chaque page web, la hiérarchie entre les titres (balise `<hx>` ou balise possédant un attribut WAI-ARIA `role=\"heading\"` associé à un attribut WAI-ARIA `aria-level`) est-elle pertinente ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "9.1.2",
+              "intitule": "Dans chaque page web, le contenu de chaque titre (balise `<hx>` ou balise possédant un attribut WAI-ARIA `role=\"heading\"` associé à un attribut WAI-ARIA `aria-level`) est-il pertinent ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "9.1.3",
+              "intitule": "Dans chaque page web, chaque passage de texte constituant un titre est-il structuré à l’aide d’une balise `<hx>` ou d’une balise possédant un attribut WAI-ARIA `role=\"heading\"` associé à un attribut WAI-ARIA `aria-level` ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "9.2",
+          "intitule": "Dans chaque page web, la structure du document est-elle cohérente (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "9.2.1",
+              "intitule": "Dans chaque page web, la structure du document vérifie-t-elle ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "La zone d’en-tête de la page est structurée via une balise `<header>` ;",
+                "Les zones de navigation principales et secondaires sont structurées via une balise `<nav>` ;",
+                "La balise `<nav>` est réservée à la structuration des zones de navigation principales et secondaires ;",
+                "La zone de contenu principal est structurée via une balise `<main>` ;",
+                "La structure du document utilise une balise `<main>` visible unique ;",
+                "La zone de pied de page est structurée via une balise `<footer>`."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "9.3",
+          "intitule": "Dans chaque page web, chaque liste est-elle correctement structurée ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "9.3.1",
+              "intitule": "Dans chaque page web, les informations regroupées visuellement sous forme de liste non ordonnée vérifient-elles une de ces conditions ?",
+              "conditions": [
+                "La liste utilise les balises HTML `<ul>` et `<li>` ;",
+                "La liste utilise les attributs WAI-ARIA `role=\"list\"` et `role=\"listitem\"`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "9.3.2",
+              "intitule": "Dans chaque page web, les informations regroupées visuellement sous forme de liste ordonnée vérifient-elles une de ces conditions ?",
+              "conditions": [
+                "La liste utilise les balises HTML `<ol>` et `<li>` ;",
+                "La liste utilise les attributs WAI-ARIA `role=\"list\"` et `role=\"listitem\"`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "9.3.3",
+              "intitule": "Dans chaque page web, les informations regroupées sous forme de liste de description utilisent-elles les balises `<dl>` et `<dt>/<dd>` ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "9.4",
+          "intitule": "Dans chaque page web, chaque citation est-elle correctement indiquée ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "9.4.1",
+              "intitule": "Dans chaque page web, chaque citation courte utilise-t-elle une balise `<q>` ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "9.4.2",
+              "intitule": "Dans chaque page web, chaque bloc de citation utilise-t-il une balise `<blockquote>` ?",
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 10,
+      "intitule": "Présentation de l’information",
+      "criteres": [
+        {
+          "numero": "10.1",
+          "intitule": "Dans le site web, des feuilles de styles sont-elles utilisées pour contrôler la présentation de l’information ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.1.1",
+              "intitule": "Dans chaque page web, les balises servant à la présentation de l’information ne doivent pas être présentes dans le code source généré des pages. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.1.2",
+              "intitule": "Dans chaque page web, les attributs servant à la présentation de l’information ne doivent pas être présents dans le code source généré des pages. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.1.3",
+              "intitule": "Dans chaque page web, l’utilisation des espaces vérifie-t-elle ces conditions ?",
+              "conditions": [
+                "Les espaces ne sont pas utilisées pour séparer les lettres d’un mot ;",
+                "Les espaces ne sont pas utilisées pour simuler des tableaux ;",
+                "Les espaces ne sont pas utilisées pour simuler des colonnes de texte."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.2",
+          "intitule": "Dans chaque page web, le contenu visible porteur d’information reste-t-il présent lorsque les feuilles de styles sont désactivées ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.2.1",
+              "intitule": "Dans chaque page web, l’information reste-t-elle présente lorsque les feuilles de styles sont désactivées ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.3",
+          "intitule": "Dans chaque page web, l’information reste-t-elle compréhensible lorsque les feuilles de styles sont désactivées ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.3.1",
+              "intitule": "Dans chaque page web, l’information reste-t-elle compréhensible lorsque les feuilles de styles sont désactivées ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.4",
+          "intitule": "Dans chaque page web, le texte reste-t-il lisible lorsque la taille des caractères est augmentée jusqu’à 200 %, au moins (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.4.1",
+              "intitule": "Dans chaque page web, l’augmentation de la taille des caractères jusqu’à 200 %, au moins, ne doit pas provoquer de perte d’information. Cette règle est-elle respectée selon une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Lors de l’utilisation de la fonction d’agrandissement du texte du navigateur ;",
+                "Lors de l’utilisation des fonctions de zoom graphique du navigateur ;",
+                "Lors de l’utilisation d’un composant d’interface propre au site permettant d’agrandir le texte ou de zoomer."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.4.2",
+              "intitule": "Dans chaque page web, l’augmentation de la taille des caractères jusqu’à 200 %, au moins, doit être possible pour l’ensemble du texte dans la page. Cette règle est-elle respectée selon une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Lors de l’utilisation de la fonction d’agrandissement du texte du navigateur ;",
+                "Lors de l’utilisation des fonctions de zoom graphique du navigateur ;",
+                "Lors de l’utilisation d’un composant d’interface propre au site permettant d’agrandir le texte ou de zoomer."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.5",
+          "intitule": "Dans chaque page web, les déclarations CSS de couleurs de fond d’élément et de police sont-elles correctement utilisées ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.5.1",
+              "intitule": "Dans chaque page web, chaque déclaration CSS de couleurs de police (`color`), d’un élément susceptible de contenir du texte, est-elle accompagnée d’une déclaration de couleur de fond (`background`, `background-color`), au moins, héritée d’un parent ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.5.2",
+              "intitule": "Dans chaque page web, chaque déclaration de couleur de fond (`background`, `background-color`), d’un élément susceptible de contenir du texte, est-elle accompagnée d’une déclaration de couleur de police (`color`) au moins, héritée d’un parent ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.5.3",
+              "intitule": "Dans chaque page web, chaque utilisation d’une image pour créer une couleur de fond d’un élément susceptible de contenir du texte, via CSS (`background`, `background-image`), est-elle accompagnée d’une déclaration de couleur de fond (`background`, `background-color`), au moins, héritée d’un parent ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.6",
+          "intitule": "Dans chaque page web, chaque lien dont la nature n’est pas évidente est-il visible par rapport au texte environnant ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.6.1",
+              "intitule": "Dans chaque page web, chaque lien texte signalé uniquement par la couleur, et dont la nature n’est pas évidente, vérifie-t-il ces conditions ?",
+              "conditions": [
+                "La couleur du lien a un rapport de contraste supérieur ou égal à 3:1 par rapport au texte environnant ;",
+                "Le lien dispose d’une indication visuelle au survol autre qu’un changement de couleur ;",
+                "Le lien dispose d’une indication visuelle au focus autre qu’un changement de couleur."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.7",
+          "intitule": "Dans chaque page web, pour chaque élément recevant le focus, la prise de focus est-elle visible ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.7.1",
+              "intitule": "Pour chaque élément recevant le focus, la prise de focus vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "Le style du focus natif du navigateur n’est pas supprimé ou dégradé ;",
+                "Un style du focus défini par l’auteur est visible."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.8",
+          "intitule": "Pour chaque page web, les contenus cachés ont-ils vocation à être ignorés par les technologies d’assistance ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.8.1",
+              "intitule": "Dans chaque page web, chaque contenu caché vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "Le contenu caché a vocation à être ignoré par les technologies d’assistance ;",
+                "Le contenu caché n’a pas vocation à être ignoré par les technologies d’assistance et est rendu restituable par les technologies d’assistance suite à une action de l’utilisateur réalisable au clavier ou par tout dispositif de pointage sur un élément précédent le contenu caché ou suite à un repositionnement du focus dessus."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.9",
+          "intitule": "Dans chaque page web, l’information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle respectée ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.9.1",
+              "intitule": "Dans chaque page web, pour chaque texte ou ensemble de textes, l’information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.9.2",
+              "intitule": "Dans chaque page web, pour chaque image ou ensemble d’images, l’information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.9.3",
+              "intitule": "Dans chaque page web, pour chaque média temporel, l’information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.9.4",
+              "intitule": "Dans chaque page web, pour chaque média non temporel, l’information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.10",
+          "intitule": "Dans chaque page web, l’information ne doit pas être donnée par la forme, taille ou position uniquement. Cette règle est-elle implémentée de façon pertinente ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.10.1",
+              "intitule": "Dans chaque page web, pour chaque texte ou ensemble de textes, l’information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle implémentée de façon pertinente ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.10.2",
+              "intitule": "Dans chaque page web, pour chaque image ou ensemble d’images, l’information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle implémentée de façon pertinente ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.10.3",
+              "intitule": "Dans chaque page web, pour chaque média temporel, l’information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle implémentée de façon pertinente ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.10.4",
+              "intitule": "Dans chaque page web, pour chaque média non temporel, l’information ne doit pas être donnée uniquement par la forme, taille ou position. Cette règle est-elle implémentée de façon pertinente ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.11",
+          "intitule": "Pour chaque page web, les contenus peuvent-ils être présentés sans perte d’information ou de fonctionnalité et sans avoir recours soit à un défilement vertical pour une fenêtre ayant une hauteur de 256 px, soit à un défilement horizontal pour une fenêtre ayant une largeur de 320 px (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.11.1",
+              "intitule": "Pour chaque page web, lorsque le contenu dont le sens de lecture est horizontal est affiché dans une fenêtre réduite à une largeur de 320 px, l’ensemble des informations et des fonctionnalités sont-elles disponibles sans aucun défilement horizontal (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.11.2",
+              "intitule": "Pour chaque page web, lorsque le contenu dont le sens de lecture est vertical est affiché dans une fenêtre réduite à une hauteur de 256 px, l’ensemble des informations et des fonctionnalités sont-elles disponibles sans aucun défilement vertical (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.12",
+          "intitule": "Dans chaque page web, les propriétés d’espacement du texte peuvent-elles être redéfinies par l’utilisateur sans perte de contenu ou de fonctionnalité (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.12.1",
+              "intitule": "Dans chaque page web, le texte reste-t-il lisible lorsque l’affichage est modifié selon ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’espacement entre les lignes (`line-height`) est augmenté jusqu’à 1,5 fois la taille de la police ;",
+                "L’espacement suivant les paragraphes (balise `<p>`) est augmenté jusqu’à 2 fois la taille de la police ;",
+                "L’espacement des lettres (`letter-spacing`) est augmenté jusqu’à 0,12 fois la taille de la police ;",
+                "L’espacement des mots (`word-spacing`) est augmenté jusqu’à 0,16 fois la taille de la police."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.13",
+          "intitule": "Dans chaque page web, les contenus additionnels apparaissant à la prise de focus ou au survol d’un composant d’interface sont-ils contrôlables par l’utilisateur (hors cas particuliers) ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.13.1",
+              "intitule": "Chaque contenu additionnel devenant visible à la prise de focus ou au survol d’un composant d’interface peut-il être masqué par une action de l’utilisateur sans déplacer le focus ou le pointeur de la souris (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.13.2",
+              "intitule": "Chaque contenu additionnel qui apparait au survol d’un composant d’interface peut-il être survolé par le pointeur de la souris sans disparaître (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.13.3",
+              "intitule": "Chaque contenu additionnel qui apparaît à la prise de focus ou au survol d’un composant d’interface vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le contenu additionnel reste visible jusqu’à ce que l’utilisateur retire le pointeur souris ou le focus du contenu additionnel et du composant d’interface ayant déclenché son apparition ;",
+                "Le contenu additionnel reste visible jusqu’à ce que l’utilisateur déclenche une action masquant ce contenu sans déplacer le focus ou le pointeur de la souris du composant d’interface ayant déclenché son apparition ;",
+                "Le contenu additionnel reste visible jusqu’à ce qu’il ne soit plus valide."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "10.14",
+          "intitule": "Dans chaque page web, les contenus additionnels apparaissant via les styles CSS uniquement peuvent-ils être rendus visibles au clavier et par tout dispositif de pointage ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "10.14.1",
+              "intitule": "Dans chaque page web, les contenus additionnels apparaissant au survol d’un composant d’interface via les styles CSS respectent-ils si nécessaire une de ces conditions ?",
+              "conditions": [
+                "Les contenus additionnels apparaissent également à l’activation du composant via le clavier et tout dispositif de pointage ;",
+                "Les contenus additionnels apparaissent également à la prise de focus du composant ;",
+                "Les contenus additionnels apparaissent également par le biais de l’activation ou de la prise de focus d’un autre composant."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "10.14.2",
+              "intitule": "Dans chaque page web, les contenus additionnels apparaissant au focus d’un composant d’interface via les styles CSS respectent-ils si nécessaire une de ces conditions ?",
+              "conditions": [
+                "Les contenus additionnels apparaissent également à l’activation du composant via le clavier et tout dispositif de pointage ;",
+                "Les contenus additionnels apparaissent également au survol du composant ;",
+                "Les contenus additionnels apparaissent également par le biais de l’activation ou du survol d’un autre composant."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 11,
+      "intitule": "Formulaires",
+      "criteres": [
+        {
+          "numero": "11.1",
+          "intitule": "Chaque champ de formulaire a-t-il une étiquette ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.1.1",
+              "intitule": "Chaque champ de formulaire vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "Le champ de formulaire possède un attribut WAI-ARIA `aria-labelledby` référençant un passage de texte identifié ;",
+                "Le champ de formulaire possède un attribut WAI-ARIA `aria-label` ;",
+                "Une balise `<label>` ayant un attribut `for` est associée au champ de formulaire ;",
+                "Le champ de formulaire possède un attribut `title` ;",
+                "Un bouton adjacent au champ de formulaire lui fournit une étiquette visible et un élément `<label>` visuellement caché ou un attribut WAI-ARIA `aria-label`, `aria-labelledby` ou `title` lui fournit un nom accessible."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.1.2",
+              "intitule": "Chaque champ de formulaire associé à une balise `<label>` ayant un attribut `for`, vérifie-t-il ces conditions ?",
+              "conditions": [
+                "Le champ de formulaire possède un attribut `id` ;",
+                "La valeur de l’attribut `for` est égale à la valeur de l’attribut `id` du champ de formulaire associé."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.1.3",
+              "intitule": "Chaque champ de formulaire ayant une étiquette dont le contenu n’est pas visible ou à proximité (masqué, `aria-label`) ou qui n’est pas accolé au champ (`aria-labelledby`), vérifie-t-il une de ses conditions ?",
+              "conditions": [
+                "Le champ de formulaire possède un attribut `title` dont le contenu permet de comprendre la nature de la saisie attendue ;",
+                "Le champ de formulaire est accompagné d’un passage de texte accolé au champ qui devient visible à la prise de focus permettant de comprendre la nature de la saisie attendue ;",
+                "Le champ de formulaire est accompagné d’un passage de texte visible accolé au champ permettant de comprendre la nature de la saisie attendue."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.2",
+          "intitule": "Chaque étiquette associée à un champ de formulaire est-elle pertinente (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.2.1",
+              "intitule": "Chaque balise `<label>` permet-elle de connaître la fonction exacte du champ de formulaire auquel elle est associée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.2.2",
+              "intitule": "Chaque attribut `title` permet-il de connaître la fonction exacte du champ de formulaire auquel il est associé ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.2.3",
+              "intitule": "Chaque étiquette implémentée via l’attribut WAI-ARIA `aria-label` permet-elle de connaître la fonction exacte du champ de formulaire auquel elle est associée ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.2.4",
+              "intitule": "Chaque passage de texte associé via l’attribut WAI-ARIA `aria-labelledby` permet-il de connaître la fonction exacte du champ de formulaire auquel il est associé ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.2.5",
+              "intitule": "Chaque champ de formulaire ayant un intitulé visible vérifie-t-il ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` du champ de formulaire contient au moins l’intitulé visible ;",
+                "S’il est présent, le passage de texte lié au champ de formulaire via un attribut WAI-ARIA `aria-labelledby` contient au moins l’intitulé visible ;",
+                "S’il est présent, le contenu de l’attribut `title` du champ de formulaire contient au moins l’intitulé visible ;",
+                "S’il est présent le contenu de la balise `<label>` associé au champ de formulaire contient au moins l’intitulé visible."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.2.6",
+              "intitule": "Chaque bouton adjacent au champ de formulaire qui fournit une étiquette visible permet-il de connaître la fonction exacte du champ de formulaire auquel il est associé ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.3",
+          "intitule": "Dans chaque formulaire, chaque étiquette associée à un champ de formulaire ayant la même fonction et répétée plusieurs fois dans une même page ou dans un ensemble de pages est-elle cohérente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.3.1",
+              "intitule": "Chaque étiquette associée à un champ de formulaire ayant la même fonction et répétée plusieurs fois dans une même page est-elle cohérente ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.3.2",
+              "intitule": "Chaque étiquette associée à un champ de formulaire ayant la même fonction et répétée dans un ensemble de pages est-elle cohérente ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.4",
+          "intitule": "Dans chaque formulaire, chaque étiquette de champ et son champ associé sont-ils accolés (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.4.1",
+              "intitule": "Chaque étiquette de champ et son champ associé sont-ils accolés ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.4.2",
+              "intitule": "Chaque étiquette accolée à un champ (à l’exception des cases à cocher, bouton radio ou balises ayant un attribut WAI-ARIA `role=\"checkbox\"`, `role=\"radio\"` ou `role=\"switch\"`), vérifie-t-elle ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’étiquette est visuellement accolée immédiatement au-dessus ou à gauche du champ de formulaire lorsque le sens de lecture de la langue de l’étiquette est de gauche à droite ;",
+                "L’étiquette est visuellement accolée immédiatement au-dessus ou à droite du champ de formulaire lorsque le sens de lecture de la langue de l’étiquette est de droite à gauche."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.4.3",
+              "intitule": "Chaque étiquette accolée à un champ de type `checkbox` ou `radio` ou à une balise ayant un attribut WAI-ARIA `role=\"checkbox\"`, `role=\"radio\"` ou `role=\"switch\"`, vérifie-t-elle ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’étiquette est visuellement accolée immédiatement au-dessous ou à droite du champ de formulaire lorsque le sens de lecture de la langue de l’étiquette est de gauche à droite ;",
+                "L’étiquette est visuellement accolée immédiatement au-dessous ou à gauche du champ de formulaire lorsque le sens de lecture de la langue de l’étiquette est de droite à gauche."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.5",
+          "intitule": "Dans chaque formulaire, les champs de même nature sont-ils regroupés, si nécessaire ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.5.1",
+              "intitule": "Les champs de même nature vérifient-ils l’une de ces conditions, si nécessaire ?",
+              "conditions": [
+                "Les champs de même nature sont regroupés dans une balise `<fieldset>` ;",
+                "Les champs de même nature sont regroupés dans une balise possédant un attribut WAI-ARIA `role=\"group\"` ;",
+                "Les champs de même nature de type radio (`<input type=\"radio\">`) ou balises possédant un attribut WAI-ARIA `role=\"radio\"`) sont regroupés dans une balise possédant un attribut WAI-ARIA `role=\"radiogroup\"` ou `role=\"group\"`."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.6",
+          "intitule": "Dans chaque formulaire, chaque regroupement de champs de même nature a-t-il une légende ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.6.1",
+              "intitule": "Chaque regroupement de champs de même nature possède-t-il une légende ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.7",
+          "intitule": "Dans chaque formulaire, chaque légende associée à un regroupement de champs de même nature est-elle pertinente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.7.1",
+              "intitule": "Chaque légende associée à un regroupement de champs de même nature est-elle pertinente ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.8",
+          "intitule": "Dans chaque formulaire, les items de même nature d’une liste de choix sont-ils regroupés de manière pertinente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.8.1",
+              "intitule": "Pour chaque balise `<select>`, les items de même nature d’une liste de choix sont-ils regroupés avec une balise `<optgroup>`, si nécessaire ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.8.2",
+              "intitule": "Dans chaque balise `<select>`, chaque balise `<optgroup>` possède-t-elle un attribut `label` ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.8.3",
+              "intitule": "Pour chaque balise `<optgroup>` ayant un attribut `label`, le contenu de l’attribut `label` est-il pertinent ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.9",
+          "intitule": "Dans chaque formulaire, l’intitulé de chaque bouton est-il pertinent (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.9.1",
+              "intitule": "L’intitulé de chaque bouton vérifie-t-il ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label` est pertinent ;",
+                "S’il est présent, le passage de texte lié au bouton via un attribut WAI-ARIA `aria-labelledby` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `value` d’une balise `<input>` de type `submit`, `reset` ou `button` est pertinent ;",
+                "S’il est présent, le contenu de la balise `<button>` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `alt` d’une balise `<input>` de type `image` est pertinent ;",
+                "S’il est présent, le contenu de l’attribut `title` est pertinent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.9.2",
+              "intitule": "Chaque bouton affichant un intitulé visible vérifie-t-il ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "S’il est présent, le contenu de l’attribut WAI-ARIA `aria-label `contient au moins l’intitulé visible ;",
+                "S’il est présent, le passage de texte lié au bouton via un attribut WAI-ARIA `aria-labelledby` contient au moins l’intitulé visible ;",
+                "S’il est présent, le contenu de l’attribut value d’une balise `<input>` de type `submit`, `reset` ou `button` contient au moins l’intitulé visible ;",
+                "S’il est présent, le contenu de la balise `<button>` contient au moins l’intitulé visible ;",
+                "S’il est présent, le contenu de l’attribut `alt` d’une balise `<input>` de type `image` contient au moins l’intitulé visible ;",
+                "S’il est présent, le contenu de l’attribut `title` contient au moins l’intitulé visible."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.10",
+          "intitule": "Dans chaque formulaire, le contrôle de saisie est-il utilisé de manière pertinente (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.10.1",
+              "intitule": "Les indications du caractère obligatoire de la saisie des champs vérifient-elles une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Une indication de champ obligatoire est visible et permet d’identifier nommément le champ concerné préalablement à la validation du formulaire ;",
+                "Le champ obligatoire dispose de l’attribut `aria-required=\"true\"` ou `required` préalablement à la validation du formulaire."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.10.2",
+              "intitule": "Les champs obligatoires ayant l’attribut `aria-required=\"true\"` ou `required` vérifient-ils une de ces conditions ?",
+              "conditions": [
+                "Une indication de champ obligatoire est visible et située dans l’étiquette associée au champ préalablement à la validation du formulaire ;",
+                "Une indication de champ obligatoire est visible et située dans le passage de texte associé au champ préalablement à la validation du formulaire."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.10.3",
+              "intitule": "Les messages d’erreur indiquant l’absence de saisie d’un champ obligatoire vérifient-ils une de ces conditions ?",
+              "conditions": [
+                "Le message d’erreur indiquant l’absence de saisie d’un champ obligatoire est visible et permet d’identifier nommément le champ concerné ;",
+                "Le champ obligatoire dispose de l’attribut `aria-invalid=\"true\"`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.10.4",
+              "intitule": "Les champs obligatoires ayant l’attribut `aria-invalid=\"true\"` vérifient-ils une de ces conditions ?",
+              "conditions": [
+                "Le message d’erreur indiquant le caractère invalide de la saisie est visible et situé dans l’étiquette associée au champ ;",
+                "Le message d’erreur indiquant le caractère invalide de la saisie est visible et situé dans le passage de texte associé au champ."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.10.5",
+              "intitule": "Les instructions et indications du type de données et/ou de format obligatoires vérifient-elles une de ces conditions ?",
+              "conditions": [
+                "Une instruction ou une indication du type de données et/ou de format obligatoire est visible et permet d’identifier nommément le champ concerné préalablement à la validation du formulaire ;",
+                "Une instruction ou une indication du type de données et/ou de format obligatoire est visible dans l’étiquette ou le passage de texte associé au champ préalablement à la validation du formulaire."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.10.6",
+              "intitule": "Les messages d’erreurs fournissant une instruction ou une indication du type de données et/ou de format obligatoire des champs vérifient-ils une de ces conditions ?",
+              "conditions": [
+                "Le message d’erreur fournissant une instruction ou une indication du type de données et/ou de format obligatoires est visible et identifie le champ concerné ;",
+                "Le champ dispose de l’attribut `aria-invalid=\"true\"`."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.10.7",
+              "intitule": "Les champs ayant l’attribut `aria-invalid=\"true\"` dont la saisie requiert un type de données et/ou de format obligatoires vérifient-ils une de ces conditions ?",
+              "conditions": [
+                "Une instruction ou une indication du type de données et/ou de format obligatoire est visible et située dans la balise `<label>` associée au champ ;",
+                "Une instruction ou une indication du type de données et/ou de format obligatoire est visible et située dans le passage de texte associé au champ."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.11",
+          "intitule": "Dans chaque formulaire, le contrôle de saisie est-il accompagné, si nécessaire, de suggestions facilitant la correction des erreurs de saisie ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.11.1",
+              "intitule": "Pour chaque erreur de saisie, les types et les formats de données sont-ils suggérés, si nécessaire ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.11.2",
+              "intitule": "Pour chaque erreur de saisie, des exemples de valeurs attendues sont-ils suggérés, si nécessaire ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.12",
+          "intitule": "Pour chaque formulaire qui modifie ou supprime des données, ou qui transmet des réponses à un test ou à un examen, ou dont la validation a des conséquences financières ou juridiques, les données saisies peuvent-elles être modifiées, mises à jour ou récupérées par l’utilisateur ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.12.1",
+              "intitule": "Pour chaque formulaire qui modifie ou supprime des données, ou qui transmet des réponses à un test ou un examen, ou dont la validation a des conséquences financières ou juridiques, la saisie des données vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "L’utilisateur peut modifier ou annuler les données et les actions effectuées sur ces données après la validation du formulaire ;",
+                "L’utilisateur peut vérifier et corriger les données avant la validation d’un formulaire en plusieurs étapes ;",
+                "Un mécanisme de confirmation explicite, via une case à cocher (balise `<input>` de type `checkbox` ou balise ayant un attribut WAI-ARIA `role=\"checkbox\"`) ou une étape supplémentaire, est présent."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "11.12.2",
+              "intitule": "Chaque formulaire dont la validation modifie ou supprime des données à caractère financier, juridique ou personnel vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "Un mécanisme permet de récupérer les données supprimées ou modifiées par l’utilisateur ;",
+                "Un mécanisme de demande de confirmation explicite de la suppression ou de la modification, via un champ de formulaire ou une étape supplémentaire, est proposé."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "11.13",
+          "intitule": "La finalité d’un champ de saisie peut-elle être déduite pour faciliter le remplissage automatique des champs avec les données de l’utilisateur ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "11.13.1",
+              "intitule": "Chaque champ de formulaire dont l’objet se rapporte à une information concernant l’utilisateur vérifie-t-il ces conditions ?",
+              "conditions": [
+                "Le champ de formulaire possède un attribut `autocomplete `;",
+                "L’attribut `autocomplete` est pourvu d’une valeur présente dans la liste des valeurs possibles pour l’attribut `autocomplete` associés à un champ de formulaire ;",
+                "La valeur indiquée pour l’attribut `autocomplete` est pertinente au regard du type d’information attendu."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 12,
+      "intitule": "Navigation",
+      "criteres": [
+        {
+          "numero": "12.1",
+          "intitule": "Chaque ensemble de pages dispose-t-il de deux systèmes de navigation différents, au moins (hors cas particuliers) ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.1.1",
+              "intitule": "Chaque ensemble de pages vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Un menu de navigation et un plan du site sont présents ;",
+                "Un menu de navigation et un moteur de recherche sont présents ;",
+                "Un moteur de recherche et un plan du site sont présents."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.2",
+          "intitule": "Dans chaque ensemble de pages, le menu et les barres de navigation sont-ils toujours à la même place (hors cas particuliers) ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.2.1",
+              "intitule": "Dans chaque ensemble de pages, chaque page disposant d’un menu et les barres de navigation vérifie-t-elle ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le menu et les barres de navigation sont toujours à la même place dans la présentation ;",
+                "Le menu et les barres de navigation se présentent toujours dans le même ordre relatif dans le code source."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.3",
+          "intitule": "La page « plan du site » est-elle pertinente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.3.1",
+              "intitule": "La page « plan du site » est-elle représentative de l’architecture générale du site ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "12.3.2",
+              "intitule": "Les liens du plan du site sont-ils fonctionnels ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "12.3.3",
+              "intitule": "Les liens du plan du site renvoient-ils bien vers les pages indiquées par l’intitulé ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.4",
+          "intitule": "Dans chaque ensemble de pages, la page « plan du site » est-elle accessible à partir d’une fonctionnalité identique ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.4.1",
+              "intitule": "Dans chaque ensemble de pages, la page « plan du site » est-elle accessible à partir d’une fonctionnalité identique ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "12.4.2",
+              "intitule": "Dans chaque ensemble de pages, la fonctionnalité vers la page « plan du site » est-elle située à la même place dans la présentation ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "12.4.3",
+              "intitule": "Dans chaque ensemble de pages, la fonctionnalité vers la page « plan du site » se présente-t-elle toujours dans le même ordre relatif dans le code source ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.5",
+          "intitule": "Dans chaque ensemble de pages, le moteur de recherche est-il atteignable de manière identique ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.5.1",
+              "intitule": "Dans chaque ensemble de pages, le moteur de recherche est-il accessible à partir d’une fonctionnalité identique ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "12.5.2",
+              "intitule": "Dans chaque ensemble de pages, la fonctionnalité vers le moteur de recherche est-elle située à la même place dans la présentation ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "12.5.3",
+              "intitule": "Dans chaque ensemble de pages, la fonctionnalité vers le moteur de recherche se présente-t-elle toujours dans le même ordre relatif dans le code source ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.6",
+          "intitule": "Les zones de regroupement de contenus présentes dans plusieurs pages web (zones d’en-tête, de navigation principale, de contenu principal, de pied de page et de moteur de recherche) peuvent-elles être atteintes ou évitées ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.6.1",
+              "intitule": "Dans chaque page web où elles sont présentes, la zone d’en-tête, de navigation principale, de contenu principal, de pied de page et de moteur de recherche respectent-elles au moins une de ces conditions ?",
+              "conditions": [
+                "La zone possède un rôle WAI-ARIA de type landmark correspondant à sa nature ;",
+                "La zone possède un titre dont le contenu permet de comprendre la nature du contenu de la zone ;",
+                "La zone peut être masquée par le biais d’un bouton précédent directement la zone dans l’ordre du code source ;",
+                "La zone peut être évitée par le biais d’un lien d’évitement précédent directement la zone dans l’ordre du code source ;",
+                "La zone peut être atteinte par le biais d’un lien d’accès rapide visible ou, à défaut, visible à la prise de focus."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.7",
+          "intitule": "Dans chaque page web, un lien d’évitement ou d’accès rapide à la zone de contenu principal est-il présent (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.7.1",
+              "intitule": "Dans chaque page web, un lien permet-il d’éviter la zone de contenu principal ou d’y accéder (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "12.7.2",
+              "intitule": "Dans chaque ensemble de pages, le lien d’évitement ou d’accès rapide à la zone de contenu principal vérifie-t-il ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "Le lien est situé à la même place dans la présentation ;",
+                "Le lien se présente toujours dans le même ordre relatif dans le code source ;",
+                "Le lien est visible ou, à défaut, visible à la prise de focus ;",
+                "Le lien est fonctionnel."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.8",
+          "intitule": "Dans chaque page web, l’ordre de tabulation est-il cohérent ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.8.1",
+              "intitule": "Dans chaque page web, l’ordre de tabulation dans le contenu est-il cohérent ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "12.8.2",
+              "intitule": "Pour chaque script qui met à jour ou insère un contenu, l’ordre de tabulation reste-t-il cohérent ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.9",
+          "intitule": "Dans chaque page web, la navigation ne doit pas contenir de piège au clavier. Cette règle est-elle respectée ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.9.1",
+              "intitule": "Dans chaque page web, chaque élément recevant le focus vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "Il est possible d’atteindre l’élément suivant ou précédent pouvant recevoir le focus avec la touche de tabulation ;",
+                "L’utilisateur est informé d’un mécanisme fonctionnel permettant d’atteindre au clavier l’élément suivant ou précédent pouvant recevoir le focus."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.10",
+          "intitule": "Dans chaque page web, les raccourcis clavier n’utilisant qu’une seule touche (lettre minuscule ou majuscule, ponctuation, chiffre ou symbole) sont-ils contrôlables par l’utilisateur ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.10.1",
+              "intitule": "Dans chaque page web, chaque raccourci clavier n’utilisant qu’une seule touche (lettre minuscule ou majuscule, ponctuation, chiffre ou symbole) vérifie-t-il l’une de ces conditions ?",
+              "conditions": [
+                "Un mécanisme est disponible pour désactiver le raccourci clavier ;",
+                "Un mécanisme est disponible pour configurer la touche de raccourci clavier au moyen des touches de modification (Ctrl, Alt, Maj, etc.) ;",
+                "Dans le cas d’un composant d’interface utilisateur, le raccourci clavier qui lui est associé ne peut être activé que si le focus clavier est sur ce composant."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "12.11",
+          "intitule": "Dans chaque page web, les contenus additionnels apparaissant au survol, à la prise de focus ou à l’activation d’un composant d’interface sont-ils si nécessaire atteignables au clavier ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "12.11.1",
+              "intitule": "Dans chaque page web, les contenus additionnels apparaissant au survol, à la prise de focus ou à l’activation d’un composant d’interface sont-ils si nécessaire atteignables au clavier ?",
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "numero": 13,
+      "intitule": "Consultation",
+      "criteres": [
+        {
+          "numero": "13.1",
+          "intitule": "Pour chaque page web, l’utilisateur a-t-il le contrôle de chaque limite de temps modifiant le contenu (hors cas particuliers) ?",
+          "statut": "NC",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.1.1",
+              "intitule": "Pour chaque page web, chaque procédé de rafraîchissement (balise `<object>`, balise `<embed>`, balise `<svg>`, balise `<canvas>`, balise `<meta>`) vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’utilisateur peut arrêter ou relancer le rafraîchissement ;",
+                "L’utilisateur peut augmenter la limite de temps entre deux rafraîchissements de dix fois, au moins ;",
+                "L’utilisateur est averti de l’imminence du rafraîchissement et dispose de vingt secondes, au moins, pour augmenter la limite de temps avant le prochain rafraîchissement ;",
+                "La limite de temps entre deux rafraîchissements est de vingt heures, au moins."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "13.1.2",
+              "intitule": "Pour chaque page web, chaque procédé de redirection effectué via une balise `<meta>` est-il immédiat (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "13.1.3",
+              "intitule": "Pour chaque page web, chaque procédé de redirection effectué via un script vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’utilisateur peut arrêter ou relancer la redirection ;",
+                "L’utilisateur peut augmenter la limite de temps avant la redirection de dix fois, au moins ;",
+                "L’utilisateur est averti de l’imminence de la redirection et dispose de vingt secondes, au moins, pour augmenter la limite de temps avant la prochaine redirection ;",
+                "La limite de temps avant la redirection est de vingt heures, au moins."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "13.1.4",
+              "intitule": "Pour chaque page web, chaque procédé limitant le temps d’une session vérifie-t-il une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’utilisateur peut supprimer la limite de temps ;",
+                "L’utilisateur peut augmenter la limite de temps ;",
+                "La limite de temps avant la fin de la session est de vingt heures au moins."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.2",
+          "intitule": "Dans chaque page web, l’ouverture d’une nouvelle fenêtre ne doit pas être déclenchée sans action de l’utilisateur. Cette règle est-elle respectée ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.2.1",
+              "intitule": "Dans chaque page web, l’ouverture d’une nouvelle fenêtre ne doit pas être déclenchée sans action de l’utilisateur. Cette règle est-elle respectée ?",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.3",
+          "intitule": "Dans chaque page web, chaque document bureautique en téléchargement possède-t-il, si nécessaire, une version accessible (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.3.1",
+              "intitule": "Dans chaque page web, chaque fonctionnalité de téléchargement d’un document bureautique vérifie-t-elle une de ces conditions ?",
+              "conditions": [
+                "Le document en téléchargement est compatible avec l'accessibilité ;",
+                "Il en existe une version alternative en téléchargement compatible avec l'accessibilité ;",
+                "Il en existe une version alternative au format HTML compatible avec l'accessibilité."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.4",
+          "intitule": "Pour chaque document bureautique ayant une version accessible, cette version offre-t-elle la même information ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.4.1",
+              "intitule": "Chaque document bureautique ayant une version accessible vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "La version compatible avec l’accessibilité offre la même information ;",
+                "La version alternative au format HTML est pertinente et offre la même information."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.5",
+          "intitule": "Dans chaque page web, chaque contenu cryptique (art ASCII, émoticône, syntaxe cryptique) a-t-il une alternative ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.5.1",
+              "intitule": "Dans chaque page web, chaque contenu cryptique (art ASCII, émoticône, syntaxe cryptique) vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "Un attribut title est disponible ;",
+                "Une définition est donnée par le contexte adjacent."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.6",
+          "intitule": "Dans chaque page web, pour chaque contenu cryptique (art ASCII, émoticône, syntaxe cryptique) ayant une alternative, cette alternative est-elle pertinente ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.6.1",
+              "intitule": "Dans chaque page web, chaque contenu cryptique (art ASCII, émoticône, syntaxe cryptique) vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "Le contenu de l’attribut `title` est pertinent ;",
+                "La définition donnée par le contexte adjacent est pertinente."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.7",
+          "intitule": "Dans chaque page web, les changements brusques de luminosité ou les effets de flash sont-ils correctement utilisés ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.7.1",
+              "intitule": "Dans chaque page web, chaque image ou élément multimédia (balise `<video>`, balise `<img>`, balise `<svg>`, balise `<canvas>`, balise `<embed>` ou balise `<object>`) qui provoque un changement brusque de luminosité ou un effet de flash vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "La fréquence de l’effet est inférieure à 3 par seconde ;",
+                "La surface totale cumulée des effets est inférieure ou égale à 21824 pixels."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "13.7.2",
+              "intitule": "Dans chaque page web, chaque script qui provoque un changement brusque de luminosité ou un effet de flash vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "La fréquence de l’effet est inférieure à 3 par seconde ;",
+                "La surface totale cumulée des effets est inférieure ou égale à 21824 pixels."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "13.7.3",
+              "intitule": "Dans chaque page web, chaque mise en forme CSS qui provoque un changement brusque de luminosité ou un effet de flash vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "La fréquence de l’effet est inférieure à 3 par seconde ;",
+                "La surface totale cumulée des effets est inférieure ou égale à 21824 pixels."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.8",
+          "intitule": "Dans chaque page web, chaque contenu en mouvement ou clignotant est-il contrôlable par l’utilisateur ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.8.1",
+              "intitule": "Dans chaque page web, chaque contenu en mouvement déclenché automatiquement, vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "La durée du mouvement est inférieure ou égale à 5 secondes ;",
+                "L’utilisateur peut arrêter et relancer le mouvement ;",
+                "L’utilisateur peut afficher et masquer le contenu en mouvement ;",
+                "L’utilisateur peut afficher la totalité de l’information sans le mouvement."
+              ],
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "13.8.2",
+              "intitule": "Dans chaque page web, chaque contenu clignotant déclenché automatiquement, vérifie-t-il une de ces conditions ?",
+              "conditions": [
+                "La durée du clignotement est inférieure ou égale à 5 secondes ;",
+                "L’utilisateur peut arrêter et relancer le clignotement ;",
+                "L’utilisateur peut afficher et masquer le contenu clignotant ;",
+                "L’utilisateur peut afficher la totalité de l’information sans le clignotement."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.9",
+          "intitule": "Dans chaque page web, le contenu proposé est-il consultable quelle que soit l’orientation de l’écran (portrait ou paysage) (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.9.1",
+              "intitule": "Dans chaque page web, chaque contenu vérifie-t-il ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "La consultation est possible quel que soit le mode d’orientation de l’écran ;",
+                "Le contenu proposé reste le même quel que soit le mode d’orientation de l’écran utilisé même si sa présentation et le moyen d’y accéder peut différer."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.10",
+          "intitule": "Dans chaque page web, les fonctionnalités utilisables ou disponibles au moyen d’un geste complexe peuvent-elles être également disponibles au moyen d’un geste simple (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.10.1",
+              "intitule": "Dans chaque page web, chaque fonctionnalité utilisable ou disponible suite à un contact multipoint est-elle également utilisable ou disponible suite à un contact en un point unique de l’écran (hors cas particuliers).",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "13.10.2",
+              "intitule": "Dans chaque page web, chaque fonctionnalité utilisable ou disponible suite à un geste basé sur le suivi d’une trajectoire sur l’écran est-elle également utilisable ou disponible suite à un contact en un point unique de l’écran (hors cas particuliers).",
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.11",
+          "intitule": "Dans chaque page web, les actions déclenchées au moyen d’un dispositif de pointage sur un point unique de l’écran peuvent-elles faire l’objet d’une annulation (hors cas particuliers) ?",
+          "statut": "C",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.11.1",
+              "intitule": "Dans chaque page web, les actions déclenchées au moyen d’un dispositif de pointage sur un point unique de l’écran vérifient-elles l’une de ces conditions (hors cas particuliers) ?",
+              "conditions": [
+                "L’action est déclenchée au moment où le dispositif de pointage est relâché ou relevé ;",
+                "L’action est déclenchée au moment où le dispositif de pointage est pressé ou posé puis annulée lorsque le dispositif de pointage est relâché ou relevé ;",
+                "Un mécanisme est disponible pour abandonner (avant achèvement de l’action) ou annuler (après achèvement) l’exécution de l’action."
+              ],
+              "statut": "non_evalue"
+            }
+          ]
+        },
+        {
+          "numero": "13.12",
+          "intitule": "Dans chaque page web, les fonctionnalités qui impliquent un mouvement de l’appareil ou vers l’appareil peuvent-elles être satisfaites de manière alternative (hors cas particuliers) ?",
+          "statut": "NA",
+          "verification": {
+            "date": "2026-10-21",
+            "methode": "grille-dgefp-2026-10-21"
+          },
+          "pagesApplicables": null,
+          "pagesNonConformes": [],
+          "pagesAdministrationNonConformes": [],
+          "tests": [
+            {
+              "numero": "13.12.1",
+              "intitule": "Dans chaque page web, les fonctionnalités disponibles en bougeant l’appareil peuvent-elles être accomplies avec des composants d’interface utilisateur (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "13.12.2",
+              "intitule": "Dans chaque page web, les fonctionnalités disponibles en faisant un geste en direction de l’appareil peuvent-elles être accomplies avec des composants d’interface utilisateur (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            },
+            {
+              "numero": "13.12.3",
+              "intitule": "L’utilisateur a-t-il la possibilité de désactiver la détection du mouvement pour éviter un déclenchement accidentel de la fonctionnalité (hors cas particuliers) ?",
+              "statut": "non_evalue"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
