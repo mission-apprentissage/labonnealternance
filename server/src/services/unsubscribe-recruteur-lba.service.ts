@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb"
 import type { IUnsubscribedLbaCompany } from "shared"
+import { UNSUBSCRIBE_REASONS } from "shared/constants/unsubscribe"
 import type { IJobsPartnersOfferPrivate } from "shared/models/jobs-partners.model"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
 import type { IUnsubscribePossibleCompany } from "shared/routes/unsubscribe.routes"
@@ -57,6 +58,14 @@ export async function unsubscribeWithSirets({ email, reason, reasonDetail, siret
   return { modifiedCount: lbaCompaniesToUnsubscribe.length }
 }
 
+// Une désinscription pour un autre motif l'emporte sur un « déjà trouvé » antérieur de la même adresse,
+// quel que soit l'établissement : l'adresse ne doit plus recevoir de relance.
+async function forgetEmailsKeptForNurturing(companies: IJobsPartnersOfferPrivate[]) {
+  const emails = [...new Set(companies.map((company) => company.apply_email).filter((email): email is string => Boolean(email)))]
+  if (emails.length === 0) return
+  await getDbCollection("unsubscribedrecruteurslba").updateMany({ unsubscribe_reason: UNSUBSCRIBE_REASONS.DEJA_TROUVE, email: { $in: emails } }, { $set: { email: null } })
+}
+
 async function unsubscribeCompanies(companies: IJobsPartnersOfferPrivate[], { reason, reasonDetail }: IUnsubscribeReason) {
   const now = new Date()
 
@@ -89,8 +98,10 @@ async function unsubscribeCompanies(companies: IJobsPartnersOfferPrivate[], { re
       created_at,
       last_update_at: updated_at,
       unsubscribe_reason: reason,
-      unsubscribe_reason_detail: reason === "Autre" ? reasonDetail || null : null,
+      unsubscribe_reason_detail: reason === UNSUBSCRIBE_REASONS.AUTRE ? reasonDetail || null : null,
       unsubscribe_date: now,
+      // Minimisation des données : l'e-mail ne sert qu'à relancer les entreprises au besoin satisfait « cette année ».
+      email: reason === UNSUBSCRIBE_REASONS.DEJA_TROUVE ? company.apply_email || null : null,
     }
     return unsubscribedLbaCompany
   })
@@ -102,7 +113,11 @@ async function unsubscribeCompanies(companies: IJobsPartnersOfferPrivate[], { re
   // explicite de l'index de recherche (la sync détecte les _id disparus et les supprime).
   syncJobPartnersToSearchItemsInBackground(idsToDelete)
 
-  if (reason === "OPPOSITION") {
+  if (reason !== UNSUBSCRIBE_REASONS.DEJA_TROUVE) {
+    await forgetEmailsKeptForNurturing(companies)
+  }
+
+  if (reason === UNSUBSCRIBE_REASONS.OPPOSITION) {
     const siretsToObfuscate = companies.map((company) => company.workplace_siret!)
     await obfuscateLbaCompanyApplications(siretsToObfuscate)
   }
