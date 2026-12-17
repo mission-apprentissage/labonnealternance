@@ -13,6 +13,7 @@ describe("ClotureRecrutementForm", () => {
   it.each([
     [CLOSURE_MOTIF_PRESELECTION.POURVUE_AVEC_LBA, "J'ai pourvu l'offre avec La bonne alternance"],
     [CLOSURE_MOTIF_PRESELECTION.POURVUE_AUTRE_MOYEN, "J'ai pourvu l'offre sans l'aide de La bonne alternance"],
+    [CLOSURE_MOTIF_PRESELECTION.ASSEZ_DE_CANDIDATURES, "J'ai reçu assez de candidatures"],
     ["inconnu", undefined],
     [null, undefined],
   ])("traduit le paramètre motif %s d'un lien d'email", (preselection, expected) => {

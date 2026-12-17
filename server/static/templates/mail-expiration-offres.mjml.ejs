@@ -49,29 +49,7 @@
         </mj-group>
       </mj-section>
       <mj-spacer height="24px"></mj-spacer>
-      <mj-section background-color="#ffffff" border-radius="4px" border="1px solid #e3e3fd" css-class="section">
-        <mj-group>
-          <mj-column border-radius="0px" css-class="column" padding="11px 23px" vertical-align="middle" width="100%">
-            <mj-text mj-class="text title" padding="10px 0px 10px 0px">
-              Rappel de l’offre
-            </mj-text>
-            <mj-text mj-class="text text-body" padding="10px 0px 0px 0px">
-              <% if (offre.job_title) { %>
-              Titre : <span style="font-weight: 700;"><%= offre.job_title %></span>
-              <br />
-              <% } %>
-              <% if (offre.rome_appellation_label) { %>
-              Métier : <span style="font-weight: 700;"><%= offre.rome_appellation_label %></span>
-              <br />
-              <% } %>
-              Type de contrat : <span style="font-weight: 700;"><%= offre.job_type %></span>
-            </mj-text>
-            <mj-text mj-class="text text-muted" padding="24px 0px 10px 0px">
-              Offre publiée jusqu'au <%= offre.expiration_date %>.
-            </mj-text>
-          </mj-column>
-        </mj-group>
-      </mj-section>
+      <%- include("partials/rappel-offre", { offre, published_until: offre.expiration_date }) %>
       <%- include("partials/footer", {
         data,
         contactReason: "Nous vous contactons car vous avez déposé une offre d'emploi en alternance.",

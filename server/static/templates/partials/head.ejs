@@ -1,5 +1,6 @@
 <%#
-  <mj-head> commun. Paramètres optionnels : title (balise <title>), preview (texte d'aperçu dans la boîte de réception).
+  <mj-head> commun. Paramètres optionnels : title (balise <title>), preview (texte d'aperçu dans la boîte de réception),
+  style (règles CSS propres au template).
   Les mj-class évitent de répéter les attributs de texte : un attribut posé sur la balise l'emporte sur la classe.
 %>
 <mj-head>
@@ -63,6 +64,7 @@
       }
     }
   </mj-style>
+  <% if (locals.style) { %><mj-style><%- style %></mj-style><% } %>
   <mj-style inline="inline">
     .column > table { border-collapse: separate; }
   </mj-style>

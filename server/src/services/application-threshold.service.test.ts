@@ -4,14 +4,9 @@ import { generateJobsPartnersOfferPrivate } from "shared/fixtures/job-partners.f
 import { generateUserWithAccountFixture } from "shared/fixtures/user-with-account.fixture"
 import { JOB_STATUS_ENGLISH } from "shared/models/index"
 import { JOBPARTNERS_LABEL } from "shared/models/jobs-partners.model"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { getDbCollection } from "@/common/utils/mongodb-utils"
-import mailer from "@/services/mailer.service"
 import { closeJobsOnApplicationThreshold } from "./application-threshold.service"
-
-vi.mock("@/services/mailer.service", () => ({
-  default: { sendEmail: vi.fn().mockResolvedValue({ messageId: "test-message-id", accepted: ["test@example.com"] }) },
-}))
 
 vi.mock("@/services/search/search-items.service", () => ({
   syncJobPartnersToSearchItemsInBackground: vi.fn(),
@@ -20,12 +15,6 @@ vi.mock("@/services/search/search-items.service", () => ({
 useMongo()
 
 describe("closeJobsOnApplicationThreshold", () => {
-  const sendEmail = vi.mocked(mailer.sendEmail)
-
-  beforeEach(() => {
-    sendEmail.mockClear()
-  })
-
   const insertLbaOffer = async (overrides = {}) => {
     const recruiter = generateUserWithAccountFixture({ email: `recruteur-${new ObjectId()}@test.fr` })
     await getDbCollection("userswithaccounts").insertOne(recruiter)
@@ -40,7 +29,7 @@ describe("closeJobsOnApplicationThreshold", () => {
     return job._id
   }
 
-  it("ne trace et ne notifie qu'une fois quand les deux déclencheurs passent sur la même offre", async () => {
+  it("ne trace qu'une fois quand les deux déclencheurs passent sur la même offre", async () => {
     const id = await insertLbaOffer()
 
     const first = await closeJobsOnApplicationThreshold([id])
@@ -55,7 +44,6 @@ describe("closeJobsOnApplicationThreshold", () => {
       reason: "seuil de 80 candidatures atteint",
       granted_by: "close-jobs-partners-on-application-threshold",
     })
-    expect.soft(sendEmail).toHaveBeenCalledOnce()
   })
 
   it("ne touche pas une offre déjà close", async () => {
@@ -65,17 +53,15 @@ describe("closeJobsOnApplicationThreshold", () => {
 
     expect.soft(closed).toHaveLength(0)
     const job = await getDbCollection("jobs_partners").findOne({ _id: id })
-    expect.soft(job?.offer_status).toBe(JOB_STATUS_ENGLISH.POURVUE)
-    expect.soft(sendEmail).not.toHaveBeenCalled()
+    expect(job?.offer_status).toBe(JOB_STATUS_ENGLISH.POURVUE)
   })
 
-  it("ne notifie pas le gestionnaire d'une offre partenaire", async () => {
+  it("ferme aussi une offre partenaire", async () => {
     const id = await insertLbaOffer({ partner_label: JOBPARTNERS_LABEL.FRANCE_TRAVAIL })
 
     await closeJobsOnApplicationThreshold([id])
 
     const job = await getDbCollection("jobs_partners").findOne({ _id: id })
-    expect.soft(job?.offer_status).toBe(JOB_STATUS_ENGLISH.ANNULEE)
-    expect.soft(sendEmail).not.toHaveBeenCalled()
+    expect(job?.offer_status).toBe(JOB_STATUS_ENGLISH.ANNULEE)
   })
 })

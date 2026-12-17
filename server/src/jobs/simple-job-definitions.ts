@@ -108,6 +108,7 @@ import { resetInvitationDates } from "./rdv/reset-invitation-dates"
 import { syncEtablissementDates } from "./rdv/sync-etablissement-dates"
 import { syncEtablissementsAndFormations } from "./rdv/sync-etablissements-and-formations"
 import { opcoReminderJob } from "./recruiters/opco-reminder-job"
+import { sendAutoClosedOffersEmails } from "./recruiters/recruiter-auto-closed-offer-job"
 import { recruiterOfferExpirationReminderWithoutDelaysJob } from "./recruiters/recruiter-offer-expiration-reminder-job"
 import { recruiterPendingApplicationsReminderJob, recruiterPendingApplicationsReminderWithoutDelaysJob } from "./recruiters/recruiter-pending-applications-reminder-job"
 import { updateSiretInfosInError } from "./recruiters/update-siret-infos-in-error-job"
@@ -479,8 +480,16 @@ export const simpleJobDefinitions: SimpleJobDefinition[] = [
   },
   {
     fct: closeJobsPartnersOnApplicationThreshold,
-    description: "Clôture les offres jobs_partners ayant atteint le seuil de 80 candidatures",
-    cliOptions: [{ flags: "--threshold <n>", description: "Seuil de candidatures à utiliser pour ce run (défaut 80, utile pour tester en preview)" }],
+    description: "Clôture les offres jobs_partners ayant atteint le seuil de 80 candidatures, et rattrape les emails de seuil de 60 candidatures",
+    cliOptions: [
+      { flags: "--threshold <n>", description: "Seuil de candidatures à utiliser pour ce run (défaut 80, utile pour tester en preview)" },
+      { flags: "--reminder-threshold <n>", description: "Seuil de l'email d'invitation à clôturer pour ce run (défaut 60, utile pour tester en preview)" },
+    ],
+  },
+  {
+    fct: sendAutoClosedOffersEmails,
+    description: "Envoie l'email demandant l'issue du recrutement pour les offres LBA closes automatiquement la veille (expiration ou seuil de candidatures)",
+    cliOptions: [{ flags: "--include-today", description: "Inclut les clôtures du jour (local, recette et preview)" }],
   },
   {
     fct: classifyRomesForDomainesMetiers,

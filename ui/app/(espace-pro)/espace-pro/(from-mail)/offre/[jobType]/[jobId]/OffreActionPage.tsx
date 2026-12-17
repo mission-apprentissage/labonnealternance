@@ -7,7 +7,7 @@ import { useState } from "react"
 import { LBA_ITEM_TYPE } from "shared/constants/lbaitem"
 
 import { FocusedTitle } from "@/app/_components/FocusedTitle"
-import ClotureRecrutementForm, { type IClotureRecrutementPayload } from "@/app/(espace-pro)/_components/ClotureRecrutementForm"
+import ClotureRecrutementForm, { getPreselectedMotif, type IClotureRecrutementPayload } from "@/app/(espace-pro)/_components/ClotureRecrutementForm"
 import { cancelOffre } from "@/utils/api"
 import { PAGES } from "@/utils/routes.utils"
 
@@ -18,7 +18,8 @@ const homeEditorialH2 = {
   fontWeight: 700,
 }
 
-export function OffreActionPage({ jobId, token }: { jobId: string; token: string }) {
+/** `motif` : paramètre du lien d'email, présélectionné s'il est connu (cf. getPreselectedMotif). */
+export function OffreActionPage({ jobId, token, motif }: { jobId: string; token: string; motif?: string }) {
   const [result, setResult] = useState<"ok" | "already-closed" | null>(null)
   const router = useRouter()
 
@@ -40,6 +41,7 @@ export function OffreActionPage({ jobId, token }: { jobId: string; token: string
         <ClotureRecrutementForm
           titleAs="h1"
           offreId={jobId}
+          initialMotif={getPreselectedMotif(motif)}
           onSuccess={(cloturationResult) => setResult(cloturationResult?.alreadyClosed ? "already-closed" : "ok")}
           onCancel={cancelAction}
           submit={submitCloture}

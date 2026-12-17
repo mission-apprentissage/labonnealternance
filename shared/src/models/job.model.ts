@@ -110,6 +110,7 @@ export const JOB_CLOSURE_REASON_BY_ORIGIN: Record<JOB_CLOSURE_ORIGIN, JOB_CLOSUR
 export const CLOSURE_MOTIF_PRESELECTION = {
   POURVUE_AVEC_LBA: "pourvue-avec-lba",
   POURVUE_AUTRE_MOYEN: "pourvue-autre-moyen",
+  ASSEZ_DE_CANDIDATURES: "assez-de-candidatures",
 } as const
 
 export type CLOSURE_MOTIF_PRESELECTION = (typeof CLOSURE_MOTIF_PRESELECTION)[keyof typeof CLOSURE_MOTIF_PRESELECTION]

@@ -11,6 +11,6 @@ export default async function Page({ params, searchParams }) {
   if (jobType !== LBA_ITEM_TYPE.OFFRES_EMPLOI_LBA) {
     notFound()
   }
-  const { token } = await searchParams
-  return <OffreActionPage jobId={jobId} token={token} />
+  const { token, motif } = await searchParams
+  return <OffreActionPage jobId={jobId} token={token} motif={motif} />
 }

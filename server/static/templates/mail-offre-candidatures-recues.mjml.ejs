@@ -1,0 +1,60 @@
+<% var offre = data.offre %>
+<% var primaryButton = 'align="left" background-color="#000091" border-radius="0px" border="1px solid #000091" color="#ffffff" css-class="button" font-family="Arial, Helvetica, Verdana, sans-serif" font-size="16px" font-weight="500" inner-padding="8px 16px 8px 16px" line-height="24px" width="100%"' %>
+<% var secondaryButton = 'align="left" background-color="#ffffff" border-radius="0px" border="1px solid #000091" color="#000091" css-class="button" font-family="Arial, Helvetica, Verdana, sans-serif" font-size="16px" font-weight="500" inner-padding="8px 16px 8px 16px" line-height="24px" width="100%"' %>
+<% var hasPending = Boolean(offre.pending_count) %>
+<% var kpiCell = `class="kpi-cell" style="background-color: #f5f5fe; padding: 16px; text-align: center; vertical-align: top; width: ${hasPending ? "48%" : "100%"};"` %>
+<% var kpiValue = 'style="display: block; color: #000091; font-size: 28px; font-weight: 700; line-height: 36px;"' %>
+<mjml>
+  <%- include("partials/head", {
+    preview: "Vous pouvez arrêter d'en recevoir à tout moment.",
+    // Tuiles empilées sous le breakpoint xs du DSFR (576px).
+    style: "@media only screen and (max-width: 575px) { .kpi-cell, .kpi-gap { display: block !important; width: auto !important; } .kpi-gap { height: 8px !important; } }",
+  }) %>
+  <mj-body background-color="#f5f5fe" name="Entreprise - Email 60 candidatures" width="800px">
+    <mj-column border-radius="0px" css-class="wrapper" padding="32px 100px 32px 100px">
+      <%- include("partials/header", { data }) %>
+      <mj-section background-color="#ffffff" border-radius="4px" border="1px solid #e3e3fd" css-class="section">
+        <mj-group>
+          <mj-column border-radius="0px" css-class="column" padding="23px" vertical-align="middle" width="100%">
+            <mj-text mj-class="text text-body" padding="0px 0px 16px 0px">
+              Bonjour <%= data.first_name %>,
+            </mj-text>
+            <mj-text mj-class="text text-body" padding="0px 0px 16px 0px">
+              Bonne nouvelle : votre offre <span style="font-weight: 700;"><%= offre.job_title %></span><% if (data.establishment_raison_sociale) { %> pour <span style="font-weight: 700;"><%= data.establishment_raison_sociale %></span><% } %> a reçu <span style="font-weight: 700;"><%= offre.applications_count %> candidatures</span>.
+            </mj-text>
+            <mj-table mj-class="text text-body" padding="0px 0px 24px 0px" width="100%">
+              <tr>
+                <td <%- kpiCell %>><span <%- kpiValue %>><%= offre.applications_count %></span>candidatures reçues</td>
+                <% if (hasPending) { %>
+                <td class="kpi-gap" style="width: 4%; font-size: 0; line-height: 0;">&nbsp;</td>
+                <td <%- kpiCell %>><span <%- kpiValue %>><%= offre.pending_count %></span>en attente de votre réponse</td>
+                <% } %>
+              </tr>
+            </mj-table>
+            <mj-text mj-class="text title" padding="0px 0px 16px 0px">
+              <h1 style="margin: 0; font-size: 20px; line-height: 28px;">Avez-vous trouvé le bon profil ?</h1>
+            </mj-text>
+            <mj-text mj-class="text text-body" padding="0px 0px 24px 0px">
+              Si c'est le cas, vous pouvez clôturer votre offre pour arrêter de recevoir des candidatures. Elle ne sera plus visible par les candidats.
+            </mj-text>
+            <mj-button href="<%= offre.links.cloturer %>" <%- primaryButton %> padding="0px 0px 16px 0px">
+              Ne plus recevoir de candidatures
+            </mj-button>
+            <mj-button href="<%= offre.links.voirCandidatures %>" <%- secondaryButton %> padding="0px 0px 0px 0px">
+              Répondre aux candidats
+            </mj-button>
+            <mj-text mj-class="text text-muted" padding="24px 0px 0px 0px">
+              Pensez à répondre à chaque candidat, même quand son profil ne correspond pas : il attend votre retour pour poursuivre ses recherches.
+            </mj-text>
+          </mj-column>
+        </mj-group>
+      </mj-section>
+      <mj-spacer height="24px"></mj-spacer>
+      <%- include("partials/rappel-offre", { offre }) %>
+      <%- include("partials/footer", {
+        data,
+        contactReason: "Nous vous contactons car vous avez déposé une offre d'emploi en alternance.",
+      }) %>
+    </mj-column>
+  </mj-body>
+</mjml>

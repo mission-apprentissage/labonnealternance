@@ -158,7 +158,8 @@ export function createCfaUnsubscribeToken(email: string, siret: string) {
   )
 }
 
-export function createCancelJobLink(user: UserForAccessToken, jobId: string, utm: Record<string, string> = {}) {
+/** Lien sans connexion vers la page de clôture, valable aussi sur une offre déjà close (cf. closeOffreWithMotif). */
+export function createCancelJobLink(user: UserForAccessToken, jobId: string, utm: Record<string, string> = {}, motif?: CLOSURE_MOTIF_PRESELECTION) {
   const token = generateAccessToken(
     user,
     [
@@ -179,6 +180,7 @@ export function createCancelJobLink(user: UserForAccessToken, jobId: string, utm
 
   const url = new URL(`${config.publicUrl}/espace-pro/offre/${LBA_ITEM_TYPE.OFFRES_EMPLOI_LBA}/${jobId}/cancel`)
   for (const [key, value] of Object.entries(utm)) url.searchParams.set(key, value)
+  if (motif) url.searchParams.set("motif", motif)
   url.searchParams.set("token", token)
   return url.toString()
 }

@@ -214,6 +214,14 @@ const ZJobsPartnersRecruiterPrivateFields = z.object({
     .array(ZOfferExpirationReminder)
     .nullish()
     .describe("Historique des emails envoyés avant expiration. Contrairement à relance_mail_expiration_J7 / J1, jamais remis à zéro par une prolongation"),
+  relance_mail_seuil_candidatures: z
+    .date()
+    .nullish()
+    .describe("Date de l'envoi du mail invitant à clôturer l'offre quand elle atteint 60 candidatures, avant sa clôture automatique à 80"),
+  relance_mail_cloture_automatique: z
+    .date()
+    .nullish()
+    .describe("Date de l'envoi du mail demandant l'issue du recrutement, le lendemain d'une clôture automatique (expiration ou seuil de candidatures)"),
   relance_mail_nurturing: z.date().nullish().describe("Date de l'envoi du mail de nurturing à l'anniversaire du dépôt de l'offre"),
   job_last_prolongation_date: z.date().nullish().describe("Date de dernière prolongation de l'offre"),
   job_prolongation_count: z.number().int().nullish().describe("Nombre de fois où l'offre a été prolongée"),

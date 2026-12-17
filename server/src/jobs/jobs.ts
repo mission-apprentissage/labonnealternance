@@ -76,6 +76,7 @@ import { deactivateUnreferencedCfaAccounts } from "./recruiters/deactivate-unref
 import { disableApiUser } from "./recruiters/disable-api-user"
 import { nurturingEntreprises } from "./recruiters/nurturing-entreprises"
 import { OPCO_REMINDER_JOB_NAME, opcoReminderJob } from "./recruiters/opco-reminder-job"
+import { sendAutoClosedOffersEmails } from "./recruiters/recruiter-auto-closed-offer-job"
 import { recruiterOfferExpirationReminderJob } from "./recruiters/recruiter-offer-expiration-reminder-job"
 import { recruiterPendingApplicationsReminderJob } from "./recruiters/recruiter-pending-applications-reminder-job"
 import { resetApiKey } from "./recruiters/reset-api-key"
@@ -215,6 +216,10 @@ export function buildCrons(): Record<string, CronDef> {
           "Envoi des mails de relance pour l'expiration des offres à J+1": {
             cron_string: "25 9 * * *",
             handler: async () => recruiterOfferExpirationReminderJob(1),
+          },
+          "Envoi des mails aux recruteurs dont l'offre a été close automatiquement la veille": {
+            cron_string: "30 9 * * *",
+            handler: async () => sendAutoClosedOffersEmails(),
           },
           "Envoi des relances aux recruteurs pour leurs candidatures en attente": {
             cron_string: "40 9 * * *",

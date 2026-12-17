@@ -601,9 +601,9 @@ describe("buildApplicationFromHelloworkAndSaveToDb", () => {
   })
 })
 
-describe("clôture au seuil de candidatures au dépôt", () => {
+describe("seuils de candidatures au dépôt", () => {
   const mailerSendEmailSpy = vi.mocked(mailer.sendEmail)
-  const thresholdMailSent = () => mailerSendEmailSpy.mock.calls.some(([args]) => args.template.includes("mail-offre-seuil-candidatures"))
+  const reminderMails = () => mailerSendEmailSpy.mock.calls.filter(([args]) => args.template.includes("mail-offre-candidatures-recues")).map(([args]) => args)
 
   beforeEach(async () => {
     mailerSendEmailSpy.mockClear()
@@ -631,7 +631,7 @@ describe("clôture au seuil de candidatures au dépôt", () => {
 
   const apply = (jobId: ObjectId) => sendApplicationV2({ newApplication: { ...fakeApplication, recipient_id: { collectionName: "recruiters", jobId: jobId.toString() } } })
 
-  it("ferme l'offre LBA à la candidature qui atteint le seuil et prévient le recruteur", async () => {
+  it("ferme l'offre LBA à la candidature qui atteint le seuil, sans email : il part le lendemain", async () => {
     const recruiter = generateUserWithAccountFixture({ email: "recruteur@test.fr" })
     await getDbCollection("userswithaccounts").insertOne(recruiter)
     const jobId = await insertOfferWithApplications(JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA, 79, { managed_by: recruiter._id })
@@ -646,7 +646,7 @@ describe("clôture au seuil de candidatures au dépôt", () => {
       granted_by: "close-jobs-partners-on-application-threshold",
     })
     expect.soft(await getDbCollection("applications").countDocuments({ job_id: jobId })).toBe(80)
-    expect.soft(mailerSendEmailSpy.mock.calls.find(([args]) => args.template.includes("mail-offre-seuil-candidatures"))?.[0].to).toBe("recruteur@test.fr")
+    expect.soft(reminderMails()).toEqual([])
   })
 
   it("enregistre la candidature même si la clôture échoue", async () => {
@@ -675,18 +675,60 @@ describe("clôture au seuil de candidatures au dépôt", () => {
     await apply(jobId)
 
     const job = await getDbCollection("jobs_partners").findOne({ _id: jobId })
-    expect.soft(job?.offer_status).toBe(JOB_STATUS_ENGLISH.ACTIVE)
-    expect.soft(thresholdMailSent()).toBe(false)
+    expect(job?.offer_status).toBe(JOB_STATUS_ENGLISH.ACTIVE)
   })
 
-  it("ferme aussi une offre partenaire, sans mail", async () => {
+  it("invite une seule fois le recruteur LBA à clôturer, à la candidature qui atteint 60", async () => {
+    const recruiter = generateUserWithAccountFixture({ email: "recruteur@test.fr" })
+    await getDbCollection("userswithaccounts").insertOne(recruiter)
+    const jobId = await insertOfferWithApplications(JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA, 58, { managed_by: recruiter._id })
+
+    await apply(jobId)
+    expect.soft(reminderMails()).toEqual([])
+
+    await apply(jobId)
+    await apply(jobId)
+
+    expect.soft(reminderMails()).toEqual([expect.objectContaining({ to: "recruteur@test.fr", subject: "Votre offre a reçu 60 candidatures" })])
+    const job = await getDbCollection("jobs_partners").findOne({ _id: jobId })
+    expect.soft(job?.relance_mail_seuil_candidatures).toBeInstanceOf(Date)
+    expect.soft(job?.offer_status).toBe(JOB_STATUS_ENGLISH.ACTIVE)
+  })
+
+  it("retire la trace de l'invitation si l'email échoue, sans perdre la candidature", async () => {
+    const recruiter = generateUserWithAccountFixture({ email: "recruteur@test.fr" })
+    await getDbCollection("userswithaccounts").insertOne(recruiter)
+    const jobId = await insertOfferWithApplications(JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA, 59, { managed_by: recruiter._id })
+    mailerSendEmailSpy.mockImplementation(async (args) => {
+      if (args.template.includes("mail-offre-candidatures-recues")) throw new Error("smtp indisponible")
+      return { messageId: "test-message-id", accepted: ["test@example.com"] } as any
+    })
+
+    try {
+      await expect(apply(jobId)).resolves.toHaveProperty("_id")
+    } finally {
+      mailerSendEmailSpy.mockResolvedValue({ messageId: "test-message-id", accepted: ["test@example.com"] } as any)
+    }
+
+    expect.soft(await getDbCollection("applications").countDocuments({ job_id: jobId })).toBe(60)
+    expect.soft((await getDbCollection("jobs_partners").findOne({ _id: jobId }))?.relance_mail_seuil_candidatures).toBeNull()
+  })
+
+  it("n'invite pas le gestionnaire d'une offre partenaire", async () => {
+    const jobId = await insertOfferWithApplications(JOBPARTNERS_LABEL.FRANCE_TRAVAIL, 59, { managed_by: new ObjectId() })
+
+    await sendApplicationV2({ newApplication: { ...fakeApplication, recipient_id: { collectionName: "partners", jobId: jobId.toString() } } })
+
+    expect(reminderMails()).toEqual([])
+  })
+
+  it("ferme aussi une offre partenaire", async () => {
     const jobId = await insertOfferWithApplications(JOBPARTNERS_LABEL.FRANCE_TRAVAIL, 79, { managed_by: new ObjectId() })
 
     await sendApplicationV2({ newApplication: { ...fakeApplication, recipient_id: { collectionName: "partners", jobId: jobId.toString() } } })
 
     const job = await getDbCollection("jobs_partners").findOne({ _id: jobId })
-    expect.soft(job?.offer_status).toBe(JOB_STATUS_ENGLISH.ANNULEE)
-    expect.soft(thresholdMailSent()).toBe(false)
+    expect(job?.offer_status).toBe(JOB_STATUS_ENGLISH.ANNULEE)
   })
 
   it("ne ferme pas une entreprise RECRUTEURS_LBA", async () => {

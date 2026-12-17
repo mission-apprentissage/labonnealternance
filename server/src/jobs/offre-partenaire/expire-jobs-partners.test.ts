@@ -20,7 +20,7 @@ describe("expireJobsPartners", () => {
     vi.mocked(mailer.sendEmail).mockClear()
   })
 
-  it("expire une offre en modération ou en attente comme une offre publiée, sans leur annoncer qu'elles ne sont plus visibles", async () => {
+  it("expire une offre en modération ou en attente comme une offre publiée, sans email : il part le lendemain", async () => {
     const user = await saveUserWithAccount({})
     const expired = dayjs().subtract(1, "day").toDate()
     const offers = [JOB_STATUS_ENGLISH.ACTIVE, JOB_STATUS_ENGLISH.EN_MODERATION, JOB_STATUS_ENGLISH.EN_ATTENTE].map((offer_status) =>
@@ -47,9 +47,7 @@ describe("expireJobsPartners", () => {
       // Marqueur relu à la validation du compte pour republier l'offre (cf. checkForJobActivations).
       [JOB_STATUS_ENGLISH.EN_ATTENTE]: [JOB_STATUS_ENGLISH.ANNULEE, JOB_PENDING_EXPIRATION_ORIGIN],
     })
-    expect(vi.mocked(mailer.sendEmail).mock.calls.map(([{ data }]) => (data as { offres: { job_title: string }[] }).offres.map(({ job_title }) => job_title))).toEqual([
-      [JOB_STATUS_ENGLISH.ACTIVE],
-    ])
+    expect(mailer.sendEmail).not.toHaveBeenCalled()
   })
 
   it("ne touche ni une offre dont la date n'est pas dépassée, ni une offre déjà close", async () => {

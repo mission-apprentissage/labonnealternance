@@ -38,6 +38,7 @@ import config from "@/config"
 import { resetReplayedSearchParams } from "@/jobs/applications/relance-search-url"
 import type { UserForAccessToken } from "@/security/access-token.service"
 import { userWithAccountToUserForToken } from "@/security/access-token.service"
+import { APPLICATION_COUNT_REMINDER_THRESHOLD, sendApplicationCountReminder } from "@/services/application-count-reminder.service"
 import { APPLICATION_COUNT_THRESHOLD, closeJobsOnApplicationThreshold } from "@/services/application-threshold.service"
 import { createCancelJobLink, createCloturerOffreMagicLink, generateApplicationReplyToken } from "./app-links.service"
 import { getApplicantFromDB, getOrCreateApplicant } from "./applicant.service"
@@ -371,9 +372,9 @@ export const sendApplicationV2 = async ({
   }
 
   // Même raison : le cron closeJobsPartnersOnApplicationThreshold rattrape une offre LBA restée
-  // ouverte. Une offre partenaire reste ouverte jusqu'à la candidature suivante.
+  // ouverte ou non relancée. Une offre partenaire reste ouverte jusqu'à la candidature suivante.
   try {
-    await closeOfferIfApplicationThresholdReached(lbaJob)
+    await applyApplicationCountRules(lbaJob)
   } catch (err) {
     logger.error(err)
     sentryCaptureException(err, { extra: { job_id: job._id.toString() } })
@@ -701,8 +702,9 @@ const checkUserApplicationCountV2 = async (applicantId: ObjectId, LbaJob: IJobOr
  * Ferme l'offre dès que la candidature qui vient d'être enregistrée atteint le seuil : la suivante
  * est refusée par le contrôle de statut de sendApplicationV2. Les offres partenaires sont concernées
  * aussi, sur les seules candidatures reçues via LBA (cf. closeJobsOnApplicationThreshold).
+ * Avant ce seuil, le recruteur d'une offre LBA est invité à la clôturer (cf. sendApplicationCountReminder).
  */
-const closeOfferIfApplicationThresholdReached = async ({ job, type }: IJobOrCompanyV2) => {
+const applyApplicationCountRules = async ({ job, type }: IJobOrCompanyV2) => {
   if (type === LBA_ITEM_TYPE.RECRUTEURS_LBA) {
     return
   }
@@ -710,6 +712,8 @@ const closeOfferIfApplicationThresholdReached = async ({ job, type }: IJobOrComp
   const applicationCount = await getDbCollection("applications").countDocuments({ job_id: job._id })
   if (applicationCount >= APPLICATION_COUNT_THRESHOLD) {
     await closeJobsOnApplicationThreshold([job._id])
+  } else if (applicationCount >= APPLICATION_COUNT_REMINDER_THRESHOLD) {
+    await sendApplicationCountReminder(job._id, applicationCount)
   }
 }
 

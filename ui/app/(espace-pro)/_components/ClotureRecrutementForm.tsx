@@ -15,12 +15,13 @@ import { createSubmitWithFocusOnError } from "@/app/_components/submit-with-focu
 
 export const motifsPourvus = ["J'ai pourvu l'offre avec La bonne alternance", "J'ai pourvu l'offre sans l'aide de La bonne alternance"]
 const motifSansAideLba = motifsPourvus[1]
+const motifAssezDeCandidatures = "J'ai reçu assez de candidatures"
 const motifAutre = "Autre"
 export const autreMotifs = [
   "Je ne suis plus en recherche",
   "Je ne reçois pas de candidature",
   "Les candidatures reçues ne sont pas assez qualifiées",
-  "J'ai reçu assez de candidatures",
+  motifAssezDeCandidatures,
   motifAutre,
 ]
 
@@ -29,6 +30,7 @@ export const motifs = [...motifsPourvus, ...autreMotifs]
 const motifByPreselection: Record<CLOSURE_MOTIF_PRESELECTION, string> = {
   [CLOSURE_MOTIF_PRESELECTION.POURVUE_AVEC_LBA]: motifsPourvus[0],
   [CLOSURE_MOTIF_PRESELECTION.POURVUE_AUTRE_MOYEN]: motifSansAideLba,
+  [CLOSURE_MOTIF_PRESELECTION.ASSEZ_DE_CANDIDATURES]: motifAssezDeCandidatures,
 }
 
 /** Motif à présélectionner depuis le paramètre `motif` d'un lien d'email, ignoré s'il est inconnu. */
