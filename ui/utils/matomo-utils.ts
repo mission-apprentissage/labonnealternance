@@ -15,6 +15,10 @@ export const MATOMO_EVENTS = {
   APPLY_REDIRECT_CLICKED: "apply_redirect_clicked",
   SMART_APPLY_SUBMITTED: "smart_apply_submitted",
   SMART_APPLY_CONFIRMED: "smart_apply_confirmed",
+  // Postuler plus tard (#5990)
+  APPLY_LATER_SHOWN: "apply_later_shown",
+  APPLY_LATER_EMAIL_REQUESTED: "apply_later_email_requested",
+  APPLY_LATER_DISMISSED: "apply_later_dismissed",
   JOB_CREATION_STARTED: "job_creation_started",
   JOB_CREATION_COMPLETED: "job_creation_completed",
   JOB_CREATION_FT_PARTNERSHIP_STEP: "job_creation_ft_partnership_step",

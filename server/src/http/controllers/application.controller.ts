@@ -12,6 +12,7 @@ import {
   getCompanyEmailFromToken,
   sendRecruiterIntention,
 } from "@/services/application.service"
+import { sendApplyLaterEmail } from "@/services/application-apply-later.service"
 import {
   cancelJobApplicationScheduledReply,
   cancelJobApplicationTreatedElsewhere,
@@ -84,6 +85,20 @@ export default function (server: Server) {
         }
       }
 
+      return res.status(200).send({})
+    }
+  )
+
+  server.post(
+    "/application/apply-later",
+    {
+      schema: zRoutes.post["/application/apply-later"],
+      onRequest: server.auth(zRoutes.post["/application/apply-later"]),
+      config: { rateLimit: { max: 5, timeWindow: "1m" } },
+    },
+    async (req, res) => {
+      const { applicant_email, recipient_id } = req.body
+      await sendApplyLaterEmail({ applicant_email, jobId: recipient_id.jobId })
       return res.status(200).send({})
     }
   )
