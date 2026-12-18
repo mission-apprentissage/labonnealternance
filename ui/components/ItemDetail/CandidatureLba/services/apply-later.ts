@@ -26,6 +26,29 @@ export const wasApplyLaterPrompted = (item: IApplyLaterItem) => Boolean(sessionS
 
 export const markApplyLaterPrompted = (item: IApplyLaterItem) => sessionStorageSet(promptedKey(item), "1")
 
+export type ApplyLaterModalStep = "form" | "apply-later" | "apply-later-sent"
+
+/**
+ * Sur le site, fermer le formulaire non envoyé propose l'étape « postuler plus tard » si elle n'a pas encore été proposée,
+ * et quitter l'étape ferme la modale. Le widget n'a pas de modale : quitter l'étape ramène au formulaire.
+ */
+export const getApplyLaterCloseAction = ({
+  step,
+  fromWidget,
+  isDone,
+  isLoading,
+  alreadyPrompted,
+}: {
+  step: ApplyLaterModalStep
+  fromWidget: boolean
+  isDone: boolean
+  isLoading: boolean
+  alreadyPrompted: boolean
+}): "prompt" | "close" | "back-to-form" => {
+  if (step === "form") return fromWidget || isDone || isLoading || alreadyPrompted ? "close" : "prompt"
+  return fromWidget ? "back-to-form" : "close"
+}
+
 // Mêmes champs dans chaque push : le dataLayer MTM garde la valeur d'un push précédent pour un champ absent.
 // Ni nom d'entreprise ni e-mail (cf. docs/developpement/tracking-matomo.md §5).
 export const pushApplyLaterEvent = (

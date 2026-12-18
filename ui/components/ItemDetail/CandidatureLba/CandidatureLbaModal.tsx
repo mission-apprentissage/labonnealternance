@@ -9,8 +9,8 @@ import { ApplyLaterSent, ApplyLaterStep } from "./ApplyLaterStep"
 import CandidatureLbaFailed from "./CandidatureLbaFailed"
 import { CandidatureLbaModalBody } from "./CandidatureLbaModalBody"
 import CandidatureLbaWorked from "./CandidatureLbaWorked"
-import type { ApplyLaterSource } from "./services/apply-later"
-import { markApplyLaterPrompted, pushApplyLaterEvent, wasApplyLaterPrompted } from "./services/apply-later"
+import type { ApplyLaterModalStep, ApplyLaterSource } from "./services/apply-later"
+import { getApplyLaterCloseAction, markApplyLaterPrompted, pushApplyLaterEvent, wasApplyLaterPrompted } from "./services/apply-later"
 import type { IApplicationSchemaInitValues } from "./services/get-schema"
 import type { useSubmitCandidature } from "./services/submit-candidature"
 
@@ -32,7 +32,7 @@ export const CandidatureLbaModal = ({
   const { isOpen, onClose: onModalClose } = modalControls
   const { handleSubmitCandidature, isDone, isSuccess, isError, error, isLoading } = submitControls
   const kind = item.ideaType
-  const [step, setStep] = useState<"form" | "apply-later" | "apply-later-sent">("form")
+  const [step, setStep] = useState<ApplyLaterModalStep>("form")
   const formEmailRef = useRef("")
   const [applyLaterEmail, setApplyLaterEmail] = useState("")
   const applyLaterButtonRef = useRef<HTMLButtonElement>(null)
@@ -45,30 +45,22 @@ export const CandidatureLbaModal = ({
     pushApplyLaterEvent(item, MATOMO_EVENTS.APPLY_LATER_SHOWN, { source })
   }
 
-  // Toute fermeture du formulaire non envoyé (Fermer, Échap, clic hors du panneau) remplace le formulaire par l'étape
-  // « postuler plus tard », une fois par offre et par session. Le widget n'a pas de modale : seul le bouton y mène.
+  // Fermer, Échap, clic hors du panneau ou sortie de l'étape (cf. getApplyLaterCloseAction).
   const onClose = () => {
-    if (step === "form" && !fromWidget && !isDone && !isLoading && !wasApplyLaterPrompted(item)) {
+    const action = getApplyLaterCloseAction({ step, fromWidget, isDone, isLoading, alreadyPrompted: wasApplyLaterPrompted(item) })
+    if (action === "prompt") {
       openApplyLater("close")
       return
     }
     if (step === "apply-later") {
       pushApplyLaterEvent(item, MATOMO_EVENTS.APPLY_LATER_DISMISSED)
     }
-    onModalClose()
-  }
-
-  // Dans le widget, quitter l'étape ramène au formulaire, resté monté avec sa saisie.
-  const leaveApplyLater = () => {
-    if (!fromWidget) {
-      onClose()
+    if (action === "back-to-form") {
+      setStep("form")
+      requestAnimationFrame(() => applyLaterButtonRef.current?.focus())
       return
     }
-    if (step === "apply-later") {
-      pushApplyLaterEvent(item, MATOMO_EVENTS.APPLY_LATER_DISMISSED)
-    }
-    setStep("form")
-    requestAnimationFrame(() => applyLaterButtonRef.current?.focus())
+    onModalClose()
   }
 
   const onSubmit = (formValues: IApplicationSchemaInitValues) => {
@@ -94,7 +86,7 @@ export const CandidatureLbaModal = ({
           isSpontaneous={isSpontaneous}
           fromWidget={fromWidget}
           initialEmail={applyLaterEmail}
-          onQuit={leaveApplyLater}
+          onQuit={onClose}
           onSent={(email) => {
             setApplyLaterEmail(email)
             setStep("apply-later-sent")
@@ -102,7 +94,7 @@ export const CandidatureLbaModal = ({
         />
       )}
       {step === "apply-later-sent" && (
-        <ApplyLaterSent titleId={applyLaterTitleId} email={applyLaterEmail} isSpontaneous={isSpontaneous} fromWidget={fromWidget} onClose={leaveApplyLater} />
+        <ApplyLaterSent titleId={applyLaterTitleId} email={applyLaterEmail} isSpontaneous={isSpontaneous} fromWidget={fromWidget} onClose={onClose} />
       )}
       {!isDone && (
         <Box hidden={step !== "form"}>

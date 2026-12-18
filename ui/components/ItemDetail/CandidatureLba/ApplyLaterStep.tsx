@@ -74,7 +74,7 @@ export const ApplyLaterStep = ({
       </Typography>
       <form noValidate onSubmit={onSubmit}>
         <Input
-          label="E-mail"
+          label="E-mail (obligatoire)"
           hintText="Format attendu : nom@domaine.fr"
           state={validationError ? "error" : "default"}
           stateRelatedMessage={validationError ?? undefined}
@@ -83,6 +83,9 @@ export const ApplyLaterStep = ({
             type: "email",
             name: "email",
             autoComplete: "email",
+            required: true,
+            // react-dsfr ne pose pas aria-invalid sur un champ en erreur.
+            "aria-invalid": validationError ? true : undefined,
             value: email,
             onChange: (event) => {
               setEmail(event.target.value)

@@ -37,12 +37,20 @@ describe("POST /application/apply-later", () => {
     sendEmail.mockReset().mockResolvedValue({ messageId: "<test@domaine.fr>" })
   })
 
-  const postApplyLater = (jobId: string, applicant_email = "candidat@exemple.fr", token = generateApplicationToken({ jobId })) =>
+  // Le front envoie recruiters_<id> pour une offre LBA, partners_<id> sinon (cf. partner-job.service.ts).
+  const postApplyLater = (
+    jobId: string,
+    {
+      applicant_email = "candidat@exemple.fr",
+      token = generateApplicationToken({ jobId }),
+      collection = "partners",
+    }: { applicant_email?: string; token?: string; collection?: "partners" | "recruiters" } = {}
+  ) =>
     httpClient().inject({
       method: "POST",
       path: "/api/application/apply-later",
       headers: { authorization: `Bearer ${token}` },
-      body: { applicant_email, recipient_id: `partners_${jobId}` },
+      body: { applicant_email, recipient_id: `${collection}_${jobId}` },
     })
 
   const renderSentEmail = async () => {
@@ -62,7 +70,7 @@ describe("POST /application/apply-later", () => {
       to_applicant_questions: ["Avez-vous le permis B ?"],
     })
 
-    const response = await postApplyLater(job._id.toString())
+    const response = await postApplyLater(job._id.toString(), { collection: "recruiters" })
 
     expect(response.statusCode).toBe(200)
     const { html, to, subject } = await renderSentEmail()
@@ -117,7 +125,7 @@ describe("POST /application/apply-later", () => {
   it("n'affiche aucune question pour une offre LBA sans question du recruteur", async () => {
     const job = await createJobPartner({ partner_label: JOBPARTNERS_LABEL.OFFRES_EMPLOI_LBA, to_applicant_questions: [] })
 
-    expect((await postApplyLater(job._id.toString())).statusCode).toBe(200)
+    expect((await postApplyLater(job._id.toString(), { collection: "recruiters" })).statusCode).toBe(200)
     const { html } = await renderSentEmail()
     expect(html).toContain("si vous le souhaitez, un message au recruteur.</li>")
     expect(html).not.toContain("motivations")
@@ -168,7 +176,7 @@ describe("POST /application/apply-later", () => {
   it("refuse une adresse jetable", async () => {
     const job = await createJobPartner()
 
-    const response = await postApplyLater(job._id.toString(), "test@yopmail.com")
+    const response = await postApplyLater(job._id.toString(), { applicant_email: "test@yopmail.com" })
 
     expect(response.statusCode).toBe(400)
     expect(response.json().message).toBe(BusinessErrorCodes.BURNER)
@@ -177,7 +185,7 @@ describe("POST /application/apply-later", () => {
   it("refuse un jeton invalide", async () => {
     const job = await createJobPartner()
 
-    const response = await postApplyLater(job._id.toString(), undefined, "jeton-invalide")
+    const response = await postApplyLater(job._id.toString(), { token: "jeton-invalide" })
 
     expect(response.statusCode).toBe(403)
     expect(sendEmail).not.toHaveBeenCalled()
