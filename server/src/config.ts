@@ -36,6 +36,8 @@ const config = {
   slackTeamMemberIds: env.get("LBA_SLACK_TEAM_MEMBER_IDS").default("{}").asJsonObject() as Record<string, string>,
   mongodb: {
     uri: env.get("LBA_MONGODB_URI").required().asString(),
+    // Base cible de la copie des référentiels (#6078), sur le même cluster. Sans valeur, le cron échoue.
+    sandboxCopyTargetDb: env.get("LBA_SANDBOX_COPY_TARGET_DB").asString(),
   },
   catalogueUrl: env.get("LBA_CATALOGUE_URL").required().asString(),
   serverSentryDsn: env.get("LBA_SERVER_SENTRY_DSN").required().asString(),
