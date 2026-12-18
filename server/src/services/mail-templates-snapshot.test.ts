@@ -42,6 +42,9 @@ const values = {
   suggestions: [{ title: "Commis de cuisine", company: "Boulangerie du test", city: "Paris" }],
   appointment: { reasons: ["modalite", "autre"] },
   applicant_answers_to_recruiter_questions: [{ question: "Avez-vous le permis B ?", answer: "Oui" }],
+  applicant_questions: ["Avez-vous le permis B ?"],
+  are_answers_required: true,
+  is_spontaneous: false,
 }
 
 // Même chaîne que mailer.renderEmail, sans minification pour que les écarts de snapshot restent lisibles.

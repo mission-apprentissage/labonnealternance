@@ -484,6 +484,13 @@ export function generateApplicationToken({ company_siret, jobId }: IApplicationT
         querystring: undefined,
       },
     }),
+    generateScope({
+      schema: zRoutes.post["/application/apply-later"],
+      options: {
+        params: undefined,
+        querystring: undefined,
+      },
+    }),
   ])
 }
 

@@ -5,8 +5,8 @@ import { Box, CircularProgress, FormControl, FormHelperText, FormLabel, Input, t
 import type { Result } from "email-misspelled"
 import emailMisspelled, { top100 } from "email-misspelled"
 import { useFormik } from "formik"
-import type { ChangeEvent } from "react"
-import { useRef, useState } from "react"
+import type { ChangeEvent, RefObject } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { ILbaItemLbaCompanyJson, ILbaItemLbaJobJson, ILbaItemPartnerJobJson } from "shared"
 import { getApplicantQuestions } from "shared/constants/applicant-questions"
 import { LBA_ITEM_TYPE, LBA_ITEM_TYPE_OLD, oldItemTypeToNewItemType } from "shared/constants/lbaitem"
@@ -37,6 +37,9 @@ export const CandidatureLbaModalBody = ({
   fromWidget = false,
   onSubmit,
   onClose,
+  onApplyLater,
+  applyLaterButtonRef,
+  onApplicantEmailChange,
 }: {
   titleId?: string
   isLoading: boolean
@@ -46,6 +49,11 @@ export const CandidatureLbaModalBody = ({
   fromWidget?: boolean
   onSubmit: (values: IApplicationSchemaInitValues) => void
   onClose: () => void
+  /** Affiche « Postuler plus tard » dans le pied du formulaire (#5990). */
+  onApplyLater?: () => void
+  applyLaterButtonRef?: RefObject<HTMLButtonElement | null>
+  /** Pré-remplit l'étape « postuler plus tard » avec l'e-mail saisi. */
+  onApplicantEmailChange?: (email: string) => void
 }) => {
   const { questions, askedBy } = getApplicantQuestions(oldItemTypeToNewItemType(kind), "job" in item ? item.job?.to_applicant_questions : null)
   const areAnswersRequired = askedBy === "recruiter"
@@ -72,6 +80,11 @@ export const CandidatureLbaModalBody = ({
       onSubmit(finalValues)
     },
   })
+
+  const applicantEmail = formik.values.applicant_email as string
+  useEffect(() => {
+    onApplicantEmailChange?.(applicantEmail ?? "")
+  }, [applicantEmail])
 
   const isOffre =
     kind === LBA_ITEM_TYPE.OFFRES_EMPLOI_LBA || kind === LBA_ITEM_TYPE.OFFRES_EMPLOI_PARTENAIRES || kind === LBA_ITEM_TYPE_OLD.MATCHA || kind === LBA_ITEM_TYPE_OLD.PARTNER_JOB
@@ -219,28 +232,41 @@ export const CandidatureLbaModalBody = ({
                 <CircularProgress sx={{ mr: fr.spacing("8v") }} />
                 <Typography>Veuillez patienter</Typography>
               </Box>
-            ) : isOffre ? (
-              <Button
-                iconId="fr-icon-arrow-right-line"
-                iconPosition="left"
-                data-tracking-id="postuler-offre-lba"
-                type="submit"
-                data-testid="candidature-not-sent"
-                style={{ minWidth: "fit-content" }}
-              >
-                J'envoie ma candidature
-              </Button>
             ) : (
-              <Button
-                iconId="fr-icon-arrow-right-line"
-                iconPosition="left"
-                data-tracking-id="postuler-entreprise-algo"
-                type="submit"
-                data-testid="candidature-not-sent"
-                style={{ minWidth: "fit-content" }}
+              <Box
+                sx={{
+                  display: "flex",
+                  gap: fr.spacing("3v"),
+                  flexShrink: 0,
+                  flexDirection: { xs: "column-reverse", md: "row" },
+                  width: { xs: "100%", md: "auto" },
+                  "& .fr-btn": { justifyContent: { xs: "center", md: "flex-start" }, width: { xs: "100%", md: "auto" } },
+                }}
               >
-                J'envoie ma candidature spontanée
-              </Button>
+                {onApplyLater && (
+                  <Button
+                    ref={applyLaterButtonRef}
+                    type="button"
+                    priority="secondary"
+                    iconId="fr-icon-time-line"
+                    iconPosition="left"
+                    onClick={onApplyLater}
+                    style={{ minWidth: "fit-content" }}
+                  >
+                    Postuler plus tard
+                  </Button>
+                )}
+                <Button
+                  iconId="fr-icon-arrow-right-line"
+                  iconPosition="left"
+                  data-tracking-id={isOffre ? "postuler-offre-lba" : "postuler-entreprise-algo"}
+                  type="submit"
+                  data-testid="candidature-not-sent"
+                  style={{ minWidth: "fit-content" }}
+                >
+                  {isOffre ? "J'envoie ma candidature" : "J'envoie ma candidature spontanée"}
+                </Button>
+              </Box>
             )}
           </Box>
         </Box>
