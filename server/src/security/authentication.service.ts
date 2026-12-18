@@ -99,6 +99,12 @@ async function authApiKey(req: FastifyRequest): Promise<AccessUserCredential | n
   return user ? { type: "ICredential", value: user } : null
 }
 
+// Défense en profondeur (#6076) : l'isolation prod/sandbox repose d'abord sur la clé publique propre à chaque instance.
+// Un token sandbox n'est valide que sur l'instance sandbox. Ailleurs, un token sans claim `env` (antérieur au SDK 2.17) reste accepté.
+function isTokenEnvAccepted(tokenEnv: IApiAlternanceTokenData["env"]): boolean {
+  return config.env === "sandbox" ? tokenEnv === "sandbox" : tokenEnv !== "sandbox"
+}
+
 async function authApiApprentissage(req: FastifyRequest): Promise<AccessApiApprentissage | null> {
   try {
     const result = await parseApiAlternanceToken({
@@ -106,7 +112,12 @@ async function authApiApprentissage(req: FastifyRequest): Promise<AccessApiAppre
       publicKey: config.auth.apiApprentissage.publicKey,
     })
 
-    if (result.success) return { type: "IApiApprentissage", value: result.data }
+    if (result.success) {
+      if (!isTokenEnvAccepted(result.data.env)) {
+        throw unauthorized(`Token env ${result.data.env ?? "absent"} not accepted on ${config.env}`)
+      }
+      return { type: "IApiApprentissage", value: result.data }
+    }
 
     throw unauthorized(`Unable to parse token ${result.reason}`)
   } catch (error) {
