@@ -5,6 +5,8 @@ import { deserialize } from "node:v8"
 import { gunzipSync } from "node:zlib"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+import { DEFAULTS, HOOK_COMMANDS } from "../lib/decide.mjs"
+import { EDIT_TOOLS } from "../lib/post-edit.mjs"
 import { trackedDeps } from "../lib/repo.mjs"
 import { biomeFileCount, depsState, directDeps, expectedNode, lockfileChecksum, missingDirectDeps, parseBiomeReport } from "../lib/tools.mjs"
 import { cleanup, git, REPO_ROOT, tempDir, write } from "./helpers.mjs"
@@ -93,6 +95,37 @@ describe("contrat : état d'installation Yarn", () => {
         `${dep.workspace}/package.json : ${dep.name}@${dep.range} introuvable dans yarn.lock, donc jamais jugé : adapte le descripteur de directDeps dans .claude/hooks/lib/tools.mjs`
       ).toContain(dep.name)
     }
+  })
+})
+
+describe("contrat : câblage de .claude/settings.json", () => {
+  // Lecture sans garde : un fichier absent fait échouer ces tests, il ne les saute pas.
+  const settings = () => JSON.parse(readFileSync(join(REPO_ROOT, ".claude", "settings.json"), "utf8"))
+  const handlers = (event) => settings().hooks[event].flatMap((group) => group.hooks.map((hook) => ({ ...hook, matcher: group.matcher })))
+  const COMMAND = /^\[ -f "\$CLAUDE_PROJECT_DIR\/\.claude\/hooks\/run\.sh" \] \|\| exit 0; exec bash "\$CLAUDE_PROJECT_DIR\/\.claude\/hooks\/run\.sh" ([a-z-]+)$/
+  const EXPECTED = { SessionStart: "session-start", PostToolUse: "post-edit", Stop: "stop", SubagentStop: "stop" }
+
+  it("chaque événement lance run.sh avec une commande que cli.mjs connaît", () => {
+    expect(Object.keys(settings().hooks).sort()).toEqual(Object.keys(EXPECTED).sort())
+    for (const [event, mode] of Object.entries(EXPECTED)) {
+      for (const { command } of handlers(event)) {
+        expect(command, event).toMatch(COMMAND)
+        expect(command.match(COMMAND)[1], event).toBe(mode)
+        expect(HOOK_COMMANDS).toContain(mode)
+      }
+    }
+  })
+
+  it("délai de Stop et SubagentStop au-dessus du budget interne de la garde", () => {
+    for (const event of ["Stop", "SubagentStop"]) for (const { timeout } of handlers(event)) expect(timeout * 1000, event).toBeGreaterThan(DEFAULTS.budgetMs)
+  })
+
+  it("délai de PostToolUse au-dessus du délai du lint d'édition", () => {
+    for (const { timeout } of handlers("PostToolUse")) expect(timeout * 1000).toBeGreaterThan(DEFAULTS.editLintMs)
+  })
+
+  it("outils du matcher de PostToolUse tous traités par post-edit", () => {
+    for (const { matcher } of handlers("PostToolUse")) for (const tool of matcher.split("|")) expect(EDIT_TOOLS.has(tool), tool).toBe(true)
   })
 })
 
