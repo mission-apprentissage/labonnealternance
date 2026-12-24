@@ -1,7 +1,7 @@
 import { ApplicationIntention, RefusalReasons } from "../constants/application.js"
 import { extensions } from "../helpers/zod-helpers/zod-primitives.js"
 import { z } from "../helpers/zod-with-open-api.js"
-import { CompanyFeebackSendStatus, ZHelloworkApplication } from "../models/applications.model.js"
+import { CompanyFeebackSendStatus, ZApplicationApiPrivate, ZHelloworkApplication } from "../models/applications.model.js"
 import { zObjectId } from "../models/common.js"
 import { JOB_STATUS_ENGLISH } from "../models/job.model.js"
 import { ZLbacError } from "../models/lbac-error.model.js"
@@ -47,6 +47,19 @@ export const zApplicationRoutes = {
       path: "/application/intention/cancel/:id",
       method: "post",
       params: z.strictObject({ id: z.string() }),
+      response: {
+        "200": z.strictObject({}),
+      },
+      securityScheme: {
+        auth: "access-token",
+        access: null,
+        resources: {},
+      },
+    },
+    "/application/apply-later": {
+      path: "/application/apply-later",
+      method: "post",
+      body: ZApplicationApiPrivate.pick({ applicant_email: true, recipient_id: true }),
       response: {
         "200": z.strictObject({}),
       },

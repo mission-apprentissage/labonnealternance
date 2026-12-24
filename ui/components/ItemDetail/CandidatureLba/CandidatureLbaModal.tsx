@@ -1,11 +1,16 @@
-import { useId, useState } from "react"
+import { Box } from "@mui/material"
+import { useId, useRef, useState } from "react"
 import type { ILbaItemLbaCompanyJson, ILbaItemLbaJobJson, ILbaItemPartnerJobJson } from "shared"
+import { LBA_ITEM_TYPE } from "shared/constants/lbaitem"
 import type { useDisclosure } from "@/app/hooks/use-disclosure"
 import { ModalReadOnly } from "@/components/ModalReadOnly"
 import { getMatomoJobOfferType, MATOMO_EVENTS, pushMatomoEvent } from "@/utils/matomo-utils"
+import { ApplyLaterSent, ApplyLaterStep } from "./ApplyLaterStep"
 import CandidatureLbaFailed from "./CandidatureLbaFailed"
 import { CandidatureLbaModalBody } from "./CandidatureLbaModalBody"
 import CandidatureLbaWorked from "./CandidatureLbaWorked"
+import type { ApplyLaterModalStep, ApplyLaterSource } from "./services/apply-later"
+import { getApplyLaterCloseAction, markApplyLaterPrompted, pushApplyLaterEvent, wasApplyLaterPrompted } from "./services/apply-later"
 import type { IApplicationSchemaInitValues } from "./services/get-schema"
 import type { useSubmitCandidature } from "./services/submit-candidature"
 
@@ -22,10 +27,41 @@ export const CandidatureLbaModal = ({
 }) => {
   const [applicantEmail, setApplicantEmail] = useState<string>("")
   const titleId = useId()
+  const applyLaterTitleId = useId()
   const errorDetailId = useId()
   const { isOpen, onClose: onModalClose } = modalControls
   const { handleSubmitCandidature, isDone, isSuccess, isError, error, isLoading } = submitControls
   const kind = item.ideaType
+  const [step, setStep] = useState<ApplyLaterModalStep>("form")
+  const formEmailRef = useRef("")
+  const [applyLaterEmail, setApplyLaterEmail] = useState("")
+  const applyLaterButtonRef = useRef<HTMLButtonElement>(null)
+  const isSpontaneous = kind === LBA_ITEM_TYPE.RECRUTEURS_LBA
+
+  const openApplyLater = (source: ApplyLaterSource) => {
+    markApplyLaterPrompted(item)
+    setApplyLaterEmail(formEmailRef.current)
+    setStep("apply-later")
+    pushApplyLaterEvent(item, MATOMO_EVENTS.APPLY_LATER_SHOWN, { source })
+  }
+
+  // Fermer, Échap, clic hors du panneau ou sortie de l'étape (cf. getApplyLaterCloseAction).
+  const onClose = () => {
+    const action = getApplyLaterCloseAction({ step, fromWidget, isDone, isLoading, alreadyPrompted: wasApplyLaterPrompted(item) })
+    if (action === "prompt") {
+      openApplyLater("close")
+      return
+    }
+    if (step === "apply-later") {
+      pushApplyLaterEvent(item, MATOMO_EVENTS.APPLY_LATER_DISMISSED)
+    }
+    if (action === "back-to-form") {
+      setStep("form")
+      requestAnimationFrame(() => applyLaterButtonRef.current?.focus())
+      return
+    }
+    onModalClose()
+  }
 
   const onSubmit = (formValues: IApplicationSchemaInitValues) => {
     setApplicantEmail(formValues.applicant_email)
@@ -43,17 +79,41 @@ export const CandidatureLbaModal = ({
 
   const content = (
     <>
-      {!isDone && (
-        <CandidatureLbaModalBody
-          titleId={titleId}
-          fromWidget={fromWidget}
-          isLoading={isLoading}
-          company={item.company?.name}
+      {step === "apply-later" && (
+        <ApplyLaterStep
+          titleId={applyLaterTitleId}
           item={item}
-          kind={kind}
-          onSubmit={onSubmit}
-          onClose={onModalClose}
+          isSpontaneous={isSpontaneous}
+          fromWidget={fromWidget}
+          initialEmail={applyLaterEmail}
+          onQuit={onClose}
+          onSent={(email) => {
+            setApplyLaterEmail(email)
+            setStep("apply-later-sent")
+          }}
         />
+      )}
+      {step === "apply-later-sent" && (
+        <ApplyLaterSent titleId={applyLaterTitleId} email={applyLaterEmail} isSpontaneous={isSpontaneous} fromWidget={fromWidget} onClose={onClose} />
+      )}
+      {!isDone && (
+        <Box hidden={step !== "form"}>
+          <CandidatureLbaModalBody
+            titleId={titleId}
+            fromWidget={fromWidget}
+            isLoading={isLoading}
+            company={item.company?.name}
+            item={item}
+            kind={kind}
+            onSubmit={onSubmit}
+            onClose={onClose}
+            onApplyLater={() => openApplyLater("button")}
+            applyLaterButtonRef={applyLaterButtonRef}
+            onApplicantEmailChange={(email) => {
+              formEmailRef.current = email
+            }}
+          />
+        </Box>
       )}
       {isSuccess && <CandidatureLbaWorked titleId={titleId} email={applicantEmail} item={item} />}
       {isError && <CandidatureLbaFailed titleId={titleId} detailId={errorDetailId} error={error + ""} />}
@@ -64,11 +124,11 @@ export const CandidatureLbaModal = ({
     content
   ) : (
     <ModalReadOnly
-      size="xl"
+      size={step === "form" ? "xl" : "sm"}
       isOpen={isOpen}
-      ariaLabelledBy={isError ? `${titleId} ${errorDetailId}` : titleId}
-      onClose={onModalClose}
-      hideCloseButton={isSuccess || isError ? false : true}
+      ariaLabelledBy={step !== "form" ? applyLaterTitleId : isError ? `${titleId} ${errorDetailId}` : titleId}
+      onClose={onClose}
+      hideCloseButton={step === "form" && (isSuccess || isError) ? false : true}
     >
       {content}
     </ModalReadOnly>

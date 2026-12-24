@@ -70,6 +70,18 @@ exports[`rendu des templates d'e-mails (#5796) > mail-candidat-offre-emploi.mjml
 ]
 `;
 
+exports[`rendu des templates d'e-mails (#5796) > mail-candidat-postuler-plus-tard.mjml.ejs 2`] = `
+[
+  "mj-body : Attribute name is illegal",
+  "mj-column : mj-column cannot be used inside mj-body, only inside: mj-attributes, mj-group, mj-section",
+  "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
+  "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
+  "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
+  "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
+  "mj-section : mj-section cannot be used inside mj-column, only inside: mj-attributes, mj-body, mj-wrapper",
+]
+`;
+
 exports[`rendu des templates d'e-mails (#5796) > mail-candidat-refus.mjml.ejs 2`] = `
 [
   "mj-body : Attribute name is illegal",
