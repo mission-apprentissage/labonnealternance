@@ -33,7 +33,7 @@
     />
     <meta name="twitter:image" content="%PUBLIC_URL%/images/logo_LBA.png" />
 
-    <title>La bonne alternance est en maintenance</title>
+    <title>La bonne alternance – maintenance technique</title>
     <style>
       * {
         margin: 0;
@@ -113,11 +113,34 @@
       <div id="content">
         <img id="logo" src="/system/logo_LBA.svg" alt="logo La bonne alternance" />
         <div id="center-container">
-          <h1>Site en maintenance</h1>
-          <h2>Le service La bonne alternance s'améliore, nous vous invitons à revenir dans quelques instants</h2>
+          <h1 id="titre">Service fermé pour maintenance technique</h1>
+          <h2 id="message">Le service La bonne alternance est fermé pour maintenance technique du jeudi 24 décembre à 12h au lundi 28 décembre à 8h, puis du jeudi 31 décembre à 12h au lundi 4 janvier 2027 à 8h.</h2>
           <img id="woman" src="/system/503.svg" alt="homme rencontrant un problème" />
         </div>
       </div>
     </div>
+    <script>
+      // Page déposée par ansible.builtin.template : ni accolades doubles, ni accolade suivie de % ou #.
+      // Chaque fermeture s'affiche dès la veille, pour une activation de la maintenance avant midi.
+      ;(function () {
+        var service = "Le service La bonne alternance"
+        var fermetures = [
+          { debut: "2026-12-23T12:00:00+01:00", fin: "2026-12-28T08:00:00+01:00", reouverture: "lundi 28 décembre 2026 à 8h" },
+          { debut: "2026-12-30T12:00:00+01:00", fin: "2027-01-04T08:00:00+01:00", reouverture: "lundi 4 janvier 2027 à 8h" },
+        ]
+        var maintenant = Date.now()
+        var titre = "Site en maintenance"
+        var message = service + " s'améliore, nous vous invitons à revenir dans quelques instants."
+        for (var i = 0; i < fermetures.length; i++) {
+          var f = fermetures[i]
+          if (maintenant >= Date.parse(f.debut) && maintenant < Date.parse(f.fin)) {
+            titre = "Service fermé pour maintenance technique"
+            message = service + " est fermé pour maintenance technique. Réouverture le " + f.reouverture + "."
+          }
+        }
+        document.getElementById("titre").textContent = titre
+        document.getElementById("message").textContent = message
+      })()
+    </script>
   </body>
 </html>
